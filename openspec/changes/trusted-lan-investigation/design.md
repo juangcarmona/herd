@@ -22,7 +22,7 @@ Trusted-LAN access is a shared operator boundary, not per-user isolation. Synthe
 
 ## Open Questions
 
-The human identity boundary is resolved. Product-delta elaboration, exact transient test communication tuples, persistence/recovery design and concrete browser/process acceptance must be completed through the normal delivery lifecycle. Live grants, push, merge, actual-model qualification and deployment remain separately authorized.
+The human identity boundary is resolved. Product-delta elaboration, exact transient test communication tuples, persistence/recovery design and concrete browser/process acceptance must be completed through the normal delivery lifecycle. Commits, branch pushes, draft PRs and review agents have standing authorization. Live grants, owner merge, actual-model qualification and deployment retain their separate gates.
 
 ## Canonical security baseline
 

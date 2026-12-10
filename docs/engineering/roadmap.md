@@ -4,7 +4,7 @@ This is a proposed ordering, not a delivery commitment. The owner brief remains 
 
 | Order | Epic | Existing evidence | Next useful increment / dependency |
 | --- | --- | --- | --- |
-| 0 | Living Product Foundation | Local Lighthouse adoption, existing ArcShape, initial product proposal | Initial baseline approval/local apply complete; independent candidate review and integration; supervised worker qualification |
+| 0 | Living Product Foundation | Local Lighthouse adoption, existing ArcShape, initial product proposal | Initial baseline approval/local apply, independent review and CI complete; owner integration pending. Worker qualification is separate in #7 |
 | 1 | Agent Runtime and Identity | Generic runtime, manifests, UID mapping, isolation, private state and metadata | Separate type/instance identities and effective grants in an authorized directory; baseline acceptance first |
 | 2 | Agent Communication | Strict transport and policy primitives; no message fabric | Durable authenticated bounded request/response; exact communication policy first |
 | 3 | Herd Commons | Existing per-agent browser-session consoles | First complete Hawk-to-Spider investigation with persistence, progress, reload and cancellation; epics 1–2 and operator identity decision |
@@ -25,9 +25,11 @@ The tracker was searched before creating [parent epic #2](https://github.com/jua
 
 | Item | Product inputs | Dependencies | Acceptance |
 | --- | --- | --- | --- |
-| Living Product Foundation | Owner engineering mandate; CHG-INITIAL proposals | None for local adoption | Exact package/ownership evidence; one verification command; unapplied product proposals; no runtime replacement |
+| Living Product Foundation | Owner engineering mandate; CHG-INITIAL proposals | None for local adoption | Exact package/ownership evidence; approved/applied baseline with retained byte proof; full verification and independent review; owner integration and exact-SHA completion; no runtime replacement |
 | Review recovered baseline and collaborative policy | All CHG-INITIAL artifacts; CHG-COLLABORATIVE-HERD | Reviewable complete proposals | Owner baseline approval and trusted-LAN prototype decision recorded; exact live communication grants remain independently authorized |
 | Make Hawk and Spider collaborate | UC-COLLABORATIVE-INVESTIGATION; FR-AGENT-DIRECTORY; FR-AUTHENTICATED-DELEGATION; FR-DURABLE-CONVERSATION; FR-SHARED-INVESTIGATION-BUDGET; FR-CANCEL-COLLABORATION | Accepted baseline/evolution and current canonical citations | The thirteen-step read-only journey, backend authorization, reload, cancellation and adversarial budget tests |
 | First bounded Council | UC-BOUNDED-COUNCIL; FR-FIRST-COUNCIL | Reliable first collaboration, durable mission/ledger/budget contract | Three distinct specialists, structured findings, finite termination, observed costs and baseline comparison |
 
 No item is labeled `ready`, `triaged` or `implemented` without the corresponding supported assessment. `future` pauses functional implementation pending the named product prerequisites. Issue existence does not install or activate workers.
+
+Current foundation evidence and manual-merge completion are in [supervised delivery](supervised-delivery.md). The [factory process review](software-factory-review.md) and [#7](https://github.com/juangcarmona/herd/issues/7) track worker qualification independently of product delivery.

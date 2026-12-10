@@ -2,7 +2,7 @@
 
 ## Context
 
-The existing .NET 10/MAF 1.28 runtime, UID authentication, exact grants, admission and consoles are retained. ArcShape 0.4.0 already owns architecture. The accepted product model is empty; recovering code cannot create approval.
+The existing .NET 10/MAF 1.28 runtime, UID authentication, exact grants, admission and consoles are retained. ArcShape 0.4.0 already owns architecture. The owner-approved CHG-INITIAL baseline is materialized on the candidate; recovering code alone cannot create approval. The broader evolution remains draft and owner merge is pending.
 
 ## Goals / Non-Goals
 
