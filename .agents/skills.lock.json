@@ -1,0 +1,135 @@
+{
+  "source": "https://github.com/juangcarmona/skills",
+  "repositoryId": 1480468681,
+  "release": "v0.2.1",
+  "commit": "a759761f1ce17328a7b46e1836cfe2cec3510365",
+  "license": "MIT",
+  "skills": {
+    "analyze-problem": {
+      "version": "0.1.1"
+    },
+    "assess-readiness": {
+      "version": "0.1.0"
+    },
+    "create-pr": {
+      "version": "0.1.1"
+    },
+    "design-architecture": {
+      "version": "0.1.3"
+    },
+    "design-interfaces": {
+      "version": "0.1.0"
+    },
+    "design-software": {
+      "version": "0.1.1"
+    },
+    "improve-process": {
+      "version": "0.1.0"
+    },
+    "manage-product": {
+      "version": "0.1.1"
+    },
+    "plan-quality": {
+      "version": "0.1.1"
+    },
+    "prepare-repo-for-ai": {
+      "version": "0.1.1"
+    },
+    "propose-code-security-guardrails": {
+      "version": "0.1.2"
+    },
+    "refine-backlog": {
+      "version": "0.1.0"
+    },
+    "review-code-security": {
+      "version": "0.1.1"
+    },
+    "review-pr": {
+      "version": "0.1.2"
+    },
+    "verify-change": {
+      "version": "0.1.0"
+    },
+    "write-for-llms": {
+      "version": "0.1.2"
+    },
+    "write-like-human": {
+      "version": "0.1.2"
+    },
+    "write-maintainable-code": {
+      "version": "0.1.2"
+    }
+  },
+  "files": {
+    "analyze-problem/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "analyze-problem/SKILL.md": "615cbc8c63fa774cdbddf83333ec8ba6c28615a7a0eb736edadd0689bfeea8a7",
+    "analyze-problem/references/interview.md": "35b20a72256fd9a57369798f33f3f82e8ac0c5113e40e27e2e8fce09e131559d",
+    "assess-readiness/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "assess-readiness/SKILL.md": "5d4691ef14d626286e8a14e3a9fec28e628ac9503fbe8797e354000d247e5a1c",
+    "assess-readiness/references/readiness.md": "a666155ec088885b82e6152b290b6820ca28a2b17118fa7a9c25cf8641f23ed7",
+    "create-pr/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "create-pr/SKILL.md": "5a26a9fe2c82a873ff3f87b9cd7f0930ead4d53988d1ec7b6566f4e0de3286e4",
+    "create-pr/references/descriptions.md": "143a87c41abe70d68cbca8f9fb3ebf487e3f5b65495d77fc6b10ac32bc5bcdfa",
+    "design-architecture/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "design-architecture/SKILL.md": "0cdba36c7d1db08af279a1d25edc4f8b44ec923d92fc4445c17d784e301fe92a",
+    "design-architecture/references/arcshape.md": "896d2214874541a9ccc8709900c8e0842317f8bbb03deb56e74129bce7e0ba79",
+    "design-architecture/references/views.md": "6d0ed53721de1b55c089325e7166ce672f56d7edbb334031f869993bb3b767a4",
+    "design-interfaces/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "design-interfaces/SKILL.md": "67bf110d31163c2ba04c54b853c6994c81f09c2d32c6206c5f98ee4a6823df95",
+    "design-interfaces/references/android.md": "f27bf193e941b537f1481dd011520d6e9e3da1f0dc8380dd07af811655322348",
+    "design-interfaces/references/ios.md": "1076edda3531feb97772d6fc50f3037c4b52166f4c655ca42991b0f496278e7c",
+    "design-interfaces/references/verification.md": "19f04543a2ea562bce1a3391f671472c1c3b070771f89b2fdf489271681893bf",
+    "design-interfaces/references/web.md": "7951d647069403a9cdaeeff989d8150b497f6e6720c173dc6e5c4a2f77884005",
+    "design-software/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "design-software/SKILL.md": "5358376448b848388561e79c477a8141af1033392372a254e26cfb5144222edb",
+    "design-software/references/decisions.md": "8d42277efdee8931d3dd0ffc7821ecab9d1a52f2036db9f1703262b8ca105883",
+    "improve-process/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "improve-process/SKILL.md": "4ee568a23656550ce2c34b3dab077467c6d73452f1ae8f0d610f3cf04597cea5",
+    "improve-process/references/retrospective.md": "396bbf23656d87a0fe2b72f963c85177f0c940d348920bf9d583fa030fc8252a",
+    "manage-product/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "manage-product/SKILL.md": "c1094371d1a5fe8ed0fc0429c76eacbb5ea13e0d187a86faa6b8ee9582aaf36d",
+    "manage-product/references/decisions.md": "1547916a35df8cbded56b2194867f2d835822250350f750192a3beccd7af9c49",
+    "manage-product/references/productshape.md": "9e22a02b0534605d2e82c099ba452589df9fae9e017e274a61892fb5b55af2a8",
+    "plan-quality/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "plan-quality/SKILL.md": "d19907245ab078cfcf863b4ea5b96e4535e6e06f6b8560556d778f7aca5fe1e4",
+    "plan-quality/references/quality.md": "af1f4d6a7df1066362198f47b88c3504c1eb601b62e8fe10dfeeebd0bc199b37",
+    "prepare-repo-for-ai/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "prepare-repo-for-ai/SKILL.md": "fb52e859540bc663f04e02f1896374613a1f35f1ba4e67dbe71103203b4bc67d",
+    "prepare-repo-for-ai/references/agent-compatibility.md": "90ac50d168cc6f24d5c13dea174fc738e5b53619308d1814d0548d2887d628aa",
+    "prepare-repo-for-ai/references/organization.md": "2a50c6193b701bbdea6f15fc732a474bf974a5f687c88ac7797d85f4a7a1d017",
+    "propose-code-security-guardrails/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "propose-code-security-guardrails/SKILL.md": "d732821351e14a11423899eeba1110d5e80f4cd245e9f77cd711ad6c163cd44e",
+    "propose-code-security-guardrails/references/control-contract.md": "6e2463ffdb24916526a1c447552044a0774976ce66d1c47ff72c52e1c943703c",
+    "propose-code-security-guardrails/references/mechanisms/ci-enforcement.md": "b3c151c03083a7c7835d2b462c164436d901763aa850d18611a579ee65a00be8",
+    "propose-code-security-guardrails/references/stacks/dotnet.md": "99749c7378e0e30147986e0ee32397106b85f3f26a7f2c2e7f0fa9b504227c30",
+    "propose-code-security-guardrails/references/stacks/javascript-typescript.md": "745762b6fcd69af37c1ceab11f67b1476f34185ccac6cfda15f6905dfe1c22ce",
+    "refine-backlog/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "refine-backlog/SKILL.md": "9a445ea9ac6b6022f8d72f36f58cd57eb302921cfe79f1e00fa182cba2e13f5e",
+    "refine-backlog/references/refinement.md": "a80fc5a62d3d701a26e7a753aa78e7d9bc75d38d4f2f740c0aacdadc63c45bca",
+    "review-code-security/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "review-code-security/SKILL.md": "8e1ca0d9e5706a5293f6c3b692edb937daa5133d3cd3c783fdf3605d07bf56dc",
+    "review-code-security/references/findings.md": "861bbe2c97150a25dace3c3d0e9b0e017c23c9a6d44fb9b0a85b3fbc79f2bfb7",
+    "review-code-security/references/stacks/dotnet.md": "8ef81adf5a118e0bf2d2cd663a8dffa0d9d688fd8f9333a33a600525abced6ff",
+    "review-code-security/references/stacks/javascript-typescript.md": "b503c2f6fe91c858f0d21a567a0a1ce787b3c6581e26767010a45d239cdfd70c",
+    "review-pr/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "review-pr/SKILL.md": "6a30f2e699b81d9a9ab1d929553d437a6598fbf8f5369d9c2b99c6e65782b09d",
+    "review-pr/references/findings.md": "c32ae8dad879c8e47efa10b9bf9827d373452cbbd7b58369a086460a0e0deebe",
+    "verify-change/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "verify-change/SKILL.md": "5c595a428124e2836b16438656af6d07d716b3ff64a2ef01e41abc7bc00d8af7",
+    "verify-change/references/evidence.md": "8792da9bd0f4a9533fdb472bad7f9ef2ea72974797e1efe7eb86a92014baa43a",
+    "write-for-llms/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "write-for-llms/SKILL.md": "bf615c96c6b5742c79406df9a7b77614e83e9eb6989b1c66a861976460b893f8",
+    "write-for-llms/references/controlled-language.md": "57bf7518a19531f2693ad8e5d5d0f084c4ab8a5c3861d3e1b01663de8804b13b",
+    "write-for-llms/references/examples.md": "238838936cb2f0ce3fa2a8008fd4ef3f265495f4e09a63b45f55c673c752d11b",
+    "write-for-llms/references/normative-language.md": "f74cc4a4ac8df3a8f902203b9206ef5df2480a3c22e68f46c50edb9e58b069d5",
+    "write-for-llms/references/preservation.md": "034d5e7292bad8dda2980eaa5978687bae241e1ff96a491096ff57bfed9239d7",
+    "write-for-llms/scripts/check_text.py": "bdf1d8a47806db6555103225ac1553b014b6668c2b380b4e1fc6cdbc1750be9f",
+    "write-like-human/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "write-like-human/SKILL.md": "7413553c99da39b30b0014a08b5eaec45362d83f2e4e96699eedc4bde5a1efb8",
+    "write-like-human/references/examples.md": "25b58792c01c58bb2abd6c4b7c1308eefd3bbf2b9b82b4265a381cd621ae05f9",
+    "write-like-human/references/voice.md": "56f58a5fdaa9268598a9b4ea1f009bd1748733d1fdacafc181f94b2159d74c95",
+    "write-maintainable-code/LICENSE": "6bedb99ab636fdbaded9060f7939ab079c67df82d82a9261c1185e89c80b56a7",
+    "write-maintainable-code/SKILL.md": "e7d495f10bfd22fa6ef0bad3a7f6e3963fdb73c34c215dfdf1268119ed15e68b",
+    "write-maintainable-code/references/changes.md": "7cfbd6034ce5e67d5a868b31d1b10a236f27047542ce1ec1f89739dcc2ea0068"
+  }
+}

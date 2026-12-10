@@ -1,0 +1,1 @@
+{"name":"herz-architecture","private":true,"devDependencies":{"@arcshape/cli":"0.4.0"},"scripts":{"architecture":"arcshape"}}

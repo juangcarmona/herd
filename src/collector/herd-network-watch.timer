@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh Herd observations every five minutes without model calls
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

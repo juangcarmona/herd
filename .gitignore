@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/__pycache__/
+node_modules/
+.state/
+.env
+*.pem
+*.key
+**/launchSettings.json

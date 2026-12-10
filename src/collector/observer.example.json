@@ -1,0 +1,12 @@
+{
+  "model_base_url": "http://127.0.0.1:12415",
+  "model": "qwen4-ninfer",
+  "report_dir": "/srv/workspaces/bastion-local-ai/sentinel/analyses",
+  "repositories": [
+    {"full_name": "juangcarmona/lighthouse", "id": 1427668548},
+    {"full_name": "juangcarmona/lighthouse-control-center", "id": 1425429121},
+    {"full_name": "juangcarmona/scoremap", "id": 1458674261},
+    {"full_name": "juangcarmona/raccord", "id": 1407641006},
+    {"full_name": "juangcarmona/domusmind", "id": 1176806574}
+  ]
+}

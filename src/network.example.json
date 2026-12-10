@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "sites": [
+    { "id": "home-a", "kind": "home" },
+    { "id": "home-b", "kind": "home" },
+    { "id": "external-vps", "kind": "vps" }
+  ],
+  "devices": [
+    {
+      "id": "bastion",
+      "kind": "host",
+      "siteId": null,
+      "evidence": "declared",
+      "lastObservedAt": null,
+      "management": null
+    }
+  ]
+}

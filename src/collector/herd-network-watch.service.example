@@ -1,0 +1,14 @@
+[Unit]
+Description=Herd read-only network observation
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/absolute/operator/checkout
+ExecStart=/usr/bin/python3 /absolute/operator/checkout/src/collector/house_observer.py --config /private/operator/observers.json --refresh
+UMask=0077
+TimeoutStartSec=90
+# Network maps are private files; never copy their payload into the journal.
+StandardOutput=null
+StandardError=journal
+NoNewPrivileges=true
