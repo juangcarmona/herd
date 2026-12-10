@@ -8,21 +8,131 @@ The owner chose a read-only trusted-LAN prototype with no per-user confidentiali
 
 Deliver one complete connectivity journey and preserve policy/isolation. Do not introduce a second orchestration framework, unrestricted group chat, real repairs, remote runtime deployments or live grant expansion. No fourteen-page UI scaffold.
 
-## Decisions to verify in the implementation slice
+## Proposed structure and state ownership
 
-Reuse the control plane as the authority for a typed directory, independent exact communication policy, durable public messages, child execution association, shared budgets and cancellation. Keep MAF inside independent workers. Confirm installed MAF 1.28 tool/orchestration APIs before selecting an adapter. Use the existing frontend surface for one coherent journey unless the reviewed profile decision justifies a React migration.
+[ADR 010](../../../docs/architecture/09-architecture-decisions/010-trusted-lan-investigation.md)
+compares the alternatives and proposes embedded SQLite in the existing control
+plane, an authenticated inbox loop in each existing AgentHost, and the current
+operator UI. These choices are proposed for this slice, not installed behavior.
+No broker, direct agent TCP link, additional orchestration framework or React
+migration is required. Existing JSON state and isolation remain intact.
 
-Directory projections separate requested capabilities, effective grants and measured availability. Never expose instructions, credentials or provider endpoints through discovery. Transport derives senders. A communication grant cannot bypass a recipient's independent infrastructure policy. Bound membership, messages, retries, expiry and content-idempotency. Child work consumes parent tool/model/time/token/depth allowance. Never retain inference admission while awaiting another participant.
+| Owner | Responsibility and contract |
+| --- | --- |
+| Conversation coordinator | Own accepted public commands, membership, ordered history, terminal outcomes and transactional cancellation |
+| Communication policy | Own independent exact discovery/delegation tuples; derive UDS agent identity; constrain recipient authority to the admitted requested scope |
+| Investigation ledger | Own parent limits and durable nonrefundable attempt reservations; combine with existing per-agent limits without granting fresh child allowance |
+| Durable outbox/inbox | Persist accepted task intent, bounded claims, content identity and result disposition; retain uncertain effects rather than replay |
+| AgentHost worker | Poll its own inbox over UDS, share the assessment work gate, invoke supported MAF tools and return typed bounded results |
+| Existing gateway/admission | Enforce actual infrastructure grants and per-run budgets; retain shared inference slot/quarantine semantics |
+| Operator console | Display one trusted-LAN conversation, progress/evidence, reload and backend-authorized cancellation |
 
-Evaluate durable relational persistence against current state ownership; preserve existing JSON ledgers and record explicit migration/recovery. Inspect existing broker availability before adding a service. On restart reconcile unfinished work rather than blindly re-execute tools. Preserve upstream uncertainty/quarantine on cancellation.
+## Proposed transport/API boundary
 
-## Risks / Trade-offs
+Operator routes are under `/operator/conversations` on the existing explicit
+trusted-LAN listener: create, append an investigation command, read history with
+a revision cursor and cancel work. They retain strict parsing, body/rate bounds,
+Host/origin checks and the absence of CORS; agent UDS calls cannot use them.
+Creation fixes participant names on the server for this prototype; a model cannot
+add members. Accept returns a stable conversation/task identity only after commit.
+Operator idempotency is scoped to the shared trusted operator principal, conversation
+and canonical input; no user-supplied identity establishes a principal.
 
-Trusted-LAN access is a shared operator boundary, not per-user isolation. Synthetic measurements prove only their marked scenario. Multiple workers sharing the model do not provide independent verification. Existing single-agent tests and historical screenshots do not prove this journey.
+Agent routes under `/collaboration` are available only on kernel-authenticated
+UDS: filtered directory, claim own inbox, request the single permitted child,
+inspect an authorized result, submit current-claim result and receive cancellation
+state. Route/body names remain proposed contracts, not existing endpoints. No body
+may select a sender, arbitrary URL, file path, shell or policy override. Unknown,
+duplicate or malformed JSON fields fail; inaccessible conversations reveal no
+history. Conversation IDs, parent/task IDs, expiry and policy scope are checked
+against server records on every operation. A result cannot choose its audience.
 
-## Open Questions
+The immutable envelope binds server-derived sender, fixed recipient, intent,
+conversation, parent/task IDs, admitted scope, stable content hash and server
+expiry. Typed results contain outcome, bounded summary, evidence references with
+source/timestamp/freshness/classification, usage with unknown explicitly possible,
+and denied/missing observations. Public conversation content is private product
+state; raw prompts/model reasoning stay out of telemetry, Git and evidence reports.
+Sanitize rendered Markdown and never interpret returned evidence as instructions.
 
-The human identity boundary is resolved. Product-delta elaboration, exact transient test communication tuples, persistence/recovery design and concrete browser/process acceptance must be completed through the normal delivery lifecycle. Commits, branch pushes, draft PRs and review agents have standing authorization. Live grants, owner merge, actual-model qualification and deployment retain their separate gates.
+## Proposed synthetic test authority and limits
+
+The test fixture uses temporary UIDs/state and a deterministic adapter, not live
+operator configuration. Communication allows exactly:
+`(hawk, spider, connectivity.investigate, network.routes.read, bastion, routes)`.
+Spider independently requests and receives exactly
+`(network.routes.read, bastion, routes)`; wildcard or another capability, node or
+resource is denied even if Spider has a broader unrelated grant. Hawk may discover
+only this permitted recipient/scope. Suricata appears in operator discovery but is
+not a delegation participant. Spider cannot call Hawk or delegate to another agent.
+Removing either communication or recipient authority denies pending/new work.
+
+The proposed fixture profile has a 120-second root deadline, at most four model
+attempts, six infrastructure reads, one delegated child, depth one, one retry within
+those same totals and 200,000 reserved tokens. Each child also obeys its own tighter
+existing limits. Per-conversation capacity is 32 public messages of at most 4 KiB;
+store capacity is 100 conversations and pending-work capacity eight. Reserve terminal
+record capacity before admitting work; reject new acceptance visibly at capacity.
+These are proposed test/initial engineering limits, not measured performance or
+approval to change live budgets. The implementation must exercise them through
+configuration rather than hardcoding special test-only checks.
+
+Availability comes from authenticated worker heartbeats/claims with a configured
+freshness bound (proposed fixture: 15 seconds), the per-agent work gate and current
+admission state. Distinguish available, busy, offline and unknown; discovery never
+promises that a later claim will succeed. Bounded polling (proposed fixture: one
+second) and retries obey the parent deadline and do not invoke inference while idle.
+
+## State transitions and failure ownership
+
+A conversation is an ordered retained container. Each investigation task moves
+from accepted to running/waiting-child, then completed, denied, failed, cancelled,
+expired, budget-exceeded or uncertain. Terminal states do not reopen. One
+transaction resolves a result/cancel race: a committed terminal result is retained;
+an earlier cancellation denies late completion and records the late observation
+without turning cancellation into success. Same-content duplicate commands return
+the original state; conflicting content under the key fails without a new attempt.
+
+Before every model or infrastructure effect, reserve parent allowance durably,
+then pass the existing per-agent ledger/policy check. No refund occurs merely
+because a child fails, is cancelled, loses its response or restarts. Report actual
+usage when observed and unknown otherwise; never replace reservations with assumed
+zero usage. Persisted child attempts that may have reached an effect become
+uncertain on restart, not queued again. Accepted intent with no effect admitted
+can be claimed only after recovery confirms that state. Expired work never starts.
+
+A task's execution ticket is minted and persisted by the coordinator, binding
+kernel principal, current claim, root, scope and reservations. While a delegated
+claim is active, `/runs` cannot mint an unparented run for that identity and a
+caller cannot remove/change the binding through headers or task IDs. Every model
+and capability request resolves the binding server-side; the standalone assessment
+API is busy until the common work gate is released. Test both forged scope and
+attempts to escape a child by creating a normal run. This must preserve the existing
+standalone API for identities without active collaborative work.
+
+Hawk performs initial reasoning, commits one child request and releases each model
+admission lease before waiting. Its later synthesis is a bounded continuation of
+the same root, not a fresh unrestricted run. A receiver must acquire the common
+per-agent gate; a busy receiver cannot start an independent assessment concurrently.
+Failed queue admission, storage failure, inference outage and shutdown preserve
+finite terminal/uncertain state and never synthesize an unsupported diagnosis.
+
+## Compatibility and preparation gates
+
+CHG-TRUSTED-LAN-INVESTIGATION proposes nineteen artifacts; the canonical model has
+not changed. Broad future draft overlap is explicit and must be rebased after an
+approved narrow apply. The canonical citations below bind existing security only;
+they do not approve the proposed functional IDs. After owner approval and authorized
+provider apply, emit genuine citations for the accepted narrow artifacts, rebase
+the broad draft, revalidate consumers and obtain owner baseline acceptance before
+implementation admission. No pending functional digest is invented here.
+
+Keep the current assessment endpoint, compatibility projects, JSON ledger/catalog,
+operator definition editor and independent grant behavior. The proposed new database
+has its own schema version, private ownership and backup/recovery point; no legacy
+state rewrite or old-browser-text import is needed. Verify exact package/native
+asset compatibility when implementing SQLite and preserve the existing MAF version.
+Live grants, real-model qualification, deployment and serving retain separate gates.
 
 ## Canonical security baseline
 

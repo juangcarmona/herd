@@ -72,3 +72,14 @@ The owner reviews the complete proposed artifacts, provenance and limitations. T
 ## Out of Scope
 
 No product approval, baseline apply, merge, deployment, live model qualification, remote installation or real mutation. The collaboration draft is not implementation authority.
+
+## Narrow prototype proposal relationship
+
+CHG-TRUSTED-LAN-INVESTIGATION is the sole current proposed approval unit for #4.
+It preserves nineteen prospective IDs from this draft and elaborates the smaller
+trusted-LAN journey. This complete broader draft remains an unapproved future
+alternative/envelope; its validation is not authorization to apply both overlays.
+After approved narrow apply, rebase this draft against the actual resulting model,
+remove overlapping add operations/proposed copies and resolve references through
+canonical artifacts before any future approval/apply. Review the narrow change's
+source-hash table and term ownership decision; no broader behavior is approved here.

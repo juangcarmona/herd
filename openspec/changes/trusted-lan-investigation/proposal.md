@@ -22,7 +22,7 @@ Control-plane authorization, durable messages and parent budget ownership; isola
 
 ## Product definition drift
 
-The initial canonical model defines independent specialist assessments and security invariants, not the new durable collaborative outcomes. CHG-COLLABORATIVE-HERD contains broader draft candidate IDs. A narrow Product Change must encode the owner's prototype decision without treating the whole future draft as approved. This delivery proposal is prepared, not marked ready for implementation or claimed complete.
+The initial canonical model defines independent specialist assessments and security invariants, not the new durable collaborative outcomes. CHG-TRUSTED-LAN-INVESTIGATION now proposes nineteen complete artifacts for the narrow journey, reusing prospective IDs from the broader draft. The canonical model is unchanged; owner product approval and authorized apply remain pending. CHG-COLLABORATIVE-HERD retains the broader unapproved direction and an explicit overlapping-ID rebase handoff. This delivery proposal is prepared, not marked ready for implementation or claimed complete.
 
 ## Canonical security baseline
 

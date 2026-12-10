@@ -6,7 +6,7 @@ description: Important architecture decisions and links to their records.
 
 # Architecture decisions
 
-All decisions are accepted for the initial local implementation. The local container deployment is qualified; future edge transports remain pending.
+Each record states whether it describes an accepted local mechanism or a proposed change. The local container deployment is qualified; future edge transports remain pending.
 
 - [ADR 008: Operator agent definitions](008-operator-agent-definitions.md) — accepted, 2026-12-10.
 - [ADR 007: Aspire container deployment](007-aspire-containers.md) — accepted and deployed locally, 2026-12-10.
@@ -21,3 +21,4 @@ This directory is the sole ADR home, as defined by the installed ArcShape packag
 There is no competing `docs/adr` tree.
 
 - [ADR 009: Living product foundation](009-living-product-foundation.md) — local engineering adoption; product approval and integration pending.
+- [ADR 010: Durable trusted-LAN investigation](010-trusted-lan-investigation.md) — proposed; narrow product approval/apply and implementation qualification pending.

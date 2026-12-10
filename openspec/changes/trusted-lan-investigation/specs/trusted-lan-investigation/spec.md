@@ -2,36 +2,141 @@
 
 ## ADDED Requirements
 
-### Requirement: Authorized read-only collaboration
-The candidate SHALL provide the owner-authorized trusted-LAN Hawk-to-Spider investigation without expanding live infrastructure authority.
+### Requirement: One durable trusted-LAN investigation
+The candidate SHALL provide one complete operator journey: discover Suricata, Hawk
+and Spider; create a durable conversation with Hawk; submit a connectivity question;
+observe Hawk discover authorized Spider availability; send one correlated request;
+execute Spider's independently granted read; return structured evidence; synthesize
+with Hawk; display public progress; terminate; reload retained history; and cancel
+eligible active work. All proposed functional behavior is pending approval/apply of
+CHG-TRUSTED-LAN-INVESTIGATION; existing canonical security citations do not establish
+that approval. No Council, generalized mission or per-user confidentiality is claimed.
 
-#### Scenario: An operator investigates connectivity
-- **WHEN** a trusted-LAN operator starts the bounded connectivity journey
-- **THEN** Hawk discovers Spider and sends an authenticated independently authorized request
-- **AND** Spider returns only independently permitted observations with evidence references
-- **AND** Hawk returns a synthesis that distinguishes supported facts and uncertainty
+#### Scenario: Complete the synthetic journey
+- **GIVEN** isolated Hawk and Spider with the exact temporary test grants and fake inference
+- **WHEN** the trusted-LAN operator starts one synthetic connectivity investigation
+- **THEN** the actual candidate shows accepted work, Hawk's request, Spider's structured evidence and Hawk's supported synthesis in retained order
+- **AND** synthetic/cached/unknown evidence and measured or unknown usage are explicit
+- **AND** the task reaches a finite terminal state within its shared limits
 
-#### Scenario: A request attempts to bypass policy
-- **WHEN** a sender is forged or the recipient lacks the requested resource grant
-- **THEN** the protected operation is denied without invoking its adapter
+### Requirement: Independent authenticated communication
+The candidate SHALL derive agent identity from kernel UDS credentials and enforce
+exact sender/recipient/intent/capability/node/resource policy plus the recipient's
+own grants. It SHALL retain the existing TCP operator/UDS agent separation and
+Host/origin/strict-body protections. The fixed prototype membership cannot be
+changed by model output, definitions or an arbitrary request body.
 
-### Requirement: Durable observable termination
-The candidate SHALL retain public messages and evidence, expose actual progress, terminate the complete delegation tree within its shared limits and support authorized cancellation.
+#### Scenario: Deny forged or broadened delegation
+- **WHEN** a caller supplies another sender, chooses another recipient, substitutes scope or uses an unknown UID
+- **THEN** the request fails before inbox acceptance or adapter invocation
+- **AND** inaccessible conversation content is not returned
 
-#### Scenario: The operator reloads a completed investigation
-- **WHEN** the operator reloads the conversation
-- **THEN** its retained messages, delegation state and evidence references are displayed
-- **AND** reload does not execute tools again
+#### Scenario: Prevent the recipient from becoming a confused deputy
+- **GIVEN** Hawk may request only Spider's network.routes.read for bastion/routes
+- **AND** Spider has another unrelated grant
+- **WHEN** delegated work asks Spider to use that broader grant
+- **THEN** the child-scoped authorization denies it without calling that adapter
+- **AND** stripping the parent binding or requesting an unparented run while the child claim is active cannot escape that scope
 
-#### Scenario: Work is cancelled or exhausts its parent budget
-- **WHEN** the authorized operator cancels eligible work or the delegation tree exhausts its allowance
-- **THEN** new child work is not admitted
-- **AND** the terminal state and consumed usage remain inspectable
+#### Scenario: Revoke authority before dispatch or read
+- **WHEN** communication or recipient policy is removed after a task is accepted
+- **THEN** pending/new dispatch and reads are denied against current policy
+- **AND** no historical successful observation is rewritten as current authority
 
-#### Scenario: Unsafe or unavailable conditions are simulated
-- **WHEN** a deterministic connectivity fixture supplies observations
-- **THEN** the candidate visibly marks those observations as synthetic
-- **AND** no real infrastructure mutation occurs
+### Requirement: Bounded authorized directory
+The candidate SHALL separate requested capabilities, effective communication scope
+and fresh worker availability. Operator discovery may show all three specialists;
+Hawk's directory projection SHALL expose only authorized Spider scope. Neither
+projection may expose instructions, endpoints, credentials, policy files or other
+conversation content.
+
+#### Scenario: Availability becomes unknown or busy
+- **WHEN** an authenticated heartbeat is absent/stale or the recipient's work gate is occupied
+- **THEN** the directory reports the corresponding unknown/offline or busy state
+- **AND** it does not invent readiness from a configured port or manifest
+
+### Requirement: Durable acceptance and content-bound replay
+The candidate SHALL commit accepted public input, dispatch intent, idempotency
+binding and ordered state before acknowledging acceptance. It SHALL retain bounded
+private product content outside telemetry and Git. Reload is a read, not execution.
+
+#### Scenario: Reload and gateway restart preserve history
+- **GIVEN** an investigation has completed or reached another terminal state
+- **WHEN** the browser reloads and the gateway process restarts
+- **THEN** the same public history, terminal state and bounded evidence are returned
+- **AND** no model or adapter operation is repeated
+
+#### Scenario: Duplicate command and conflicting command
+- **WHEN** the same principal/conversation/key is submitted with identical canonical content
+- **THEN** the existing task and state are returned without another dispatch
+- **WHEN** the same key is submitted with changed content
+- **THEN** a conflict is returned without new work or budget
+
+#### Scenario: Persistence or capacity fails
+- **WHEN** commit fails, state is corrupt/unsupported, or configured storage/message/queue capacity is exhausted
+- **THEN** new acceptance fails visibly before an effect can be admitted
+- **AND** previously accepted history and reserved terminal record capacity remain intact
+
+### Requirement: Shared finite parent allowance
+The candidate SHALL reserve one durable parent allowance for all model attempts,
+reserved tokens, infrastructure reads, retries, time, child count and depth. Children
+SHALL obey remaining parent allowance and their own tighter limits. Failed/unknown
+attempts cannot create fresh budget. The prototype permits only one Hawk-to-Spider
+hop; idle polling and waiting SHALL hold no inference admission slot.
+
+#### Scenario: Aggregate limit refuses the next effect
+- **WHEN** any shared model/tool/token/retry/child/depth limit or root deadline is reached
+- **THEN** no further effect begins and a budget-exceeded or expired terminal state is retained
+- **AND** same-key replay, child restart or a new per-agent run cannot reset the parent
+
+#### Scenario: Single inference slot remains usable by Spider
+- **GIVEN** Hawk has committed a child request and is waiting
+- **WHEN** Spider becomes ready to call the fake upstream
+- **THEN** Spider acquires the shared inference slot within the remaining root budget
+- **AND** observed upstream concurrency never exceeds the configured shared limit
+
+#### Scenario: Missing usage remains conservative
+- **WHEN** usage or the outcome of an admitted attempt is unavailable
+- **THEN** its reservation remains consumed and usage is explicitly unknown
+- **AND** another task cannot spend that allowance again
+
+### Requirement: Backend cancellation and uncertain-effect recovery
+The candidate SHALL authorize cancellation through the trusted operator boundary,
+serialize it against admission/result commits, prevent new work after cancellation,
+and preserve consumed allowance. Restart, expired claims or HTTP disconnects do
+not establish that an admitted effect stopped. Existing inference quarantine is
+preserved and cannot be cleared by a participant or conversation API.
+
+#### Scenario: Cancel queued or active work
+- **WHEN** the operator cancels while a child waits or an attempt is active
+- **THEN** no child/model/tool admission occurs after the cancellation commit
+- **AND** the retained result is cancelled or explicitly uncertain, with consumed usage/reservations
+- **AND** reload does not restart the task
+
+#### Scenario: Result races cancellation or expiry
+- **WHEN** a result arrives after a cancellation/expiry committed or from an old claim
+- **THEN** it cannot turn that task into success or reopen work
+- **AND** any retained late observation is clearly marked and does not replenish budget
+
+#### Scenario: Interrupt the transaction-to-effect boundary
+- **WHEN** a process dies before acceptance commit
+- **THEN** no accepted task or effect is reported
+- **WHEN** it dies after a durable attempt reservation and a possible effect but before a result
+- **THEN** recovery retains uncertainty without blindly dispatching the effect again
+- **AND** any inference quarantine survives gateway restart
+
+### Requirement: Candidate evidence and compatibility
+The change SHALL preserve existing single-agent APIs, definition editing, JSON
+state/catalog, compatibility assemblies and isolation. New SQLite dependency/native
+assets, migration and private backup/restore behavior SHALL be qualified before
+implementation acceptance. Test grants are temporary fixtures, never live policy.
+
+#### Scenario: Verify the actual candidate surface
+- **WHEN** the implemented candidate is evaluated in desktop/mobile light/dark layouts
+- **THEN** the browser journey demonstrates discovery, real delegation progress, bounded evidence, reload and cancellation
+- **AND** scripts, keyboard/focus behavior, safe Markdown and failures/recovery are checked
+- **AND** retained evidence binds the source revision, scenario, fixture classification, checks and review
+- **AND** historical screenshots, fabricated traces and real-model/deployment claims cannot substitute
 
 ## Canonical security baseline
 
