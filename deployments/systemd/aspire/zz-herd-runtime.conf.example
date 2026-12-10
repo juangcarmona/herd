@@ -1,0 +1,13 @@
+# User-service drop-in for the existing Bastion Aspire service.
+# Provision the private runtime/launch profile before installation.
+[Unit]
+Description=Herd isolated agents managed by Aspire
+[Service]
+WorkingDirectory=/srv/repos/juangcarmona/herd/src/AppHost
+Environment=HERD_RUNTIME_CONFIG=/home/juan/.config/herd/runtime-new/runtime.json
+Environment=ASPIRE_LAN_HOST=192.168.0.3
+UnsetEnvironment=SURICATA_MODEL_URL SURICATA_MODEL SURICATA_SKILLS_DIR HERD_DISCOVERY_CONFIG HERD_OBSERVATION_CONFIG HERD_INVENTORY_PATH
+# Signal the CLI first so it can remove its session containers before DCP exits.
+KillMode=mixed
+KillSignal=SIGINT
+TimeoutStopSec=45

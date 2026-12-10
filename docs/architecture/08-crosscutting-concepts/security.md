@@ -11,11 +11,11 @@ The gateway account should own only the access each adapter actually requires.
 ```mermaid
 flowchart LR
   U[Untrusted model and source content] --> A[Restricted agent UID]
-  A -->|Kernel-authenticated existing UDS connection| G[Trusted gateway policy]
+  A -->|Kernel-authenticated UDS connection| G[Trusted gateway policy]
   G -->|Exact typed operation| D[Trusted deterministic adapter]
   D --> I[Infrastructure / approved read-only observation source]
-  A -. denied: new sockets, config writes, peer reads .-> I
-  O[Trusted operator] -->|Root-owned files and dedicated UID mapping| G
+  A -. denied: outbound IP, config writes, peer reads .-> I
+  O[Trusted operator] -->|Protected files and dedicated UID mapping| G
 ```
 
 A request must match the authenticated principal's independent grant, requested
@@ -29,11 +29,11 @@ implemented. No real mutating capabilities are registered.
 
 | Threat | Deterministic control | Remaining limitation |
 |---|---|---|
-| Agent identity spoofing/confused deputy | SO_PEERCRED UID; unique mapping; no agentId parameter | Dedicated production accounts must be installed |
+| Agent identity spoofing/confused deputy | SO_PEERCRED UID; unique mapping; no agentId parameter | Docker numeric UID mapping must remain unchanged |
 | Capability or target escalation | Exact grant + manifest scope + strict typed arguments | Trusted operator can intentionally change grants |
 | Model/observation prompt injection | No shell; no implicit grant; external data has no authority | Model reasoning/text can still be misleading |
-| Direct Docker/admin/inference access | Preconnected gateway FD; new socket/connect denied; protected files | Installed unit/cgroups still require qualification |
-| Peer state/configuration theft | Landlock allowlist; independent UID; root-owned application/policy | Host administrator remains trusted |
+| Direct Docker/admin/inference access | Container UDS mount only; Landlock denies TCP, seccomp denies UDP; no Docker socket | Host gateway remains trusted |
+| Peer state/configuration theft | Landlock allowlist; independent UID; protected application/policy | Host administrator remains trusted |
 | Replay or repeated actions | Persistent reservation, exact-content idempotency, duplicate events | Indeterminate crash receipt requires operator review |
 | Runaway tools/GPU consumption | Input/output bounds, queue, concurrency, ledger, deadline, retries | Other NInfer applications remain outside Herd limits |
 | Uncertain inference cancellation | Persisted quarantine, liveness/observers stay available | Operator must verify quiescence before clearing |
@@ -75,11 +75,18 @@ model loop/retry/cancellation bounds; separate-client process admission; real
 Landlock filesystem denial; Docker/IP socket denial; and an isolated MAF run with
 both fake and actual NInfer responses.
 
-Not certified: simultaneous distinct installed agent UIDs, systemd cgroups and
-installed-unit network policy, distributed mTLS identities, remote command
-transport, live HA API credentials, authoritative VPN peer handshake health or
-real remediation. No test creates users, changes production service state or
-installs anything remotely. These are deployment prerequisites/future slices,
-not hidden claims of completed security isolation.
+Container deployment qualification additionally verifies four simultaneous numeric
+UIDs, unknown UID denial, read-only roots, dropped capabilities, no-new-privileges,
+CPU/RAM/PID limits, direct TCP/UDP denial and independent state persistence across
+restart. These checks use real Docker containers; they do not fake peer identity.
+The host-only launcher and its preconnected-FD behavior remain separately tested.
+
+Not certified: isolated privileged adapters, distributed mTLS identities, remote
+command transport, live HA API credentials, authoritative VPN peer handshake
+health or real remediation. The gateway still runs under the trusted operator
+account. Agent pages trust LAN users and do not implement per-user authentication.
+No test installs anything remotely. The owner-authorized cutover did replace the
+local old application and migrate existing timer commands, while leaving inference
+and remote SSH observers unchanged.
 
 Primary mechanism references: [Linux Landlock](https://docs.kernel.org/userspace-api/landlock.html), [Linux seccomp](https://docs.kernel.org/userspace-api/seccomp_filter.html), and [Unix SO_PEERCRED](https://man7.org/linux/man-pages/man7/unix.7.html). Local verification is the evidence for the tested restrictions; these references do not certify deployment.

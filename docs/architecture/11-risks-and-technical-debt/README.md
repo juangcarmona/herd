@@ -6,20 +6,21 @@ description: Known risks, technical debt, and their planned responses.
 
 # Risks and technical debt
 
-- Production UIDs, sysusers, groups, ownership and systemd services are prepared,
-  not installed or verified. The interactive UID is a single-identity development
-  fixture. Rootless user namespace mapping is unavailable on this host.
-- Legacy trusted-operator DevUI remains operational and is not the hardened runtime.
-- Landlock ABI 8 does not mediate pathname Unix socket connect. The tested launcher
-  preconnects the gateway and blocks new socket/connect syscalls. Do not remove it
-  or rely solely on AF_UNIX. Child processes inherit the restrictions.
-- Local launcher is defense in depth, not a VM boundary. Production still requires
-  dedicated users and cgroups to bound processes/memory and protect identity.
+- Active Docker containers use distinct numeric UIDs and verified cgroup limits.
+  Dedicated host-account templates are not installed. Rootless user namespace
+  mapping is unavailable; Docker userns-remap must not silently change peer IDs.
+- Legacy trusted-operator DevUI is stopped; compatibility source remains for tests.
+- Landlock ABI 8 does not mediate pathname Unix socket connect. Containers expose
+  only the authenticated gateway, with no Docker/admin socket. The separate host
+  launcher preconnects that gateway and blocks new socket/connect calls. Neither
+  design may rely solely on AF_UNIX filtering. Children inherit restrictions.
+- Containers and Linux launchers are defense in depth, not a VM boundary. Host
+  administrators and the trusted Docker/operator account remain authoritative.
 - Gateway/adapters are trusted code. They share one process in this initial small
   architecture. A compromised gateway is inside the authorization trust boundary.
 - NInfer remains shared with other applications. Herd's concurrency-one limit
-  does not bound their demand or prove GPU-wide exclusivity. The original legacy
-  application/daily watcher also retains its direct API during coexistence.
+  does not bound their demand or prove GPU-wide exclusivity. The old application
+  is stopped; the migrated daily assessment now uses the bounded gateway.
 - Timeout/cancellation does not prove upstream inference quiescence. Quarantine
   requires operator verification before clearing; it is not an automatic retry.
 - Cache observations can be stale; registry presence is not liveness, a route is

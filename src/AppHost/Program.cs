@@ -1,22 +1,61 @@
-var lanHost = Environment.GetEnvironmentVariable("ASPIRE_LAN_HOST")
-    ?? throw new InvalidOperationException("Set ASPIRE_LAN_HOST to the development host LAN address.");
-var modelUrl = Environment.GetEnvironmentVariable("SURICATA_MODEL_URL")
-    ?? throw new InvalidOperationException("Set SURICATA_MODEL_URL.");
-var modelName = Environment.GetEnvironmentVariable("SURICATA_MODEL")
-    ?? throw new InvalidOperationException("Set SURICATA_MODEL.");
+using Microsoft.Extensions.DependencyInjection;
+using Herd.Contracts;
+using Herd.Core;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+
+var lanHost = Environment.GetEnvironmentVariable("ASPIRE_LAN_HOST") ?? throw new InvalidOperationException("ASPIRE_LAN_HOST required.");
+if (!System.Net.IPAddress.TryParse(lanHost, out var address) || !address.GetAddressBytes().Take(2).SequenceEqual(new byte[] { 192, 168 }))
+    throw new InvalidOperationException("Explicit private LAN address required.");
+var configPath = Environment.GetEnvironmentVariable("HERD_RUNTIME_CONFIG") ?? throw new InvalidOperationException("HERD_RUNTIME_CONFIG required.");
+var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(configPath)); Configuration.Validate(config);
+var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
+var image = Environment.GetEnvironmentVariable("HERD_AGENT_IMAGE") ?? "herd-agent:local";
 if (Environment.GetEnvironmentVariable("ASPNETCORE_URLS") is null)
     Environment.SetEnvironmentVariable("ASPNETCORE_URLS", $"https://{lanHost}:18888");
 var builder = DistributedApplication.CreateBuilder(args);
-builder.AddDotnetProject("herd", "../Suricata/Suricata.csproj")
-    .WithHttpEndpoint(port: 17632, targetPort: 17632, isProxied: false)
-    .WithEndpoint("http", endpoint => endpoint.TargetHost = lanHost)
-    .WithUrlForEndpoint("http", url => { url.DisplayText = "Herd agents"; url.Url = "/devui/"; })
-    .WithEnvironment("SURICATA_DEVUI_LAN", "true")
-    .WithEnvironment("SURICATA_EXTRA_MOUNTS", Environment.GetEnvironmentVariable("SURICATA_EXTRA_MOUNTS") ?? "")
-    .WithEnvironment("HERD_OTLP_CERT_PATH", Environment.GetEnvironmentVariable("HERD_OTLP_CERT_PATH") ?? "")
-    .WithEnvironment("HERD_INVENTORY_PATH", Environment.GetEnvironmentVariable("HERD_INVENTORY_PATH") ?? "")
-    .WithEnvironment("HERD_DISCOVERY_CONFIG", Environment.GetEnvironmentVariable("HERD_DISCOVERY_CONFIG") ?? "")
-    .WithEnvironment("HERD_OBSERVATION_CONFIG", Environment.GetEnvironmentVariable("HERD_OBSERVATION_CONFIG") ?? "")
-    .WithEnvironment("SURICATA_MODEL_URL", modelUrl)
-    .WithEnvironment("SURICATA_MODEL", modelName);
+builder.Services.AddHealthChecks().AddCheck("gateway-ready", new GatewayHealth(config.SocketPath));
+var gateway = builder.AddExecutable("gateway", "/usr/bin/dotnet", root,
+        Path.Combine(root, ".state/package/control-plane/Herd.ControlPlane.dll"))
+    .WithEnvironment("HERD_RUNTIME_CONFIG", configPath)
+    .WithOtlpExporter()
+    .WithHealthCheck("gateway-ready");
+string[] roles = ["suricata", "hawk", "spider", "shepherd"];
+for (int i = 0; i < roles.Length; i++)
+{
+    var role = roles[i]; var port = 17641 + i;
+    var url = $"http://{lanHost}:{port}";
+    builder.Services.AddHealthChecks().AddCheck(role + "-ready", new AgentHealth(url));
+    // Aspire 17 certificate injection must be disabled for a read-only container root.
+#pragma warning disable ASPIRECERTIFICATES001
+    builder.AddContainer(role, image).WithContainerName("herd-" + role)
+        .WithArgs(role).WithoutHttpsCertificate()
+        .WithCertificateTrustScope(Aspire.Hosting.ApplicationModel.CertificateTrustScope.None)
+        .WithBindMount(Path.GetDirectoryName(config.SocketPath)!, "/run/herd", isReadOnly: true)
+        .WithVolume("herd-" + role + "-state", "/state")
+        .WithContainerRuntimeArgs("--user", $"{62001 + i}:1003", "--read-only", "--cap-drop=ALL",
+            "--security-opt=no-new-privileges", "--memory=768m", "--memory-swap=768m", "--cpus=1",
+            "--pids-limit=128", "--publish", $"{lanHost}:{port}:8080")
+        .WithUrl(url, "Herd " + role)
+        .WithHealthCheck(role + "-ready").WaitFor(gateway);
+#pragma warning restore ASPIRECERTIFICATES001
+}
 builder.Build().Run();
+sealed class GatewayHealth(string socket) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default)
+    {
+        try { using var client = LocalTransport.Client(socket); using var response = await client.GetAsync("/health/ready", ct);
+            return response.IsSuccessStatusCode ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy("Gateway rejected operator."); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return HealthCheckResult.Unhealthy("Gateway unavailable."); }
+    }
+}
+sealed class AgentHealth(string url) : IHealthCheck
+{
+    static readonly HttpClient Client = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(3) };
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default)
+    {
+        try { using var response = await Client.GetAsync(url + "/health/ready", ct);
+            return response.IsSuccessStatusCode ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy("Agent not ready."); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return HealthCheckResult.Unhealthy("Agent unavailable."); }
+    }
+}

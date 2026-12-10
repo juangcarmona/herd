@@ -130,6 +130,32 @@ class Fixture:
         return subprocess.run(command, env={**self.env, 'HERD_AGENT_STATE': str(state)}, capture_output=True, text=True, timeout=30)
 
 
+class GatewayRecovery(unittest.TestCase):
+    def test_killed_gateway_recovers_its_stale_socket(self):
+        f = Fixture()
+        try:
+            f.process.kill(); f.process.wait(8)
+            self.assertTrue(f.socket.exists())
+            f.process = subprocess.Popen([DOTNET, str(ROOT/'src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll')], env=f.env, stdout=f.log, stderr=subprocess.STDOUT)
+            for _ in range(100):
+                try:
+                    if uds(f.socket, '/health/live')[0] == 200: break
+                except OSError: pass
+                time.sleep(.1)
+            else: self.fail('Gateway did not recover its stale socket')
+        finally: f.close()
+
+    def test_gateway_refuses_to_delete_regular_file(self):
+        f = Fixture()
+        try:
+            f.process.terminate(); f.process.wait(8)
+            f.socket.unlink(missing_ok=True); f.socket.write_text('operator data')
+            result = subprocess.run([DOTNET, str(ROOT/'src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll')], env=f.env, capture_output=True, timeout=10)
+            self.assertNotEqual(0, result.returncode)
+            self.assertEqual('operator data', f.socket.read_text())
+        finally: f.close()
+
+
 class ProcessIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

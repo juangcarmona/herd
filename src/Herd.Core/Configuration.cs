@@ -52,7 +52,7 @@ public static partial class Configuration
                 throw new InvalidDataException("Invalid inference profile.");
         foreach (var p in c.Principals)
         {
-            if (!IsId(p.Name) || p.Kind is not ("agent" or "edge") || p.Nodes.Length == 0 ||
+            if (!IsId(p.Name) || p.Kind is not ("agent" or "edge" or "operator") || p.Nodes.Length == 0 ||
                 p.Nodes.Any(n => !IsId(n)) || p.Grants.Select(g => (g.Capability, g.Node, g.Resource)).Distinct().Count() != p.Grants.Length || p.Grants.Any(g => !Capabilities.Contains(g.Capability) ||
                     !p.Nodes.Contains(g.Node) || !IsId(g.Resource)))
                 throw new InvalidDataException("Invalid independent policy.");

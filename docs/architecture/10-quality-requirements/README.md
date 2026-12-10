@@ -18,5 +18,5 @@ description: Quality goals and concrete scenarios for evaluating them.
 | Cancelled inference may continue upstream | Persistent fail-closed quarantine | Active-request cancellation integration test; liveness remains available |
 
 `./run/check.sh` is the reproducible local qualification command. Real inference
-smoke and real cached source reads are separately recorded in status. Multiple
-dedicated production UIDs/cgroups and distributed mTLS are not locally certified.
+smoke and real cached source reads are separately recorded in status. Simultaneous
+container UIDs/cgroup limits are locally verified; distributed mTLS remains unqualified.

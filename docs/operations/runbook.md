@@ -1,5 +1,9 @@
 # Development, deployment and operational runbook
 
+## Current active deployment
+
+Bastion runs the new Aspire container application. Use the [container runbook](aspire-containers.md) for the installed service. The dedicated-account instructions below describe an alternative host-only deployment, not installed services.
+
 ## Local qualification
 
 Run `npm ci --ignore-scripts --no-audit --no-fund`, then `./run/check.sh` from the
@@ -31,7 +35,7 @@ reviewed systemd artifacts alongside the published applications. Do not copy
 operator configuration, source worktree launch settings, observations, keys,
 `bin`/`obj`, logs or any model artifact. Local package existence is not deployment.
 
-## Operator installation boundary — not performed by this task
+## Alternative host-only installation — not installed
 
 Review `deployments/systemd/sysusers.conf`, install dedicated users with no login,
 verify `id` shows no sudo/docker/administrative membership, and determine each
@@ -68,7 +72,7 @@ post-approval commands are `systemctl start herd-control-plane.service` and
 `systemctl start herd@suricata.service`. Enable individual `herd@<agent>.timer`
 only after that agent's acceptance. These commands were **not** executed here.
 Stop one agent independently with `systemctl stop herd@hawk.timer herd@hawk.service`.
-The original Herd and inference services are not replacement targets in this task.
+The original DevUI was retired by the later authorized container cutover. The inference service remains unchanged.
 
 ## Health and troubleshooting
 

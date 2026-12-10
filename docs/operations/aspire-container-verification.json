@@ -1,0 +1,252 @@
+{
+  "verifiedAtUtc": "2026-12-10T11:58:51Z",
+  "sourceParentCommit": "400dc33b7d1498f8db7aa8935efacbd8dace381d",
+  "branch": "feat/aspire-container-runtime",
+  "repository": "juangcarmona/herd",
+  "repositoryId": 1491140602,
+  "sourceFileHashes": {
+    ".state/container-context/app/Herd.AgentHost.dll": "76f5c45fbae3cdd35ca69c422e51901d5c2dd4356918bc4caa753bedfc720874",
+    ".state/package/control-plane/Herd.ControlPlane.dll": "6113f82071c4901f92a85ba43b4c9cff15333e0b74d8bb64fd2fe90c2e436515",
+    "src/AppHost/bin/Debug/net10.0/Herd.AppHost.dll": "339da7a1589d7d6b08cd57c8fa050e9cb07d3242b87c84d982630df845efa751",
+    "run/container_agent.py": "8afbb926d690744821241d4cc19e1a31ee3bdf298ec23062a61335fc39bce75d",
+    "deploy/container/Dockerfile": "ea0d34b5c156fc58165cb5d7e05de475c5778635c30548a62e84457dcbaf75fc"
+  },
+  "containers": [
+    {
+      "name": "herd-suricata",
+      "imageId": "sha256:54851015ea3eb60f3c64f56cd5b032f5b89ed51f433c95110a2b2e3fd3e5e9d4",
+      "uidGid": "62001:1003",
+      "state": "running",
+      "health": {
+        "status": "ready",
+        "agent": "suricata",
+        "identityVerified": true
+      },
+      "privateUrl": "http://192.168.0.3:17641/",
+      "readOnlyRoot": true,
+      "capDrop": [
+        "ALL"
+      ],
+      "securityOptions": [
+        "no-new-privileges"
+      ],
+      "cgroupLimits": [
+        "805306368",
+        "0",
+        "100000 100000",
+        "128"
+      ],
+      "volumes": [
+        {
+          "destination": "/run/herd",
+          "readOnly": true
+        },
+        {
+          "destination": "/state",
+          "readOnly": false
+        }
+      ]
+    },
+    {
+      "name": "herd-hawk",
+      "imageId": "sha256:54851015ea3eb60f3c64f56cd5b032f5b89ed51f433c95110a2b2e3fd3e5e9d4",
+      "uidGid": "62002:1003",
+      "state": "running",
+      "health": {
+        "status": "ready",
+        "agent": "hawk",
+        "identityVerified": true
+      },
+      "privateUrl": "http://192.168.0.3:17642/",
+      "readOnlyRoot": true,
+      "capDrop": [
+        "ALL"
+      ],
+      "securityOptions": [
+        "no-new-privileges"
+      ],
+      "cgroupLimits": [
+        "805306368",
+        "0",
+        "100000 100000",
+        "128"
+      ],
+      "volumes": [
+        {
+          "destination": "/run/herd",
+          "readOnly": true
+        },
+        {
+          "destination": "/state",
+          "readOnly": false
+        }
+      ]
+    },
+    {
+      "name": "herd-spider",
+      "imageId": "sha256:54851015ea3eb60f3c64f56cd5b032f5b89ed51f433c95110a2b2e3fd3e5e9d4",
+      "uidGid": "62003:1003",
+      "state": "running",
+      "health": {
+        "status": "ready",
+        "agent": "spider",
+        "identityVerified": true
+      },
+      "privateUrl": "http://192.168.0.3:17643/",
+      "readOnlyRoot": true,
+      "capDrop": [
+        "ALL"
+      ],
+      "securityOptions": [
+        "no-new-privileges"
+      ],
+      "cgroupLimits": [
+        "805306368",
+        "0",
+        "100000 100000",
+        "128"
+      ],
+      "volumes": [
+        {
+          "destination": "/run/herd",
+          "readOnly": true
+        },
+        {
+          "destination": "/state",
+          "readOnly": false
+        }
+      ]
+    },
+    {
+      "name": "herd-shepherd",
+      "imageId": "sha256:54851015ea3eb60f3c64f56cd5b032f5b89ed51f433c95110a2b2e3fd3e5e9d4",
+      "uidGid": "62004:1003",
+      "state": "running",
+      "health": {
+        "status": "ready",
+        "agent": "shepherd",
+        "identityVerified": true
+      },
+      "privateUrl": "http://192.168.0.3:17644/",
+      "readOnlyRoot": true,
+      "capDrop": [
+        "ALL"
+      ],
+      "securityOptions": [
+        "no-new-privileges"
+      ],
+      "cgroupLimits": [
+        "805306368",
+        "0",
+        "100000 100000",
+        "128"
+      ],
+      "volumes": [
+        {
+          "destination": "/run/herd",
+          "readOnly": true
+        },
+        {
+          "destination": "/state",
+          "readOnly": false
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "dotnetAssertions": 208,
+    "pythonTests": 74,
+    "skills": 18,
+    "skillFiles": 70,
+    "architectureSections": 12,
+    "isolatedContainerQualification": {
+      "containers": 4,
+      "distinctKernelIdentities": true,
+      "unprivileged": true,
+      "readOnlyRoot": true,
+      "noDirectTcpUdp": true,
+      "noDockerSocket": true,
+      "forgedIdentityIgnored": true,
+      "unknownUidDenied": true,
+      "stateSurvivesRestart": true,
+      "sharedInferencePeak": 1,
+      "realGpuRequests": 0,
+      "mafRoundTrips": 4
+    },
+    "realRoleToolAssessments": [
+      {
+        "agent": "suricata",
+        "answerCharacters": 474,
+        "seconds": 2.35,
+        "capability": "system.resources.read",
+        "toolDecisions": [
+          "Executed"
+        ]
+      },
+      {
+        "agent": "hawk",
+        "answerCharacters": 468,
+        "seconds": 3.0,
+        "capability": "network.topology.read",
+        "toolDecisions": [
+          "Executed"
+        ]
+      },
+      {
+        "agent": "spider",
+        "answerCharacters": 456,
+        "seconds": 2.23,
+        "capability": "network.routes.read",
+        "toolDecisions": [
+          "Executed"
+        ]
+      },
+      {
+        "agent": "shepherd",
+        "answerCharacters": 506,
+        "seconds": 2.06,
+        "capability": "homeassistant.entities.read",
+        "toolDecisions": [
+          "Executed"
+        ]
+      }
+    ],
+    "naturalLanguageQualification": {
+      "scheduledSuricataSucceeded": true,
+      "naturalLanguageHawkSucceeded": true,
+      "executedCapabilities": [
+        {
+          "principal": "suricata",
+          "capability": "system.health.read",
+          "decision": "Executed"
+        },
+        {
+          "principal": "suricata",
+          "capability": "system.resources.read",
+          "decision": "Executed"
+        },
+        {
+          "principal": "suricata",
+          "capability": "services.status.read",
+          "decision": "Executed"
+        },
+        {
+          "principal": "hawk",
+          "capability": "network.topology.read",
+          "decision": "Executed"
+        }
+      ]
+    },
+    "fullAspireRestartPreservedFourAgentStates": true,
+    "desktopMobileLightDarkRendered": true
+  },
+  "inference": {
+    "service": "bastion-ai-qwen4-ninfer.service",
+    "pid": "3282100",
+    "configurationChanged": false
+  },
+  "oldDevUiStopped": true,
+  "newRemoteRuntimeInstalled": false,
+  "realRepairsEnabled": false,
+  "pushed": false
+}

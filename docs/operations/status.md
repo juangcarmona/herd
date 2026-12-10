@@ -1,9 +1,29 @@
 # Implementation and qualification status
 
-As of 2026-12-10, this repository is an independent initial Herd implementation.
-It is not a production cutover. No changes were pushed and no new service, account,
-privileged operation or remote runtime was installed/enabled. The existing Herd,
-NInfer and network observation timer remain operational.
+As of 2026-12-10, Bastion runs the new Herd application from this repository.
+The owner explicitly authorized retiring the old application. Aspire now owns
+four Docker containers (Suricata, Hawk, Spider, Shepherd) and one host gateway,
+all healthy. The former single-process DevUI on port 17632 is stopped. No Git
+changes were pushed. The NInfer service retained PID 3282100 throughout cutover;
+no model or remote runtime configuration was changed.
+
+[Current deployment and recovery](aspire-containers.md) documents the active
+private-LAN interfaces, identity mapping, state volumes, existing timers and
+rollback backup. The source branch is `feat/aspire-container-runtime`.
+
+Additional deployment qualification: four real containers completed fake-inference
+MAF/tool round trips with distinct authenticated UIDs; direct TCP/UDP/Docker and
+protected writes were denied, identity-header forgery did not change roles,
+unknown UIDs were denied, shared model concurrency peaked at one, and operational
+state survived a container restart. Real Qwen4 assessments exercised one authorized
+read tool for each agent (eight total model requests), with all four executions
+recorded by the gateway. A later full Aspire restart retained all four agent
+metadata files and restored all four health endpoints. Desktop/mobile light/dark interfaces were rendered with
+no script errors or horizontal overflow. Natural-language acceptance subsequently
+verified scheduled Suricata health/resources/services reads and Hawk topology
+reads without embedding capability identifiers in the user query. The active
+gateway is configured to export OpenTelemetry to Aspire; trace retrieval through
+the Aspire MCP tool failed during this session, so trace receipt is not certified.
 
 ## Implemented and locally verified
 
@@ -28,13 +48,15 @@ NInfer and network observation timer remain operational.
 - Liveness/readiness separation, persistent inference quarantine after cancellation,
   circuit/retry/loop tests, durable token counts and OpenTelemetry instrumentation.
 
-Final verification: 208 .NET assertions, 72 Python tests, 18 pinned skills/70 files,
+Current verification: 208 .NET assertions, 74 Python tests (including killed-gateway
+socket recovery and non-socket preservation), 18 pinned skills/70 files,
 12 ArcShape sections and all three published executables passed. The published
 package completed an isolated MAF/tool round trip with fake inference. NuGet
 reported no known vulnerable packages at check time; this is not proof of absence.
 
-Reproducible check totals, package hashes and commands are in `verification.json`; counts
-are evidence of these scenarios, not claims of complete security coverage.
+The earlier extraction checkpoint remains in `verification.json`. The current
+container deployment receipt is `aspire-container-verification.json`. Counts are
+evidence of these scenarios, not claims of complete security coverage.
 
 ## Real integrations exercised without infrastructure mutation
 
@@ -49,26 +71,32 @@ These are cached registry/observation reads, not seven verified live measurement
 or a fresh scan. Spider returned a real local route/interface snapshot. Its remote route adapter reads exact-node cached routes from the existing observer map; real cached reads returned seven Node Home routes and six Almorox routes, while synthetic tests verify cross-node filtering. VPN peer handshake health remains unknown. No credentials or raw device payloads are stored
 in the committed verification record.
 
-## Prepared; operator deployment qualification required
+## Deployment boundaries
 
-Systemd units, dedicated account definitions, group/file/network restrictions,
-resource limits and isolated package commands exist. They have not been installed
-or enabled. Simultaneous distinct production UIDs/cgroups were not verified because
-this task authorizes only unprivileged temporary processes, and rootless UID mapping
-is unavailable. Local UDS authentication and Linux restrictions were verified;
-that is narrower than a production security certification.
+The active container deployment uses separate numeric UIDs, named state volumes,
+read-only roots, no capabilities, no-new-privileges and explicit CPU/RAM/PID limits.
+A container-specific Landlock/seccomp launcher permits HTTP listeners and UDS
+reconnect while denying outbound TCP, UDP and other socket families. The previous
+preconnected-FD host launcher remains tested for single-run host-only use.
+Dedicated host-account systemd templates remain an alternative and were not installed.
 
-Active Hawk discovery has a deterministic typed adapter and retained scope tests,
-but no default grant. It requires an explicit configured target. Home Assistant
-read integration reuses existing sanitized observer data; a newly authenticated HA
-API adapter and live Zigbee freshness are not claimed. New agents are not connected
-to production timers. Operational metadata is persisted per agent; long-term
-semantic memory and full CRUD for every inventory resource kind remain deferred.
+The host gateway runs as the trusted operator account; this is not a separately
+isolated privileged adapter process. Operator policy, manifests, credentials and
+raw observation files are outside all containers. LAN clients are trusted; user
+login and Internet publication are not provided.
+
+The five-minute deterministic observer now executes this repository's collector.
+The existing daily timer now calls Suricata through its bounded API instead of
+running three legacy direct-model tasks. Other agents run on demand. Each agent receives its authenticated manifest
+identity, node names and exact capability identifiers in the model context. Active Hawk
+discovery has a typed adapter but no default grant. HA integration reads sanitized
+cached observations; fresh live HA/Zigbee API sampling is not claimed. Long-term
+semantic memory and full CRUD for every inventory kind remain deferred.
 
 ## Proposed/deferred and next slices
 
-1. Review/install dedicated users and packages, then qualify all four simultaneous
-   production identities, protected files, cgroups, egress denial and graceful stop.
+1. Extend operator/user authentication and service supervision from observed needs;
+   keep the qualified container boundary and independent exact policy intact.
 2. Provision least-privilege deterministic host/HA/network observation sources;
    qualify real model tool use for each role and approve exact discovery targets.
 3. Implement and qualify HTTPS/mTLS edge transport and certificate enrollment;

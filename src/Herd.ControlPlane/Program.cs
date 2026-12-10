@@ -28,6 +28,7 @@ if (args is ["--render-timers", var output])
     Console.WriteLine("Rendered timer drop-ins; nothing installed or started."); return;
 }
 using var store = new StateStore(config.StateDirectory);
+await GatewaySocket.RemoveStaleAsync(config.SocketPath);
 var ledger = new ExecutionLedger(store);
 var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config));
 var edges = new EdgeRegistry(store);

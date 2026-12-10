@@ -8,10 +8,31 @@ socket gateway. Independent policy grants exact capabilities; a shared bounded
 broker protects the existing local inference service. Infrastructure remains
 independent of AI. Real automatic repairs are disabled.
 
-This repository includes the extracted working Herd application and a separate
-process-isolated runtime. The original deployed application remains in Local AI
-Bastion during migration. [Current status](docs/operations/status.md) distinguishes
+The active Bastion deployment runs four separate agent containers and a host
+gateway under Aspire from this repository. The original DevUI is stopped; its
+source is retained for compatibility tests. [Current status](docs/operations/status.md) distinguishes
 verified behavior, deployment prerequisites and deferred work.
+
+## Active Aspire deployment
+
+Open [Aspire](https://192.168.0.3:18888/) from the home LAN/VPN. Its application
+resources are `gateway`, `suricata`, `hawk`, `spider` and `shepherd`. The agents
+are four containers, not four entries in the former single-process DevUI.
+
+- [Suricata](http://192.168.0.3:17641/)
+- [Hawk](http://192.168.0.3:17642/)
+- [Spider](http://192.168.0.3:17643/)
+- [Shepherd](http://192.168.0.3:17644/)
+
+The dashboard requires its private login link and local certificate trust. Agent
+pages trust LAN clients; they have no Internet publication or per-user login.
+The gateway independently authorizes every agent operation. Each query starts a
+bounded assessment; browser conversations do not provide semantic memory.
+
+Build the image and host applications with `./run/build_containers.sh`. Qualify
+four temporary containers without GPU calls using `python3 run/verify_containers.py`.
+See the [container runbook](docs/operations/aspire-containers.md) for private
+configuration, restart, scheduling and rollback.
 
 ## Build and verify
 
@@ -75,7 +96,7 @@ reads. Systemd adds dedicated UIDs, cgroups and protected application paths.
 | Spider | Routes, VPN and connectivity analysis | Read and propose |
 | Shepherd | Home Assistant/Zigbee observations | Read configured cached observations |
 
-Suri, Castor and Raven remain available in the preserved compatibility application;
+Suri, Castor and Raven remain in the stopped compatibility application;
 see [migration](docs/operations/migration.md). Owl, Beaver, Elephant and Fox are
 future roles, not implemented agents.
 
