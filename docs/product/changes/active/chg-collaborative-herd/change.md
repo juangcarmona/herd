@@ -3,7 +3,7 @@ id: CHG-COLLABORATIVE-HERD
 type: product-change
 title: A society of specialized agents under shared governance
 status: draft
-base-revision: 6861b65ec0f5f57394411abfb03f099e7f44384d
+base-revision: 24264cee047e35f0d99185f7a5811440e5601414
 operations:
   add:
   - ACT-MISSION-COORDINATOR
@@ -63,7 +63,7 @@ See the explicit artifact operations above. The owner direction is summarized in
 
 ## Open Questions
 
-The owner selected a read-only trusted-LAN first prototype on 2026-12-10, without a per-user confidentiality claim. Existing canonical Human Operator and Specialized Agent actors are reused. The broader mission/Council/knowledge evolution remains draft and unapproved. Exact communication grants for live operation require separate authorization; transient synthetic test grants may exercise the prototype. Rebase against the local foundation checkpoint before any future apply.
+The owner selected a read-only trusted-LAN first prototype on 2026-12-10, without a per-user confidentiality claim. Existing canonical Human Operator and Specialized Agent actors are reused. The broader mission/Council/knowledge evolution remains draft and unapproved. Exact communication grants for live operation require separate authorization; transient synthetic test grants may exercise the prototype. Rebased against local foundation checkpoint 24264cee047e35f0d99185f7a5811440e5601414 after inspecting the materialized model: all thirty-five operations add unique IDs and reuse canonical Human Operator/Specialized Agent references. This metadata rebase does not approve the future change or claim merge acceptance.
 
 ## Product Acceptance
 
