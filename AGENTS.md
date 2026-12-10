@@ -53,3 +53,8 @@ adversarial review in a separate checkout. Record the reviewed revision, evidenc
 findings, fixes and applicable checks; a review is not owner approval. After an
 issue or consequential finding, apply the smallest evidence-backed process
 improvement that improves subsequent work; do not add ceremony without a need.
+
+Current supervised handoffs and owner-manual-merge completion are described in
+`docs/engineering/supervised-delivery.md`. Factory qualification gaps and the
+bounded unattended pilot remain in `docs/engineering/software-factory-review.md`
+and issue #7; listing a route or installing a package does not activate workers.

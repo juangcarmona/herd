@@ -17,9 +17,13 @@
 ## 3. Human and operational gates
 
 - [x] 3.1 Obtain human review of CHG-INITIAL and explicit apply authorization; materialize through ProductShape and retain unchanged-byte proof.
-- [ ] 3.2 Complete the narrow prototype Product Change/delivery elaboration; trusted-LAN identity is authorized and duplicate future actors consolidated. Broader evolution and live communication grants remain separately governed.
-- [ ] 3.3 Provision and independently qualify supervised workers before any activation.
-- [ ] 3.4 Integrate the candidate under owner policy; no push or merge is performed by this local change.
+- [x] 3.2 Complete independent candidate review, fix reproduced findings and verify the current published head through native CI; see the dated checkpoint in docs/engineering/supervised-delivery.md.
+- [ ] 3.3 Owner integrates the candidate; record exact merge-SHA native CI, acceptance, learning and closure/archive disposition through docs/engineering/supervised-delivery.md.
+
+## Carried-forward work (not completed by this foundation)
+
+- Prototype Product Change/delivery elaboration remains unfinished in [#4](https://github.com/juangcarmona/herd/issues/4). Trusted-LAN identity is authorized; broad evolution and live communication grants remain independently governed.
+- Worker provisioning/native qualification remains unfinished in [#7](https://github.com/juangcarmona/herd/issues/7), before any explicitly authorized activation. It is not a foundation integration prerequisite.
 
 
 ## Product authority

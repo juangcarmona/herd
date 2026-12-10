@@ -1,6 +1,6 @@
 # Living-product foundation adoption
 
-Candidate branch: `codex/living-product-foundation`. Base: `6861b65ec0f5f57394411abfb03f099e7f44384d`. Status: local implementation and verification; initial product approval and local apply recorded; independent review and integration pending. The primary checkout remains on main. No push, merge, application deployment, real model call, remote installation or serving change was performed.
+Candidate branch: `codex/living-product-foundation`, published as [PR #6](https://github.com/juangcarmona/herd/pull/6). Base: `6861b65ec0f5f57394411abfb03f099e7f44384d`. Initial product approval/apply, independent review and native CI are complete; owner integration remains pending. See the dated [current checkpoint](supervised-delivery.md#current-checkpoint-foundation). No application deployment, real model call, remote installation or serving change is included.
 
 ## Authority and package decisions
 
@@ -47,4 +47,4 @@ See the revision/input-bound [evidence index](evidence/living-product-foundation
 
 No new runtime collaboration, conversations, directory authorization, missions, Councils, user authentication or real approvals are implemented. The existing trusted-LAN human model, trusted host gateway, and absence of separately isolated privileged adapters remain security limitations. Real topology/WireGuard termination, current serving details and remote-node acceptance were not refreshed in this foundation slice. Historical operational receipts do not certify current deployment.
 
-The next eligible work follows the [recorded owner decisions](product-decisions.md): complete independent foundation review/integration and refine the canonical product-cited delivery specification for the [first collaboration](first-collaboration-readiness.md). Worker provisioning/qualification and any real inference/deployment remain separate bounded tasks.
+The next eligible work follows the [recorded owner decisions](product-decisions.md): complete owner foundation integration and refine the canonical product-cited delivery specification for the [first collaboration](first-collaboration-readiness.md). Worker provisioning/qualification and any real inference/deployment remain separate bounded tasks.
