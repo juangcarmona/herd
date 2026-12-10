@@ -84,16 +84,19 @@ no deployment or model-operation permission.
 ## Current checkpoint: foundation
 
 As observed 2026-12-10, [PR #6](https://github.com/juangcarmona/herd/pull/6) at
-`4e206ac17cd7e0d00724c8b5a8bd7a51c2f3649c` is published, ready for owner review and unmerged.
+`4e206ac17cd7e0d00724c8b5a8bd7a51c2f3649c` was published and subsequently owner-merged to main as
+`c2b58ba3ab178b7ba21dc5c06836da9c221beaee`.
 CHG-INITIAL's forty artifacts are owner-approved and applied on the candidate;
 35 broader future artifacts remain draft. Independent review closed all three
 findings; the final two-line diagram change was checked separately. Native
 [full verification](https://github.com/juangcarmona/herd/actions/runs/48574610373)
 and [guardrails](https://github.com/juangcarmona/herd/actions/runs/48574610335)
-passed. The suite executed 234 .NET assertions and 88 Python tests. No owner merge,
-post-merge CI, deployment or new collaborative runtime is asserted.
+passed. The suite executed 234 .NET assertions and 88 Python tests. Owner merge is observed separately from the pre-merge checks above. No
+post-merge verification, deployment or new collaborative runtime is inferred.
 
-Next foundation action: owner review/merge, then the completion handoff above.
+Next foundation action: verify exact merge-SHA CI and complete the handoff above.
+PR #8 was owner-merged into the foundation feature branch, not main; PR #9 carries
+those reviewed process changes forward to main alongside the narrow proposal.
 Prototype product/delivery elaboration stays in [#4](https://github.com/juangcarmona/herd/issues/4);
 worker qualification stays in #7. The foundation is not held open until those
 later increments are implemented. Refresh this checkpoint from GitHub when acting
