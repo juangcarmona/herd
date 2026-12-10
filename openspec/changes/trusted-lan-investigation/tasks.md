@@ -8,7 +8,7 @@
 - [x] 1.4 Record owner approval of CHG-TRUSTED-LAN-INVESTIGATION and explicit native provider apply authorization.
 - [x] 1.5 Apply through native ProductShape, retain the completed change, materialize nineteen canonical additions, remove overlapping future-draft additions and emit genuine narrow citations.
 - [ ] 1.6 Complete owner integration of the foundation/process PRs and acceptance of the resulting narrow baseline, separately from candidate implementation.
-- [ ] 1.7 Verify all consumers and record the final revision-bound results.
+- [x] 1.7 Verify all consumers and record the candidate revision-bound results.
 
 ## 2. Delivery preparation
 
@@ -16,18 +16,19 @@
 - [x] 2.2 Define fixture-only permissions/limits and the scenario matrix for success, denied/revoked scope, replay, budget, cancellation and interruption.
 - [x] 2.3 Complete separate-checkout adversarial review of this preparation: b905014 reviewed against ea8ae00 with no actionable findings; source-overlap hashes, local links, skill integrity and whitespace verified. Review evidence is retained on PR #9.
 
-## 3. First complete journey: implemented candidate, verification pending
+## 3. First complete journey: synthetic candidate verified
 
 The candidate includes the coordinator/store, authenticated AgentHost worker and
-operator history/progress/evidence/reload/cancel surface. The checks below remain
-open until their actual results and review evidence are recorded.
+operator history/progress/evidence/reload/cancel surface. Process/browser evidence
+and the independent review are recorded in docs/engineering/investigation-verification.md.
 
-- [ ] 3.1 Qualify the candidate private versioned store, transaction/reservation bridge, capacity and recovery without rewriting existing JSON state; bind Microsoft.Data.Sqlite 10.0.16, SQLitePCLRaw 2.1.14 and native SQLite 3.54 to the receipt.
-- [ ] 3.2 Verify the implemented authenticated coordinator/inbox work and MAF tool integration; share the per-agent gate with standalone assessments and bind every delegated model/tool ticket to its parent scope.
-- [ ] 3.3 Verify the extended operator UI for progress/evidence/reload/cancel, retained definition editing, trusted-LAN origin checks and literal safe rendering.
-- [ ] 3.4 Prove forgery, confusion-of-authority/unparented-run denial, revoked scope, membership projection, duplicate/conflicting replay, root depth/deadline/shared-budget limits, outage and process interruption with fake inference and fixture adapters.
-- [ ] 3.5 Capture the running candidate browser journey across desktop/mobile light/dark, keyboard/focus and failure/recovery, with labeled fixtures and real source-bound trace/usage evidence.
-- [ ] 3.6 Run full verification and independent implementation review; publish a PR ready for owner review and integration and exact merge-SHA completion. No live grant, serving, real-model call, deployment or infrastructure mutation is implied.
+- [x] 3.1 Qualify the candidate private versioned store, transaction/reservation bridge, capacity and recovery without rewriting existing JSON state; bind Microsoft.Data.Sqlite 10.0.16, SQLitePCLRaw 2.1.14 and native SQLite 3.54 to the receipt.
+- [x] 3.2 Verify the implemented authenticated coordinator/inbox work and MAF tool integration; share the per-agent gate with standalone assessments and bind every delegated model/tool ticket to its parent scope.
+- [x] 3.3 Verify the extended operator UI for progress/evidence/reload/cancel, retained definition editing, trusted-LAN origin checks and literal safe rendering.
+- [x] 3.4 Prove forgery, confusion-of-authority/unparented-run denial, revoked scope, membership projection, duplicate/conflicting replay, root depth/deadline/shared-budget limits, outage and process interruption with fake inference and fixture adapters.
+- [x] 3.5 Capture the running candidate browser journey across desktop/mobile light/dark, keyboard/focus and failure/recovery, with labeled fixtures and real source-bound trace/usage evidence.
+- [x] 3.6 Complete the final full gate after independent implementation review and prepare the PR ready for owner review; publication and hosted CI are recorded on the issue.
+- [ ] 3.7 Observe owner integration, exact merge-SHA CI and operator acceptance through the supervised delivery runbook. No live grant, real-model call, deployment or infrastructure mutation is implied.
 
 ## Canonical security baseline
 

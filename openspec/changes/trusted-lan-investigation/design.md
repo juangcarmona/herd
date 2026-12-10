@@ -13,7 +13,7 @@ Deliver one complete connectivity journey and preserve policy/isolation. Do not 
 [ADR 010](../../../docs/architecture/09-architecture-decisions/010-trusted-lan-investigation.md)
 records the alternatives and the implemented candidate: embedded SQLite in the
 existing control plane, an authenticated inbox loop in each existing AgentHost,
-and the current operator UI. Running-candidate verification remains pending.
+and the current operator UI. The synthetic process/browser journey and independent review are recorded in docs/engineering/investigation-verification.md; live qualification remains separate.
 No broker, direct agent TCP link, additional orchestration framework or React
 migration is required. Existing JSON state and isolation remain intact.
 
