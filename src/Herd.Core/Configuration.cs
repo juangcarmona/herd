@@ -16,6 +16,14 @@ public static partial class Configuration
     public static AgentDefinition Agent(string path, RuntimeConfig config)
     {
         var a = Wire.Parse<AgentDefinition>(File.ReadAllText(path));
+        ValidateAgent(a, config);
+        var instructions = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, a.Instructions);
+        if (!File.Exists(instructions) || new FileInfo(instructions).Length > 16384)
+            throw new InvalidDataException("Instructions unavailable or too large.");
+        return a;
+    }
+    public static void ValidateAgent(AgentDefinition a, RuntimeConfig config)
+    {
         var b = a.Budgets;
         if (a.ApiVersion != "herd/v1" || !IsId(a.Name) || a.Instructions != "instructions.md" ||
             !config.InferenceProfiles.ContainsKey(a.InferenceProfile) || a.Nodes is not { Length: > 0 and <= 16 } ||
@@ -28,10 +36,6 @@ public static partial class Configuration
             b.MaxInputBytes is < 256 or > 192000 || b.MaxOutputTokens is < 16 or > 4096 ||
             b.MaxRetries is < 0 or > 2 || b.MaxReservedTokensPerRun is < 1000 or > 1000000 || a.ScheduleSeconds is < 60 or > 86400)
             throw new InvalidDataException("Invalid agent manifest.");
-        var instructions = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, a.Instructions);
-        if (!File.Exists(instructions) || new FileInfo(instructions).Length > 16384)
-            throw new InvalidDataException("Instructions unavailable or too large.");
-        return a;
     }
     public static void Validate(RuntimeConfig c)
     {

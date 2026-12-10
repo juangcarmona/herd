@@ -90,3 +90,14 @@ local old application and migrate existing timer commands, while leaving inferen
 and remote SSH observers unchanged.
 
 Primary mechanism references: [Linux Landlock](https://docs.kernel.org/userspace-api/landlock.html), [Linux seccomp](https://docs.kernel.org/userspace-api/seccomp_filter.html), and [Unix SO_PEERCRED](https://man7.org/linux/man-pages/man7/unix.7.html). Local verification is the evidence for the tested restrictions; these references do not certify deployment.
+
+## Operator definition editing
+
+The optional TCP console trusts reachable LAN users as operators. It checks the
+Host and exact write Origin and refuses cross-site browser requests. Per-user
+authentication remains unavailable. Agent UIDs cannot access operator endpoints
+through the Unix listener; their TCP egress remains denied. Definitions cannot
+contain grants, credentials or commands. New identities have zero grants and
+existing policy is preserved. Private catalog storage, strict validation,
+content revisions and atomic publication prevent partial/stale definition writes.
+See [ADR 008](../09-architecture-decisions/008-operator-agent-definitions.md).

@@ -42,3 +42,9 @@ The control plane owns bounded inference measurements, execution finish metadata
 and audit projections. These contain no raw prompts, responses or credentials.
 The browser keeps recent query content only in its own session storage. UI polling
 never invokes a model or collector, and cannot select another agent principal.
+
+The trusted gateway also owns an optional LAN operator console for agent
+definitions. Its TCP routes cannot call agent/inference APIs, and its Unix
+routes cannot access administration. The shared private catalog supplies the
+gateway identities and Aspire resource definitions at startup. See
+[ADR 008](../09-architecture-decisions/008-operator-agent-definitions.md).

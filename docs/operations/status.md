@@ -41,6 +41,32 @@ real Hawk assessment completed two model calls and two tool reads with measured
 usage and durations. Measurements survived a full Aspire restart; NInfer's PID
 remained unchanged. See [console definitions and limits](agent-console.md).
 
+## Operator definitions and new animals
+
+The host gateway now provides the trusted-LAN operator console on port 17640.
+The agent pages link to adding an animal and editing a definition. JSON/Markdown
+editors provide syntax colors, line numbers, deterministic semantic/completeness
+diagnostics and formatting. Valid drafts persist privately with revision conflict
+checks. Activation waits for idle work and restarts the existing Herd Aspire
+service; source manifests and independent grants remain unchanged. New animals
+receive reserved identities, distinct volumes/ports and zero grants.
+
+Five real temporary containers, including a catalog-defined new animal, completed
+isolated fake-inference MAF flows. The new animal's tool call was explicitly
+denied by policy; peak shared inference concurrency remained one. The operator
+fixture verifies syntax failure/recovery, creation, reload persistence, keyboard
+file tabs and conflict recovery in light/dark desktop/mobile, including four-agent
+navigation and a long name. The live UI saved a whitespace-only Hawk manifest
+change and activated it through the supervised Aspire restart. All four agent
+health endpoints recovered and NInfer retained PID 3282100. A live mobile review
+found and corrected navigation overflow that a smaller initial fixture missed.
+
+The revision-bound receipt is `agent-definitions-verification.json`.
+See [operator definitions](agent-definitions.md) for private storage, the trusted
+LAN boundary, default-deny grants, restart behavior and recovery. No new animal
+was left in the live deployment solely for qualification. No real model request,
+repair, remote deployment or policy expansion was required for these checks.
+
 ## Implemented and locally verified
 
 - Extracted working Suri/Castor/Hawk/Raven compatibility application, Python
@@ -64,7 +90,7 @@ remained unchanged. See [console definitions and limits](agent-console.md).
 - Liveness/readiness separation, persistent inference quarantine after cancellation,
   circuit/retry/loop tests, durable token counts and OpenTelemetry instrumentation.
 
-Current verification: 213 .NET assertions, 75 Python tests (including killed-gateway
+Current verification: 234 .NET assertions, 76 Python tests (including killed-gateway
 socket recovery and non-socket preservation), 18 pinned skills/70 files,
 12 ArcShape sections and all three published executables passed. The published
 package completed an isolated MAF/tool round trip with fake inference. NuGet

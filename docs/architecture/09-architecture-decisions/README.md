@@ -8,6 +8,7 @@ description: Important architecture decisions and links to their records.
 
 All decisions are accepted for the initial local implementation. The local container deployment is qualified; future edge transports remain pending.
 
+- [ADR 008: Operator agent definitions](008-operator-agent-definitions.md) — accepted, 2026-12-10.
 - [ADR 007: Aspire container deployment](007-aspire-containers.md) — accepted and deployed locally, 2026-12-10.
 - [ADR 006: Evidence and controlled autonomy](006-controlled-autonomy.md) — accepted, 2026-12-10.
 - [ADR 005: Deterministic edge runtime and local policy](005-edge-runtime.md) — accepted, 2026-12-10.

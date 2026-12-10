@@ -80,6 +80,16 @@ public sealed class ExecutionLedger
     private readonly Dictionary<string, RunState> runs;
     private readonly Dictionary<string, DateTimeOffset> finishes;
     private readonly Dictionary<string, CancellationTokenSource> cancellation = [];
+    private DateTimeOffset drainUntil;
+    public bool TryDrain()
+    {
+        lock (gate)
+        {
+            if (drainUntil > DateTimeOffset.UtcNow || runs.Values.Any(r => !r.Closed && r.Deadline > DateTimeOffset.UtcNow)) return false;
+            drainUntil = DateTimeOffset.UtcNow.AddMinutes(2); return true;
+        }
+    }
+    public void Resume() { lock (gate) drainUntil = DateTimeOffset.MinValue; }
     public ExecutionLedger(StateStore store)
     {
         this.store = store;
@@ -92,6 +102,7 @@ public sealed class ExecutionLedger
     {
         lock (gate)
         {
+            if (drainUntil > DateTimeOffset.UtcNow) throw new InvalidOperationException("Operator deployment in progress.");
             if (!Configuration.IsId(eventId)) throw new InvalidDataException("Invalid event ID.");
             var now = DateTimeOffset.UtcNow;
             foreach (var k in cancellation.Where(k => !runs.TryGetValue(k.Key, out var r) || r.Deadline <= now).Select(k => k.Key).ToArray())

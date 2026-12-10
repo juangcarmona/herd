@@ -1,0 +1,67 @@
+{
+  "agent": "hawk",
+  "manifestSemanticsUnchanged": true,
+  "instructionsUnchanged": true,
+  "savedRevision": "87E1890709AAFF476D7D9B2CDA584AF7850811EEC0B56D1DB47A8D40A189E55E",
+  "activeRevision": "87E1890709AAFF476D7D9B2CDA584AF7850811EEC0B56D1DB47A8D40A189E55E",
+  "operatorUiSave": true,
+  "aspireActivation": true,
+  "containerReadiness": "all four active agents healthy",
+  "timestamp": "2026-12-10T13:36:57.474954+00:00",
+  "readyAgents": [
+    "suricata",
+    "hawk",
+    "spider",
+    "shepherd"
+  ],
+  "image": "sha256:9cf0cefcec6f765759d514c470939c97c8357dfd7e46728f760cc1fd000570a5",
+  "containerUids": [
+    "62001:1003",
+    "62002:1003",
+    "62003:1003",
+    "62004:1003"
+  ],
+  "operatorAssetsMatchSource": true,
+  "agentAssetsMatchSource": true,
+  "aspireTopLevelNavigation": true,
+  "nInferPid": 3282100,
+  "verification": {
+    "dotnetAssertions": 234,
+    "pythonTests": 76,
+    "pinnedSkills": 18,
+    "pinnedSkillFiles": 70,
+    "arcshapeSections": 12,
+    "fakeInferenceContainers": 5,
+    "newAnimalPolicyDenial": true,
+    "fakeSharedConcurrencyPeak": 1,
+    "operatorBrowserFlow": true,
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "viewports": [
+      1500,
+      390,
+      640
+    ],
+    "longNameAndFourAgentNavigation": true
+  },
+  "aspireResources": "gateway and four containers healthy",
+  "sourceBaseRevision": "3105837e8e5a9703a8a40a171f4deb1129a6db3d",
+  "sourceFilesSha256": {
+    "src/Herd.Core/AgentCatalog.cs": "13216df5c1d095a5f744d155c82e21b81a2cf7e708bedc53b69803aa69b65995",
+    "src/Herd.Core/State.cs": "c625bd1e689510b39ebc2eecdbf3b0558e46d150b6b8a64692879939f53da676",
+    "src/Herd.ControlPlane/Program.cs": "86915c9b6a2e581b2cfffaa003e9a8c4afae983ca2785e7b07be875da8fc6599",
+    "src/Herd.ControlPlane/OperatorConsole.cs": "b8b89ae476307f97421e46ef8bb0150d667c37f8f7bbc72e89a1833d7393e02d",
+    "src/AppHost/Program.cs": "a05768649b3d7dfabfcc69c122205d7cbebe2ce82e07fd44a1f47b5e6a66a33c",
+    "run/container_agent.py": "768e13c2663b0c4daee532e1b8ceb6619581dca526dfea3cf77aa7c480d3ebf1",
+    "deploy/container/Dockerfile": "592a1c14b7f7719db6eddba22a1f2b7e7cc5b7b22f6f7380fec331bda6c0a666",
+    "ui/operator.js": "5e3985b96f42b1a62249a9ee64df9106b2eb4ad68bc9b0ac402ea03caace7053",
+    "src/Herd.ControlPlane/wwwroot/console.js": "e1745decc3ba7b2bf7ad42dedb09add3b923fe0f2152b4adb026902ce3231c94",
+    "src/Herd.ControlPlane/wwwroot/console.css": "6e70e12fd2082892e11114abf065e361baf051c938155f5feb5b0cea05faf332",
+    "src/Herd.ControlPlane/wwwroot/console.html": "6e02ff606066d1bdff74150e7f4da39275ee60fd3ce6bfabbce81566a8dd0096",
+    "src/Herd.AgentHost/Program.cs": "d1baf212d5ae6c698848b54260a772c6047fb1bcab02f9174f83b9a19a62c0b0",
+    "src/Herd.AgentHost/wwwroot/app.js": "fd4429e6985c1f6adc4dafb5b47d52c81616528ab4a5acf272e25162dcbc6e80"
+  },
+  "gatewayArtifactSha256": "138056d4a8af89d5d5d2983cf02b640f51979c10c3cd0727eb35dfa8bc638433"
+}

@@ -12,7 +12,7 @@ try {
  await page.goto(url,{waitUntil:'networkidle0'});
  await page.waitForFunction(()=>document.querySelector('#name').textContent==='Hawk' && document.querySelector('#tokens').textContent!=='—');
  assert.equal(await page.$eval('#tokens',e=>e.textContent),'60');
- assert.equal(await page.$eval('#agents',e=>e.querySelectorAll('a').length),4);
+ assert.equal(await page.$eval('#agents',e=>e.querySelectorAll('a').length),Number(process.env.HERD_EXPECTED_AGENT_COUNT || 4));
  assert.equal(await page.$eval('#status',e=>e.textContent),'Conectado');
  await page.click('.suggestion'); assert(await page.$eval('#message',e=>e.value.length>0));
  // The first failure must leave the draft available for retry.

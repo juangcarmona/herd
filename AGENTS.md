@@ -8,6 +8,8 @@ User-facing operator assessments may be Spanish.
 Read `README.md`, `docs/operations/status.md` and the relevant ArcShape architecture
 section before changing behavior. Run `python3 run/verify_skills.py`. The pinned
 `.agents/skills` catalog is from `juangcarmona/skills`, not the retired toolkit.
+Use the pinned `design-interfaces` skill for UI work and `write-maintainable-code`
+for implementation. Ponytail is retired by the owner; do not load or follow it.
 The owner prohibits installing, loading, following or restoring anything from
 `juangcarmona/agent-toolkit`, including renamed copies, adr, architecture-docs and
 copied writing-for-agents. Use the locally installed ArcShape CLI and canonical

@@ -19,13 +19,14 @@ Open [Aspire](https://192.168.0.3:18888/) from the home LAN/VPN. Its application
 resources are `gateway`, `suricata`, `hawk`, `spider` and `shepherd`. The agents
 are four containers, not four entries in the former single-process DevUI.
 
+- [Manage agents](http://192.168.0.3:17640/) — create animals and edit validated JSON/Markdown definitions.
 - [Suricata](http://192.168.0.3:17641/)
 - [Hawk](http://192.168.0.3:17642/)
 - [Spider](http://192.168.0.3:17643/)
 - [Shepherd](http://192.168.0.3:17644/)
 
 The agent console includes query history for the browser session, execution
-inspection, requested capabilities and real per-agent tokens, latency, throughput,
+inspection, definition editing, new animals and real per-agent tokens, latency, throughput,
 queue and tool/policy events. See [console metrics and limits](docs/operations/agent-console.md).
 
 The dashboard requires its private login link and local certificate trust. Agent
@@ -37,6 +38,9 @@ Build the image and host applications with `./run/build_containers.sh`. Qualify
 four temporary containers without GPU calls using `python3 run/verify_containers.py`.
 See the [container runbook](docs/operations/aspire-containers.md) for private
 configuration, restart, scheduling and rollback.
+
+See [operator definitions and activation](docs/operations/agent-definitions.md) for
+drafts, isolation, default-deny grants and the supervised Aspire restart.
 
 ## Build and verify
 

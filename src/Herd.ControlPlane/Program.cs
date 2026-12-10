@@ -13,9 +13,16 @@ using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 
 var path = Environment.GetEnvironmentVariable("HERD_RUNTIME_CONFIG") ?? throw new InvalidOperationException("HERD_RUNTIME_CONFIG required.");
-var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(path)); Configuration.Validate(config);
+var baseline = Wire.Parse<RuntimeConfig>(File.ReadAllText(path)); Configuration.Validate(baseline);
+var catalog = new AgentCatalog(baseline, Environment.GetEnvironmentVariable("HERD_AGENT_CATALOG"));
+var config = catalog.Runtime();
+var operatorHost = Environment.GetEnvironmentVariable("HERD_OPERATOR_HOST");
+if (operatorHost is not null && (!System.Net.IPAddress.TryParse(operatorHost, out var managementAddress) ||
+    !(System.Net.IPAddress.IsLoopback(managementAddress) || managementAddress.GetAddressBytes().Take(2).SequenceEqual(new byte[] { 192, 168 }))))
+    throw new InvalidDataException("Explicit private operator listener required.");
 var manifests = config.Principals.Where(p => p.Kind == "agent").ToDictionary(p => p.Name,
-    p => Configuration.Agent(Path.Combine(config.AgentsDirectory, p.Name, "agent.json"), config));
+    p => Wire.Parse<AgentDefinition>(catalog.Running(p.Name).Manifest));
+foreach (var manifest in manifests.Values) Configuration.ValidateAgent(manifest, config);
 if (manifests.Any(k => k.Key != k.Value.Name)) throw new InvalidDataException("Manifest identity mismatch.");
 if (args is ["--render-timers", var output])
 {
@@ -50,12 +57,13 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = 429;
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, uint>(context =>
         RateLimitPartition.GetFixedWindowLimiter(context.Features.Get<PeerIdentity>()?.Uid ?? uint.MaxValue,
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            key => new FixedWindowRateLimiterOptions { PermitLimit = key == uint.MaxValue ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 builder.WebHost.ConfigureKestrel(k =>
 {
     k.Limits.MaxRequestBodySize = 262144; k.Limits.MaxConcurrentConnections = 32;
     k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
+    if (operatorHost is not null) k.Listen(System.Net.IPAddress.Parse(operatorHost), 17640);
     k.ListenUnixSocket(config.SocketPath, listen =>
     {
         listen.Protocols = HttpProtocols.Http1;
@@ -71,8 +79,27 @@ var app = builder.Build();
 app.Use(async (context, next) =>
 {
     var peer = context.Features.Get<PeerIdentity>();
+    // The operator listener is an explicitly enabled trusted-LAN control surface.
+    // Agent UIDs can never use these endpoints through their Unix transport.
+    bool managementPath = context.Request.Path.StartsWithSegments("/operator");
+    if (peer is null)
+    {
+        if (operatorHost is null || context.Connection.LocalPort != 17640 ||
+            context.Request.Host.Value != operatorHost + ":17640" ||
+            (!managementPath && context.Request.Path != "/" && context.Request.Path != "/console.js" && context.Request.Path != "/console.css" && context.Request.Path != "/console-licenses.txt"))
+        { context.Response.StatusCode = 403; return; }
+        bool navigation = context.Request.Method == "GET" && context.Request.Path == "/" && context.Request.Headers["Sec-Fetch-Mode"] == "navigate";
+        if ((context.Request.Headers["Sec-Fetch-Site"] == "cross-site" && !navigation) ||
+            (context.Request.Method != "GET" && context.Request.Headers.Origin != "http://" + operatorHost + ":17640"))
+        { context.Response.StatusCode = 403; return; }
+        try { await next(context); }
+        catch (JsonException) { context.Response.StatusCode = 400; }
+        return;
+    }
     var p = config.Principals.SingleOrDefault(p => p.Uid == peer?.Uid);
     if (p is null) { context.Response.StatusCode = 403; return; }
+    if (managementPath || context.Request.Path == "/console.js" || context.Request.Path == "/console.css" || context.Request.Path == "/console-licenses.txt" || context.Request.Path == "/")
+    { context.Response.StatusCode = 403; return; }
     context.Items["principal"] = p;
     try { await next(context); }
     catch (Exception ex) when (ex is JsonException or InvalidDataException or ArgumentException)
@@ -81,6 +108,7 @@ app.Use(async (context, next) =>
     catch (InvalidOperationException) { if (!context.Response.HasStarted) context.Response.StatusCode = 429; }
 });
 app.UseRateLimiter();
+OperatorConsole.Map(app, catalog, baseline, ledger, admission);
 Principal Principal(HttpContext c) => (Principal)c.Items["principal"]!;
 AgentDefinition Agent(HttpContext c) => manifests.TryGetValue(Principal(c).Name, out var a) ? a : throw new InvalidDataException("Agent identity required.");
 async Task<T> Read<T>(HttpContext c) => Wire.Parse<T>(await new StreamReader(c.Request.Body).ReadToEndAsync(c.RequestAborted));
@@ -94,7 +122,8 @@ app.MapGet("/telemetry", (HttpContext c) =>
         inferenceStatus = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured",
         admission = admission.Snapshot(p.Name), runs = ledger.Snapshot(p.Name), samples = telemetry.Read(p.Name), events = store.AuditTail(p.Name) }, Wire.Json);
 });
-app.MapGet("/agent", (HttpContext c) => Results.Json(new { definition = Agent(c), instructions = File.ReadAllText(Path.Combine(config.AgentsDirectory, Principal(c).Name, "instructions.md")) }, Wire.Json));
+app.MapGet("/agent", (HttpContext c) => Results.Json(new { definition = Agent(c), instructions = catalog.Running(Principal(c).Name).Instructions }, Wire.Json));
+app.MapGet("/roster", () => Results.Json(catalog.Deployments.Select(e => new { e.Name, e.Port }), Wire.Json));
 app.MapPost("/runs", async Task<IResult> (HttpContext c) => Results.Json(ledger.Begin(Principal(c), Agent(c), (await Read<BeginRun>(c)).EventId), Wire.Json));
 app.MapPost("/runs/{id}/close", (string id, HttpContext c) => { ledger.Close(id, Principal(c).Name); return Results.NoContent(); });
 app.MapPost("/capabilities", async Task<IResult> (HttpContext c) => Results.Json(await gateway.Invoke(Principal(c), Agent(c), await Read<CapabilityRequest>(c), c.RequestAborted), Wire.Json));
@@ -202,7 +231,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
     return Results.Text(result, "application/json");
 });
 await app.StartAsync();
-if (app.Urls.Any(url => !url.StartsWith("http://unix:", StringComparison.Ordinal))) throw new InvalidOperationException("Only the authenticated Unix listener is permitted.");
+if (app.Urls.Any(url => !url.StartsWith("http://unix:", StringComparison.Ordinal) && url != "http://" + operatorHost + ":17640")) throw new InvalidOperationException("Unexpected listener.");
 if (OperatingSystem.IsLinux()) File.SetUnixFileMode(config.SocketPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite);
 await app.WaitForShutdownAsync();
 sealed record PeerIdentity(uint Uid);

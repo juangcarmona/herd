@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise four real containers, kernel identity, egress denial and shared fake inference."""
+"""Exercise the four initial containers and a dynamically defined animal without GPU calls."""
 import concurrent.futures
 import json
 import os
@@ -36,6 +36,12 @@ try:
     config['socketPath'] = str(f.socket)
     config['principals'] = json.loads((ROOT/'config/runtime.example.json').read_text())['principals']
     config['principals'].append(dict(uid=os.getuid(),name='operator',kind='operator',grants=[],nodes=['bastion']))
+    # A new animal uses the same durable operator catalog as Aspire, with no grants.
+    document=json.loads((f.dir/'agents/suricata/agent.json').read_text())
+    document['name']='falcon';document['budgets']['maxReservedTokensPerRun']=200000
+    entry=dict(name='falcon',uid=62100,port=17645,document=dict(manifest=json.dumps(document),instructions='Inspect evidence only through granted capabilities. Report unavailable access.'))
+    catalog=f.dir/'catalog.json';catalog.write_text(json.dumps(dict(active={'falcon':entry},drafts={})))
+    f.env['HERD_AGENT_CATALOG']=str(catalog)
     cfgpath.write_text(json.dumps(config))
     f.process = subprocess.Popen([DOTNET,str(ROOT/'.state/package/control-plane/Herd.ControlPlane.dll')],env=f.env,stdout=f.log,stderr=subprocess.STDOUT)
     for _ in range(100):
@@ -45,9 +51,10 @@ try:
         time.sleep(.1)
     else: raise RuntimeError('Gateway startup failed')
     endpoints = []
-    for index, role in enumerate(['suricata','hawk','spider','shepherd']):
+    roles=['suricata','hawk','spider','shepherd','falcon']
+    for role,uid in zip(roles,[62001,62002,62003,62004,62100]):
         name = 'herd-test-'+role+'-'+uuid.uuid4().hex[:8]; volume = name+'-state';owned.append((name,volume))
-        docker('run','-d','--name',name,'--user',f'{62001+index}:1003','--read-only','--cap-drop=ALL',
+        docker('run','-d','--name',name,'--user',f'{uid}:1003','--read-only','--cap-drop=ALL',
                '--security-opt=no-new-privileges','--memory=768m','--memory-swap=768m','--cpus=1','--pids-limit=128',
                '-p','127.0.0.1::8080','-v',f'{folder}:/run/herd:ro','-v',f'{volume}:/state','herd-agent:local',role)
         details=json.loads(docker('inspect',name))[0]
@@ -85,27 +92,29 @@ c=http.client.HTTPConnection('herd.local');c.sock=socket.socket(socket.AF_UNIX,s
 c.request('GET','/agent',headers={'X-Herd-Agent':'forged-other-agent'})
 r=c.getresponse();assert r.status==200
 assert json.loads(r.read())['definition']['name']==sys.argv[1]
+c.request('GET','/operator/catalog');r=c.getresponse();assert r.status==403;r.read()
 print('identity-egress-filesystem:PASS')'''
         assert 'PASS' in docker('exec',name,'python3','-c',probe,role)
         process = docker('exec',name,'python3','-c',"print(open('/proc/1/status').read())")
         assert 'NoNewPrivs:\t1' in process and 'CapEff:\t0000000000000000' in process
         assert details['HostConfig']['ReadonlyRootfs'] and details['HostConfig']['Memory']==805306368
     Model.mode='slow';Model.peak=0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         responses=list(pool.map(lambda url:http(url+'/api/chat',{'message':'Read authorized observations.'}),endpoints))
     assert all('HERD_OK' in r['answer'] for r in responses),responses
     assert Model.peak==1,Model.peak
-    for role,url in zip(['suricata','hawk','spider','shepherd'],endpoints):
+    for role,url in zip(roles,endpoints):
         data=http(url+'/api/telemetry')
         assert data['agent']==role
         assert len(data['samples'])==2
         assert all(s['principal']==role and s['inputTokens']==20 and s['outputTokens']==10 and s['totalTokens']==30 and s['durationMilliseconds']>0 for s in data['samples'])
         assert all(e['principal']==role for e in data['events'])
+        if role=='falcon': assert any(e['code']=='scope-or-capability-denied' and e['decision']=='Denied' for e in data['events'])
         assert all(r['finished'] for r in data['runs'])
         assert 'HERD_OK' not in json.dumps(data) and 'Read authorized observations' not in json.dumps(data)
     if os.environ.get('HERD_VERIFY_UI')=='1':
         Model.mode='console'
-        subprocess.run(['node',str(ROOT/'run/verify_console.mjs')],cwd=ROOT,env={**os.environ,'HERD_UI_URL':endpoints[1]},check=True)
+        subprocess.run(['node',str(ROOT/'run/verify_console.mjs')],cwd=ROOT,env={**os.environ,'HERD_UI_URL':endpoints[1],'HERD_EXPECTED_AGENT_COUNT':'5'},check=True)
 
     # An idle restart must retain operational metadata without another model request.
     name = owned[0][0]
@@ -120,9 +129,9 @@ print('identity-egress-filesystem:PASS')'''
         time.sleep(.1)
     else:raise RuntimeError('Restarted agent did not become ready: '+docker('logs',name))
     assert docker('exec',name,'cat','/state/suricata/last-run.json')==before
-    print(json.dumps(dict(containers=4,distinctKernelIdentities=True,unprivileged=True,readOnlyRoot=True,
+    print(json.dumps(dict(containers=5,newAnimalDefaultDeny=True,distinctKernelIdentities=True,unprivileged=True,readOnlyRoot=True,
         noDirectTcpUdp=True,noDockerSocket=True,forgedIdentityIgnored=True,unknownUidDenied=True,stateSurvivesRestart=True,sharedInferencePeak=Model.peak,
-        realGpuRequests=0,mafRoundTrips=4)))
+        realGpuRequests=0,mafRoundTrips=5)))
 finally:
     for name,volume in owned:
         subprocess.run(['docker','rm','-f',name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

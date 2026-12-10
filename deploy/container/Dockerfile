@@ -4,7 +4,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 \
     && mkdir -p /state/suricata /state/hawk /state/spider /state/shepherd \
     && chown 62001:1003 /state/suricata && chown 62002:1003 /state/hawk \
     && chown 62003:1003 /state/spider && chown 62004:1003 /state/shepherd \
-    && chmod 700 /state/*
+    && chmod 700 /state/* \
+    && mkdir -p /state/slots \
+    && python3 -c "import os; [(os.mkdir('/state/slots/'+str(u), 0o700), os.chown('/state/slots/'+str(u), u, 1003)) for u in range(62100,62116)]"
 WORKDIR /app
 COPY app/ /app/
 COPY container_agent.py isolate_agent.py /app/

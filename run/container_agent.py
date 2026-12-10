@@ -3,14 +3,18 @@
 import ctypes as c
 import os
 import resource
+import re
 import sys
 from isolate_agent import Filter, Program, Rule
 
 ROLES = {'suricata': 62001, 'hawk': 62002, 'spider': 62003, 'shepherd': 62004}
 def isolate(role):
-    if role not in ROLES or os.getuid() != ROLES[role]:
+    uid = os.getuid()
+    if (not re.fullmatch(r'[a-z][a-z0-9-]{0,31}', role) or
+            (role in ROLES and uid != ROLES[role]) or
+            (role not in ROLES and not 62100 <= uid <= 62115)):
         raise SystemExit('Dedicated agent UID required')
-    state = '/state/' + role
+    state = '/state/' + role if role in ROLES else '/state/slots/' + str(uid)
     os.chdir(state)
     libc = c.CDLL(None, use_errno=True)
     if libc.syscall(444, 0, 0, 1) < 4:

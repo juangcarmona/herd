@@ -56,6 +56,16 @@ if (args.Contains("--serve"))
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { return Results.StatusCode(503); }
     });
+    web.MapGet("/api/roster", async Task<IResult> () =>
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            using var probe = LocalTransport.Client(socket);
+            return Results.Text(await probe.GetStringAsync("/roster", timeout.Token), "application/json");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { return Results.StatusCode(503); }
+    });
     web.MapGet("/health/ready", async () =>
     {
         try

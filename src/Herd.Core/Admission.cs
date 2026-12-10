@@ -23,6 +23,7 @@ public sealed class Admission : IAsyncDisposable
     private readonly CancellationTokenSource stop = new();
     private readonly Task[] workers;
     private readonly int capacity;
+    public bool IsIdle { get { lock (gate) return occupied.Count == 0; } }
     public Admission(int concurrency, int capacity)
     {
         this.capacity = capacity;

@@ -75,7 +75,7 @@ class Model(http.server.BaseHTTPRequestHandler):
 
 
 class Fixture:
-    def __init__(self, identity='suricata', real=False):
+    def __init__(self, identity='suricata', real=False, operator=False):
         self.temp = tempfile.TemporaryDirectory(prefix='herd-it-')
         self.dir = Path(self.temp.name)
         self.socket = self.dir/'gateway.sock'
@@ -92,7 +92,8 @@ class Fixture:
         if identity.startswith('edge-'):
             config['principals'] = [{'uid': os.getuid(), 'name': identity, 'kind': 'edge', 'nodes': ['node-test'], 'grants': [{'capability': 'system.health.read', 'node': 'node-test', 'resource': 'host'}]}]
         else:
-            config['principals'] = [p for p in config['principals'] if p['name'] == identity]
+            if not operator:
+                config['principals'] = [p for p in config['principals'] if p['name'] == identity]
             config['principals'][0]['uid'] = os.getuid()
         config.update(socketPath=str(self.socket), stateDirectory=str(self.dir/'control'), agentsDirectory=str(agents), collectorDirectory=str(ROOT/'src/collector'))
         if not real:
@@ -101,6 +102,8 @@ class Fixture:
             config['inferenceProfiles']['local']['endpoint'] = f'http://127.0.0.1:{self.server.server_port}/v1'
         cfg = self.dir/'runtime.json'; cfg.write_text(json.dumps(config))
         self.env['HERD_RUNTIME_CONFIG'] = str(cfg)
+        if operator:
+            self.env.update(HERD_OPERATOR_HOST='127.0.0.1', HERD_AGENT_CATALOG=str(self.dir/'catalog.json'), HERD_ALLOW_APPLY='0')
         self.process = subprocess.Popen([DOTNET, str(ROOT/'src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll')], env=self.env, stdout=self.log, stderr=subprocess.STDOUT)
         for _ in range(150):
             if self.process.poll() is not None:

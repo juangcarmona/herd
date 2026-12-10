@@ -8,6 +8,8 @@ if (!System.Net.IPAddress.TryParse(lanHost, out var address) || !address.GetAddr
     throw new InvalidOperationException("Explicit private LAN address required.");
 var configPath = Environment.GetEnvironmentVariable("HERD_RUNTIME_CONFIG") ?? throw new InvalidOperationException("HERD_RUNTIME_CONFIG required.");
 var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(configPath)); Configuration.Validate(config);
+var catalogPath = Environment.GetEnvironmentVariable("HERD_AGENT_CATALOG");
+var catalog = new AgentCatalog(config, catalogPath);
 var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
 var image = Environment.GetEnvironmentVariable("HERD_AGENT_IMAGE") ?? "herd-agent:local";
 if (Environment.GetEnvironmentVariable("ASPNETCORE_URLS") is null)
@@ -19,10 +21,17 @@ var gateway = builder.AddExecutable("gateway", "/usr/bin/dotnet", root,
     .WithEnvironment("HERD_RUNTIME_CONFIG", configPath)
     .WithOtlpExporter()
     .WithHealthCheck("gateway-ready");
-string[] roles = ["suricata", "hawk", "spider", "shepherd"];
-for (int i = 0; i < roles.Length; i++)
+if (catalogPath is not null)
 {
-    var role = roles[i]; var port = 17641 + i;
+    gateway.WithEnvironment("HERD_AGENT_CATALOG", catalogPath)
+        .WithEnvironment("HERD_OPERATOR_HOST", lanHost)
+        .WithEnvironment("HERD_ALLOW_APPLY", Environment.GetEnvironmentVariable("HERD_ALLOW_APPLY") ?? "0")
+        .WithUrl($"http://{lanHost}:17640/", "Gestionar Herd");
+}
+foreach (var deployment in catalog.Deployments)
+{
+    var role = deployment.Name; var port = deployment.Port;
+    if (port == 0) throw new InvalidDataException("Agent deployment port required.");
     var url = $"http://{lanHost}:{port}";
     builder.Services.AddHealthChecks().AddCheck(role + "-ready", new AgentHealth(url));
     // Aspire 17 certificate injection must be disabled for a read-only container root.
@@ -32,7 +41,7 @@ for (int i = 0; i < roles.Length; i++)
         .WithCertificateTrustScope(Aspire.Hosting.ApplicationModel.CertificateTrustScope.None)
         .WithBindMount(Path.GetDirectoryName(config.SocketPath)!, "/run/herd", isReadOnly: true)
         .WithVolume("herd-" + role + "-state", "/state")
-        .WithContainerRuntimeArgs("--user", $"{62001 + i}:1003", "--read-only", "--cap-drop=ALL",
+        .WithContainerRuntimeArgs("--user", $"{deployment.Uid}:1003", "--read-only", "--cap-drop=ALL",
             "--security-opt=no-new-privileges", "--memory=768m", "--memory-swap=768m", "--cpus=1",
             "--pids-limit=128", "--publish", $"{lanHost}:{port}:8080")
         .WithUrl(url, "Herd " + role)

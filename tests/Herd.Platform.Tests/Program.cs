@@ -12,6 +12,38 @@ try
     var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(Path.Combine(root, "config/runtime.example.json"))) with { AgentsDirectory = Path.Combine(root, "agents") };
     Configuration.Validate(config);
     var suricata = Configuration.Agent(Path.Combine(root, "agents/suricata/agent.json"), config);
+    var catalogPath = Path.Combine(temp, "catalog.json");
+    var catalog = new AgentCatalog(config, catalogPath);
+    var original = catalog.Running("suricata");
+    Check(catalog.Validate(original, "suricata").Valid, "current definition rejected by editor");
+    Check(!catalog.Validate(null).Valid, "null editor document accepted");
+    Check(!catalog.Validate(original with { Manifest = "{invalid" }).Valid, "invalid JSON accepted");
+    Check(!catalog.Validate(original with { Instructions = " " }).Valid, "empty instructions accepted");
+    Check(!catalog.Validate(original with { Instructions = new string('x', 16385) }).Valid, "unbounded instructions");
+    var falcon = original with { Manifest = original.Manifest.Replace("suricata", "falcon") };
+    Check(catalog.Validate(falcon, "falcon").Valid, "valid new animal rejected");
+    Check(!catalog.Validate(falcon, "suricata").Valid, "identity rename accepted");
+    var partial = System.Text.Json.Nodes.JsonNode.Parse(falcon.Manifest)!;
+    partial["budgets"]!.AsObject().Remove("maxRetries");
+    Check(!catalog.Validate(falcon with { Manifest = partial.ToJsonString() }).Valid, "incomplete budget silently defaulted");
+    partial["grants"] = new System.Text.Json.Nodes.JsonArray();
+    Check(!catalog.Validate(falcon with { Manifest = partial.ToJsonString() }).Valid, "definition accepted policy writes");
+    Reject(() => catalog.Save("../escape", falcon, "new"), "catalog traversal accepted");
+    var savedRevision = catalog.Save("falcon", falcon, "new");
+    Reject(() => catalog.Save("falcon", falcon with { Instructions = "Changed mission" }, "new"), "stale draft overwrote definition");
+    Check(catalog.Deployments.Length == 4, "saving a draft deployed an agent");
+    catalog.Activate("falcon", savedRevision);
+    Check(catalog.Deployments.Length == 4, "active process identity changed without restart");
+    var reloaded = new AgentCatalog(config, catalogPath);
+    var newPrincipal = reloaded.Runtime().Principals.Single(p => p.Name == "falcon");
+    Check(newPrincipal.Uid == 62100 && newPrincipal.Grants.Length == 0, "new identity received implicit privileges");
+    Check(reloaded.Deployments.Single(a => a.Name == "falcon").Port == 17645, "new animal port allocation");
+    Check(reloaded.Running("falcon") == falcon, "activated definition not durable");
+    Check(reloaded.Runtime().Principals.Single(p => p.Name == "suricata") == config.Principals[0], "existing operator policy changed");
+    var invalidAllocation = Wire.Parse<CatalogState>(File.ReadAllText(catalogPath));
+    invalidAllocation.Active["falcon"] = invalidAllocation.Active["falcon"] with { Uid = 62002 };
+    File.WriteAllText(catalogPath, JsonSerializer.Serialize(invalidAllocation, Wire.Json));
+    Reject(() => new AgentCatalog(config, catalogPath), "managed agent reused a peer UID");
     foreach (var name in new[] { "hawk", "spider", "shepherd" })
         Check(Configuration.Agent(Path.Combine(root, "agents", name, "agent.json"), config).Name == name, "initial manifest");
     Reject(() => Wire.Parse<BeginRun>("{\"eventId\":\"a\",\"agentId\":\"spider\"}"), "unknown identity field accepted");
@@ -38,6 +70,7 @@ try
     var ledger = new ExecutionLedger(store);
     var p = config.Principals[0];
     var ticket = ledger.Begin(p, suricata, "event-one");
+    Check(!ledger.TryDrain(), "deployment allowed while a run was active");
     Reject(() => ledger.Begin(p, suricata, "event-one"), "duplicate event accepted");
     Reject(() => ledger.Begin(p, suricata, "event-two"), "overlapping run accepted");
     var fake = new FakeAdapter(); var gateway = new Gateway(store, ledger, fake);
@@ -100,6 +133,9 @@ try
     var limitedRun = ledger.Begin(p, limitedAgent, "token-budget-event");
     Check(!ledger.Charge(limitedRun.ExecutionId, p, limitedAgent, true, 1001), "token reservation ceiling bypassed");
     ledger.Close(limitedRun.ExecutionId, p.Name);
+    Check(ledger.TryDrain(), "idle runtime cannot enter deployment drain");
+    Reject(() => ledger.Begin(p, suricata, "during-deployment"), "new assessment admitted during deployment");
+    ledger.Resume();
     await using var admission = new Admission(1, 2);
     int active = 0, peak = 0;
     async Task<string> Work(CancellationToken ct) { int n = Interlocked.Increment(ref active); peak = Math.Max(peak, n); try { await Task.Delay(60, ct); return "done"; } finally { Interlocked.Decrement(ref active); } }

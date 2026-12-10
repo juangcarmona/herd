@@ -11,8 +11,9 @@
   <aside class="sidebar" aria-label="Navegación principal">
     <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8h16v16H8zM8 8l16 16M24 8L8 24"/><circle cx="8" cy="8" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="8" cy="24" r="4"/><circle cx="24" cy="24" r="4"/></svg><span>herd<span class="brand-caption">AGENT CONSOLE</span></span></a>
     <div class="workspace-label"><span class="tiny-square"></span> Infraestructura doméstica <span class="muted">⌄</span></div>
-    <div class="section-label">AGENTES <span>04</span></div>
+    <div class="section-label">AGENTES <span id="agent-count">04</span></div>
     <nav id="agents" aria-label="Agentes"></nav>
+    <a class="new-query" id="manage-agents" href="#">＋ Añadir animal</a>
     <div class="sidebar-divider"></div>
     <div class="section-label">CONSULTAS RECIENTES</div>
     <button class="new-query" id="new-query"><span>＋</span> Nueva consulta <kbd>Alt N</kbd></button>
@@ -33,6 +34,7 @@
       <div class="metric"><div class="metric-label">Ejecuciones</div><div class="metric-value" id="run-count">—</div><div class="metric-detail" id="run-detail">Últimas 24 horas · hasta 100</div></div>
     </section>
     <div class="content-tabs" role="tablist" aria-label="Vista del agente"><button class="tab" id="tab-chat" role="tab" aria-selected="true" aria-controls="view-chat">Conversación</button><button class="tab" id="tab-runs" role="tab" aria-selected="false" aria-controls="view-runs" tabindex="-1">Ejecuciones <span id="runs-badge">0</span></button><button class="tab" id="tab-capabilities" role="tab" aria-selected="false" aria-controls="view-capabilities" tabindex="-1">Capacidades</button></div>
+    <a id="edit-agent" class="text-button" href="#">Editar definición ↗</a>
     <section id="view-chat" role="tabpanel" aria-labelledby="tab-chat">
       <div id="messages" aria-live="polite"></div>
       <form id="query-form">

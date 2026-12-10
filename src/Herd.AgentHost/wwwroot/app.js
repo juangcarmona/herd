@@ -21,10 +21,18 @@ function store(storage, key, value) { try { window[storage].setItem(key, JSON.st
 const preference = readStorage('localStorage', 'herd.theme', null);
 if (preference === 'light' || preference === 'dark') document.documentElement.dataset.theme = preference;
 $('#theme').addEventListener('click', () => { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; const next = dark ? 'light' : 'dark'; document.documentElement.dataset.theme = next; store('localStorage', 'herd.theme', next); });
-for (const [index, [role, info]] of Object.entries(roles).entries()) {
-  const link = el('a', undefined, 'agent-link'); link.href = `http://${location.hostname}:${17641 + index}/`; link.dataset.agent = role;
-  link.append(el('span', info.mark, 'avatar')); const label = el('span'); label.append(el('strong', info.name), el('small', info.subtitle)); link.append(label, el('span', undefined, 'agent-state')); $('#agents').append(link);
+function roleInfo(name) {
+  return roles[name] ?? (roles[name] = {name:name.charAt(0).toUpperCase()+name.slice(1),mark:name.slice(0,2).toUpperCase(),subtitle:'Agente de Herd',purpose:'Agente definido por el operador. Consulta su definición para ver la misión y los límites.',greeting:'¿En qué puedo ayudarte?',prompts:[['Ámbito del agente','Resume tu misión, los nodos y las capacidades que tienes disponibles.']]});
 }
+function renderRoster(entries) {
+  $('#agents').replaceChildren(); $('#agent-count').textContent = String(entries.length).padStart(2,'0');
+  for (const {name:role,port} of entries) {
+    const info=roleInfo(role); const link=el('a',undefined,'agent-link'); link.href=`http://${location.hostname}:${port}/`; link.dataset.agent=role;
+    link.append(el('span',info.mark,'avatar')); const label=el('span'); label.append(el('strong',info.name),el('small',info.subtitle)); link.append(label,el('span',undefined,'agent-state')); $('#agents').append(link);
+  }
+}
+renderRoster(Object.keys(roles).map((name,index)=>({name,port:17641+index})));
+$('#manage-agents').href=`http://${location.hostname}:17640/?new=1`;
 for (const selector of ['#aspire', '#aspire-sidebar']) $(selector).href = `https://${location.hostname}:18888/`;
 $('#menu-toggle').addEventListener('click', () => { const open = document.body.classList.toggle('menu-open'); document.body.classList.remove('inspect-open'); $('#menu-toggle').setAttribute('aria-expanded', open); $('#inspector-toggle').setAttribute('aria-expanded', false); });
 function showInspector() { document.body.classList.add('inspect-open'); document.body.classList.remove('menu-open'); $('#inspector-toggle').setAttribute('aria-expanded', true); $('#menu-toggle').setAttribute('aria-expanded', false); }
@@ -123,7 +131,7 @@ async function refresh() {
   finally { refreshing = false; pollTimer = setTimeout(() => { if (!document.hidden) refresh(); else pollTimer = setTimeout(refresh, 15000); }, 10000); }
 }
 async function initialize() {
-  try { const response = await fetch('/api/agent'); if (!response.ok) throw Error(); agent = await response.json(); const info = roles[agent.name]; document.title = `${info.name} · Herd`; $('#name').textContent = info.name; $('#breadcrumb-name').textContent = info.name; $('#purpose').textContent = info.purpose; $('#emblem').textContent = info.mark; $(`[data-agent="${agent.name}"]`).setAttribute('aria-current', 'page'); for (const node of agent.nodes) $('#scope').append(el('span', node)); history = readStorage('sessionStorage', 'herd.queries', []); if (!Array.isArray(history)) history = []; history = history.filter(e => e && typeof e.key === 'string' && typeof e.question === 'string' && typeof e.answer === 'string' && e.question.length <= 4096 && e.answer.length <= 65536).slice(0,20); renderHistory(); renderEmpty(); renderCapabilities(); await refresh(); }
+  try { const response = await fetch('/api/agent'); if (!response.ok) throw Error(); agent = await response.json(); try { const roster = await fetch('/api/roster'); if (roster.ok) renderRoster(await roster.json()); } catch {} const info = roleInfo(agent.name); $('#edit-agent').href = `http://${location.hostname}:17640/?agent=${encodeURIComponent(agent.name)}`; document.title = `${info.name} · Herd`; $('#name').textContent = info.name; $('#breadcrumb-name').textContent = info.name; $('#purpose').textContent = info.purpose; $('#emblem').textContent = info.mark; $(`[data-agent="${agent.name}"]`)?.setAttribute('aria-current', 'page'); for (const node of agent.nodes) $('#scope').append(el('span', node)); history = readStorage('sessionStorage', 'herd.queries', []); if (!Array.isArray(history)) history = []; history = history.filter(e => e && typeof e.key === 'string' && typeof e.question === 'string' && typeof e.answer === 'string' && e.question.length <= 4096 && e.answer.length <= 65536).slice(0,20); renderHistory(); renderEmpty(); renderCapabilities(); await refresh(); }
   catch { $('#status').textContent = 'No disponible'; $('#status').classList.add('offline'); $('#purpose').textContent = 'No se pudo cargar el agente. Recarga la página para volver a intentarlo.'; $('#send').disabled = true; }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && agent) refresh(); });

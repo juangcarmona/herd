@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+npm run build:operator
 context="$PWD/.state/container-context"
 mkdir -p "$context/app" .state/package/control-plane
 dotnet publish src/Herd.AgentHost -c Release -o "$context/app" --nologo --disable-build-servers
