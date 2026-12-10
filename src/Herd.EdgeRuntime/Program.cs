@@ -14,11 +14,16 @@ Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
 do
 {
     var time = DateTimeOffset.UtcNow;
-    var observation = new Observation("sample-" + Guid.NewGuid().ToString("N"), config.Name, config.Node, "host", "system.health.read",
-        time, config.IntervalSeconds * 2, EvidenceKind.Observed,
-        JsonSerializer.SerializeToElement(new { load = File.ReadAllText("/proc/loadavg").Trim(), memory = File.ReadLines("/proc/meminfo").Take(4).ToArray() }), "edge:" + config.Name);
+    var command = new EdgeCommand("sample-" + Guid.NewGuid().ToString("N"), "system.health.read", config.Node, "host",
+        JsonSerializer.SerializeToElement(new { }), time.AddSeconds(5));
+    var result = EdgeCommands.Execute(command, config.Node, new HashSet<string> { "system.health.read" });
+    if (result.Status != Decision.Executed || result.Data is null) throw new InvalidDataException("Local observer denied.");
+    var observation = new Observation(command.Id, config.Name, config.Node, "host", command.Capability,
+        time, config.IntervalSeconds * 2, EvidenceKind.Observed, result.Data.Value, "edge:" + config.Name);
     // A single replaceable spool item bounds disk and drops obsolete unsent health samples during an outage.
     var pending = store.Read<EdgeBatch?>("pending.json", null) ?? new EdgeBatch("batch-" + Guid.NewGuid().ToString("N"), [observation]);
+    if (pending.Observations.Any(o => o.Timestamp < time.AddHours(-1)))
+        pending = new EdgeBatch("batch-" + Guid.NewGuid().ToString("N"), [observation]);
     store.Write("pending.json", pending);
     try
     {

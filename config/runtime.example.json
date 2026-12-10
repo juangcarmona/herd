@@ -103,6 +103,42 @@
           "node": "bastion",
           "resource": "network",
           "approvalRequired": false
+        },
+        {
+          "capability": "network.routes.read",
+          "node": "node-home",
+          "resource": "network",
+          "approvalRequired": false
+        },
+        {
+          "capability": "network.routes.read",
+          "node": "node-almorox",
+          "resource": "network",
+          "approvalRequired": false
+        },
+        {
+          "capability": "vpn.status.read",
+          "node": "node-home",
+          "resource": "network",
+          "approvalRequired": false
+        },
+        {
+          "capability": "vpn.status.read",
+          "node": "node-almorox",
+          "resource": "network",
+          "approvalRequired": false
+        },
+        {
+          "capability": "vpn.configuration.propose",
+          "node": "node-home",
+          "resource": "network",
+          "approvalRequired": false
+        },
+        {
+          "capability": "vpn.configuration.propose",
+          "node": "node-almorox",
+          "resource": "network",
+          "approvalRequired": false
         }
       ],
       "nodes": [
@@ -150,5 +186,6 @@
   "collectorDirectory": "/opt/herd/collector",
   "observationFile": null,
   "inferenceConcurrency": 1,
-  "queueCapacity": 8
+  "queueCapacity": 8,
+  "discoveryConfig": null
 }

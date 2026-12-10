@@ -27,6 +27,7 @@ public sealed class Gateway
             CapabilityResult End(Decision status, string code, JsonElement? data = null)
             {
                 store.Audit(p.Name, r.ExecutionId, r.Capability, status, code, r.CorrelationId);
+                if (status is Decision.ExecutionFailed or Decision.VerificationFailed) Admission.Failures.Add(1);
                 Admission.Decisions.Add(1, new KeyValuePair<string, object?>("decision", status.ToString()));
                 return new(status, code, data);
             }
@@ -38,6 +39,7 @@ public sealed class Gateway
                 return End(Decision.InvalidRequest, "invalid-contract");
             if (r.Deadline <= DateTimeOffset.UtcNow || r.Deadline > DateTimeOffset.UtcNow.AddMinutes(5))
                 return End(Decision.InvalidRequest, "expired-or-invalid-deadline");
+            trace?.SetTag("herd.agent", p.Name); trace?.SetTag("herd.execution", r.ExecutionId); trace?.SetTag("herd.capability", r.Capability);
             var grant = p.Grants.SingleOrDefault(g => g.Capability == r.Capability && g.Node == r.Node && g.Resource == r.Resource);
             if (!Configuration.Capabilities.Contains(r.Capability) || !a.RequestedCapabilities.Contains(r.Capability) ||
                 !a.Nodes.Contains(r.Node) || grant is null)
@@ -63,7 +65,7 @@ public sealed class Gateway
             receipts[key] = new(fingerprint, new(Decision.ExecutionFailed, "indeterminate-reserved-operation"));
             store.Write("receipts.json", receipts);
             CapabilityResult result;
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct, ledger.Cancellation(r.ExecutionId, p.Name));
             timeout.CancelAfter(r.Deadline - DateTimeOffset.UtcNow);
             try
             {

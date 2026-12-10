@@ -13,6 +13,7 @@ import threading
 import time
 import unittest
 import uuid
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 DOTNET = shutil.which('dotnet')
@@ -50,12 +51,14 @@ class Model(http.server.BaseHTTPRequestHandler):
             Model.peak = max(Model.peak, Model.active)
             Model.calls += 1
         try:
+            if Model.mode == 'disconnect':
+                self.connection.shutdown(socket.SHUT_RDWR); self.connection.close(); return
             if Model.mode == 'fail':
                 self.send_response(503); self.end_headers(); return
             if Model.mode == 'slow':
                 time.sleep(.8)
             messages = data['messages']
-            if data.get('tools') and not any(m['role'] == 'tool' for m in messages):
+            if data.get('tools') and (Model.mode == 'loop' or not any(m['role'] == 'tool' for m in messages)):
                 message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'tool-one', 'type': 'function', 'function': {'name': 'ReadCapability', 'arguments': json.dumps({'capability': 'system.health.read', 'node': 'bastion', 'resource': 'host'})}}]}
             else:
                 message = {'role': 'assistant', 'content': 'HERD_OK: evidence received; no actuation.'}
@@ -136,6 +139,17 @@ class ProcessIntegration(unittest.TestCase):
     def tearDownClass(cls):
         cls.f.close()
 
+    def test_00_second_broker_process_is_rejected(self):
+        r = subprocess.run([DOTNET, str(ROOT/'src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll')], env=self.f.env, capture_output=True, timeout=10)
+        self.assertNotEqual(0, r.returncode)
+        self.assertEqual(200, uds(self.f.socket, '/health/live')[0])
+
+    def test_00_manifest_schedule_renders_without_starting_services(self):
+        output = self.f.dir/'rendered-timers'
+        r = subprocess.run([DOTNET, str(ROOT/'src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll'), '--render-timers', str(output)], env=self.f.env, capture_output=True, timeout=10)
+        self.assertEqual(0, r.returncode, r.stderr)
+        self.assertIn('OnUnitInactiveSec=300s', (output/'herd@suricata.timer.d/schedule.conf').read_text())
+
     def test_01_kernel_identity_and_maf_tools(self):
         result = self.f.host(extra=['--prompt', 'Read your health evidence.'])
         self.assertEqual(0, result.returncode, result.stderr)
@@ -198,6 +212,72 @@ class ProcessIntegration(unittest.TestCase):
         request['deadline'] = '2000-01-01T00:00:00Z'
         self.assertEqual('InvalidRequest', json.loads(uds(self.f.socket, '/capabilities', request)[1])['status'])
         uds(self.f.socket, '/runs/' + ticket['executionId'] + '/close', {})
+
+    def test_08_model_tool_loop_is_bounded(self):
+        Model.mode = 'loop'; before = Model.calls
+        try:
+            self.f.host(extra=['--prompt', 'Read health.'])
+            self.assertLessEqual(Model.calls - before, 4)
+        finally:
+            Model.mode = 'normal'
+
+    def test_09_cancellation_quarantines_ambiguous_upstream(self):
+        Model.mode = 'slow'
+        status, raw = uds(self.f.socket, '/runs', {'eventId': 'cancel-' + uuid.uuid4().hex})
+        self.assertEqual(200, status); ticket = json.loads(raw)
+        result = []
+        worker = threading.Thread(target=lambda: result.append(uds(self.f.socket, '/v1/chat/completions', {'model': 'local', 'messages': [{'role': 'user', 'content': 'OK'}]}, {'X-Herd-Execution': ticket['executionId']})))
+        worker.start()
+        for _ in range(100):
+            if Model.active:
+                break
+            time.sleep(.01)
+        uds(self.f.socket, '/runs/' + ticket['executionId'] + '/close', {})
+        worker.join(timeout=10)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(408, result[0][0])
+        ready = json.loads(uds(self.f.socket, '/health/ready')[1])
+        self.assertEqual('quarantined', ready['inference'])
+        self.assertEqual(200, uds(self.f.socket, '/health/live')[0])
+        Model.mode = 'normal'
+
+
+class AgentInitialization(unittest.TestCase):
+    def test_implicit_tcp_server_configuration_is_ignored(self):
+        with patch.dict(os.environ, {'ASPNETCORE_Kestrel__Endpoints__Unexpected__Url': 'http://127.0.0.1:0'}):
+            f = Fixture()
+        try:
+            self.assertEqual(200, uds(f.socket, '/health/live')[0])
+            f.log.flush(); f.log.seek(0)
+            listeners = [line for line in f.log.read().splitlines() if 'Now listening on:' in line]
+            self.assertEqual(1, len(listeners), listeners)
+            self.assertIn('http://unix:', listeners[0])
+        finally:
+            f.close()
+
+    def test_unexpected_upstream_disconnect_quarantines(self):
+        f = Fixture()
+        try:
+            Model.mode = 'disconnect'
+            _, raw = uds(f.socket, '/runs', {'eventId': 'disconnect-test'})
+            ticket = json.loads(raw)
+            status, _ = uds(f.socket, '/v1/chat/completions', {'model': 'local', 'messages': [{'role': 'user', 'content': 'OK'}]}, {'X-Herd-Execution': ticket['executionId']})
+            self.assertEqual(429, status)
+            self.assertEqual('quarantined', json.loads(uds(f.socket, '/health/ready')[1])['inference'])
+        finally:
+            Model.mode = 'normal'; f.close()
+
+    def test_other_role_manifests_initialize_without_inference(self):
+        before = Model.calls
+        for name in ['hawk', 'spider', 'shepherd']:
+            f = Fixture(name)
+            try:
+                r = f.host(name, ['--validate'], isolated=True)
+                self.assertEqual(0, r.returncode, r.stderr)
+                self.assertIn('ready:'+name, r.stdout)
+            finally:
+                f.close()
+        self.assertEqual(before, Model.calls)
 
 
 class EdgeIntegration(unittest.TestCase):

@@ -9,7 +9,7 @@ public static partial class Configuration
     private static partial Regex Identifier();
     public static bool IsId(string? value) => value is not null && Identifier().IsMatch(value);
     public static readonly HashSet<string> Capabilities = ["system.health.read", "system.resources.read",
-        "services.status.read", "containers.status.read", "network.topology.read", "network.routes.read",
+        "services.status.read", "containers.status.read", "network.topology.read", "network.routes.read", "network.discovery.run",
         "vpn.status.read", "vpn.configuration.propose", "homeassistant.entities.read", "climate.status.read",
         "simulation.incident.resolve"];
 
@@ -26,7 +26,7 @@ public static partial class Configuration
             b.MaxToolCalls is < 1 or > 20 || b.MaxIterations is < 1 or > 8 ||
             b.MaxRunSeconds is < 5 or > 300 || b.MaxRunsPerHour is < 1 or > 120 ||
             b.MaxInputBytes is < 256 or > 192000 || b.MaxOutputTokens is < 16 or > 4096 ||
-            b.MaxRetries is < 0 or > 2 || a.ScheduleSeconds is < 60 or > 86400)
+            b.MaxRetries is < 0 or > 2 || b.MaxReservedTokensPerRun is < 1000 or > 1000000 || a.ScheduleSeconds is < 60 or > 86400)
             throw new InvalidDataException("Invalid agent manifest.");
         var instructions = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, a.Instructions);
         if (!File.Exists(instructions) || new FileInfo(instructions).Length > 16384)
@@ -37,7 +37,7 @@ public static partial class Configuration
     {
         if (!OperatingSystem.IsLinux() || !Path.IsPathFullyQualified(c.SocketPath) || c.SocketPath.Length > 100 ||
             !Path.IsPathFullyQualified(c.StateDirectory) || !Path.IsPathFullyQualified(c.AgentsDirectory) ||
-            !Path.IsPathFullyQualified(c.CollectorDirectory) || c.QueueCapacity is < 1 or > 64 ||
+            !Path.IsPathFullyQualified(c.CollectorDirectory) || (c.DiscoveryConfig is not null && !Path.IsPathFullyQualified(c.DiscoveryConfig)) || (c.ObservationFile is not null && !Path.IsPathFullyQualified(c.ObservationFile)) || c.QueueCapacity is < 1 or > 64 ||
             c.InferenceConcurrency is < 1 or > 3 || c.InferenceProfiles.Count != 1 ||
             !c.InferenceProfiles.ContainsKey("local") || c.Principals.Length == 0 ||
             c.Principals.Select(p => p.Uid).Distinct().Count() != c.Principals.Length ||
@@ -53,7 +53,7 @@ public static partial class Configuration
         foreach (var p in c.Principals)
         {
             if (!IsId(p.Name) || p.Kind is not ("agent" or "edge") || p.Nodes.Length == 0 ||
-                p.Nodes.Any(n => !IsId(n)) || p.Grants.Any(g => !Capabilities.Contains(g.Capability) ||
+                p.Nodes.Any(n => !IsId(n)) || p.Grants.Select(g => (g.Capability, g.Node, g.Resource)).Distinct().Count() != p.Grants.Length || p.Grants.Any(g => !Capabilities.Contains(g.Capability) ||
                     !p.Nodes.Contains(g.Node) || !IsId(g.Resource)))
                 throw new InvalidDataException("Invalid independent policy.");
         }

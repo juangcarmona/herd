@@ -1,0 +1,7 @@
+{
+  "name": "edge-node-home",
+  "node": "node-home",
+  "socketPath": "/run/herd/gateway.sock",
+  "stateDirectory": "/var/lib/herd-edge-node-home",
+  "intervalSeconds": 30
+}

@@ -9,13 +9,25 @@ using System.Text.Json.Nodes;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using OpenTelemetry.Metrics;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 var path = Environment.GetEnvironmentVariable("HERD_RUNTIME_CONFIG") ?? throw new InvalidOperationException("HERD_RUNTIME_CONFIG required.");
 var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(path)); Configuration.Validate(config);
-using var store = new StateStore(config.StateDirectory);
 var manifests = config.Principals.Where(p => p.Kind == "agent").ToDictionary(p => p.Name,
     p => Configuration.Agent(Path.Combine(config.AgentsDirectory, p.Name, "agent.json"), config));
 if (manifests.Any(k => k.Key != k.Value.Name)) throw new InvalidDataException("Manifest identity mismatch.");
+if (args is ["--render-timers", var output])
+{
+    if (!Path.IsPathFullyQualified(output)) throw new ArgumentException("Absolute timer output directory required.");
+    foreach (var manifest in manifests.Values)
+    {
+        var directory = Path.Combine(output, $"herd@{manifest.Name}.timer.d"); Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "schedule.conf"), $"[Timer]\nOnUnitInactiveSec=\nOnUnitInactiveSec={manifest.ScheduleSeconds}s\n");
+    }
+    Console.WriteLine("Rendered timer drop-ins; nothing installed or started."); return;
+}
+using var store = new StateStore(config.StateDirectory);
 var ledger = new ExecutionLedger(store);
 var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config));
 var edges = new EdgeRegistry(store);
@@ -24,11 +36,20 @@ using var upstream = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect =
 bool quarantined = store.Read("inference-quarantine.json", false);
 int failures = 0;
 DateTimeOffset circuitUntil = DateTimeOffset.MinValue;
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(Array.Empty<string>());
+// The only server configuration is the validated operator document; no implicit TCP endpoints from appsettings/environment.
+builder.Configuration.Sources.Clear();
 builder.Logging.ClearProviders(); builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
 builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("herd-control-plane"))
     .WithTracing(t => t.AddSource("Herd.Platform").AddAspNetCoreInstrumentation().AddOtlpExporter())
     .WithMetrics(m => m.AddMeter("Herd.Platform").AddOtlpExporter());
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, uint>(context =>
+        RateLimitPartition.GetFixedWindowLimiter(context.Features.Get<PeerIdentity>()?.Uid ?? uint.MaxValue,
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
 builder.WebHost.ConfigureKestrel(k =>
 {
     k.Limits.MaxRequestBodySize = 262144; k.Limits.MaxConcurrentConnections = 32;
@@ -57,6 +78,7 @@ app.Use(async (context, next) =>
     catch (OperationCanceledException) { if (!context.Response.HasStarted) context.Response.StatusCode = 408; }
     catch (InvalidOperationException) { if (!context.Response.HasStarted) context.Response.StatusCode = 429; }
 });
+app.UseRateLimiter();
 Principal Principal(HttpContext c) => (Principal)c.Items["principal"]!;
 AgentDefinition Agent(HttpContext c) => manifests.TryGetValue(Principal(c).Name, out var a) ? a : throw new InvalidDataException("Agent identity required.");
 async Task<T> Read<T>(HttpContext c) => Wire.Parse<T>(await new StreamReader(c.Request.Body).ReadToEndAsync(c.RequestAborted));
@@ -87,12 +109,13 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
     var profile = config.InferenceProfiles[a.InferenceProfile];
     body["model"] = profile.Model; body.Remove("max_completion_tokens"); body["max_tokens"] = a.Budgets.MaxOutputTokens;
     body["temperature"] = 0.1; body["stream"] = false;
-    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted);
+    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted, ledger.Cancellation(runId, p.Name));
     deadline.CancelAfter(run.Deadline - DateTimeOffset.UtcNow);
     var result = await admission.Enqueue(p.Name, p.Name == "suricata" ? 0 : 1, async ct =>
     {
         if (quarantined || circuitUntil > DateTimeOffset.UtcNow) throw new InvalidOperationException("Inference circuit open.");
         using var trace = Admission.Traces.StartActivity("inference");
+        trace?.SetTag("herd.agent", p.Name); trace?.SetTag("herd.execution", runId);
         var start = System.Diagnostics.Stopwatch.StartNew();
         try
         {
@@ -123,17 +146,23 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                 }
                 var output = Encoding.UTF8.GetString(bounded.ToArray());
                 using var doc = JsonDocument.Parse(output);
-                if (doc.RootElement.TryGetProperty("usage", out var usage) && usage.TryGetProperty("total_tokens", out var tokens)) Admission.Tokens.Add(tokens.GetInt64());
+                if (doc.RootElement.TryGetProperty("usage", out var usage) && usage.TryGetProperty("total_tokens", out var tokens)) { ledger.RecordUsage(runId, tokens.GetInt64()); Admission.Tokens.Add(tokens.GetInt64(), new KeyValuePair<string, object?>("agent", p.Name)); }
                 failures = 0; store.Audit(p.Name, runId, "inference", Decision.Executed, "response-completed", "inference"); return output;
             }
         }
         catch (OperationCanceledException)
         {
             // HTTP cancellation does not prove upstream GPU work stopped. Fail closed until an operator verifies quiescence.
-            quarantined = true; store.Write("inference-quarantine.json", true); throw;
+            quarantined = true; store.Write("inference-quarantine.json", true); Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "cancelled-quarantined", "inference"); throw;
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
+            if (ex.StatusCode is null)
+            {
+                // A transport failure after transmission can leave upstream GPU work running.
+                quarantined = true; store.Write("inference-quarantine.json", true);
+            }
+            Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "upstream-unavailable", "inference");
             if (Interlocked.Increment(ref failures) >= 3) circuitUntil = DateTimeOffset.UtcNow.AddSeconds(30);
             throw new InvalidOperationException("Inference unavailable.");
         }
@@ -142,6 +171,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
     return Results.Text(result, "application/json");
 });
 await app.StartAsync();
+if (app.Urls.Any(url => !url.StartsWith("http://unix:", StringComparison.Ordinal))) throw new InvalidOperationException("Only the authenticated Unix listener is permitted.");
 if (OperatingSystem.IsLinux()) File.SetUnixFileMode(config.SocketPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite);
 await app.WaitForShutdownAsync();
 sealed record PeerIdentity(uint Uid);

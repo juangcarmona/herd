@@ -85,8 +85,8 @@ def main():
         gateway = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         gateway.connect(os.environ['HERD_SOCKET'])
         os.set_inheritable(gateway.fileno(), True)
-    for fd in range(3, 65536):
-        if gateway is None or fd != gateway.fileno():
+    for fd in (int(value) for value in os.listdir('/proc/self/fd')):
+        if fd > 2 and (gateway is None or fd != gateway.fileno()):
             try:
                 os.close(fd)
             except OSError:

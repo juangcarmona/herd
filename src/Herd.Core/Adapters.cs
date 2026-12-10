@@ -15,6 +15,10 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
     public async Task<JsonElement> Invoke(CapabilityRequest request, CancellationToken cancellation)
     {
         object data;
+        if (request.Node != "bastion" && request.Capability is "network.routes.read" or "vpn.status.read" or "vpn.configuration.propose")
+            return JsonSerializer.SerializeToElement(ReadRemoteRoutes(request.Node), Wire.Json);
+        if (request.Node != "bastion" && request.Capability is not ("network.topology.read" or "homeassistant.entities.read" or "climate.status.read"))
+            throw new InvalidDataException("Local adapter cannot represent a remote node.");
         switch (request.Capability)
         {
             case "system.health.read":
@@ -27,6 +31,9 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
                 break;
             case "services.status.read":
             case "containers.status.read": data = await Collect("snapshot.py", cancellation); break;
+            case "network.discovery.run":
+                if (config.DiscoveryConfig is null) throw new InvalidDataException("Discovery scope is not configured.");
+                data = await Collect("network_discovery.py", cancellation, ["--config", config.DiscoveryConfig, "--target", request.Resource], 45); break;
             case "network.routes.read":
             case "vpn.status.read": data = await Collect("network_snapshot.py", cancellation); break;
             case "network.topology.read": data = ReadMap(false, request.Node); break;
@@ -38,6 +45,23 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
             default: throw new InvalidDataException("Adapter unavailable.");
         }
         return JsonSerializer.SerializeToElement(data, Wire.Json);
+    }
+    private object ReadRemoteRoutes(string node)
+    {
+        if (node is not ("node-home" or "node-almorox") || config.ObservationFile is null || !File.Exists(config.ObservationFile))
+            return new { status = "unknown", reason = "remote-route-source-not-configured" };
+        if (new FileInfo(config.ObservationFile).Length > 4194304) throw new InvalidDataException("Observation size limit.");
+        using var doc = JsonDocument.Parse(File.ReadAllText(config.ObservationFile));
+        var root = doc.RootElement;
+        var observer = node == "node-almorox" ? "node-almo" : node;
+        var topology = root.TryGetProperty("topology", out var nested) ? nested : JsonSerializer.SerializeToElement(new { });
+        var routes = topology.TryGetProperty("observed_routes", out var entries)
+            ? entries.EnumerateArray().Where(e => e.GetProperty("observer").GetString() == observer)
+                .SelectMany(e => e.GetProperty("routes").EnumerateArray()).Take(64).Select(e => e.Clone()).ToArray() : [];
+        return new { status = routes.Length == 0 ? "unknown" : "cached", node, observer, routes,
+            source = "legacy-house-observer", routeObservedAt = (string?)null, freshness = "unknown",
+            sourceMapUpdatedAt = root.TryGetProperty("updated_at", out var t) ? t.Clone() : (JsonElement?)null,
+            vpnPeerHandshakeHealth = "unknown", writesAuthorized = false };
     }
     private object ReadMap(bool home, string node)
     {
@@ -67,14 +91,15 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
             updatedAt = root.TryGetProperty("updated_at", out var t) ? t.Clone() : (JsonElement?)null,
             freshness = "evaluate each source timestamp; registry presence is not liveness", truncatedAt = 64 };
     }
-    private async Task<JsonElement> Collect(string script, CancellationToken ct)
+    private async Task<JsonElement> Collect(string script, CancellationToken ct, string[]? arguments = null, int seconds = 20)
     {
         // Both program and script are selected by code; model arguments never enter argv.
         var info = new ProcessStartInfo("/usr/bin/python3") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         info.ArgumentList.Add(Path.Combine(config.CollectorDirectory, script));
+        foreach (var argument in arguments ?? []) info.ArgumentList.Add(argument);
         info.Environment.Clear(); info.Environment["PATH"] = "/usr/bin:/bin"; info.Environment["LANG"] = "C.UTF-8";
         using var p = Process.Start(info) ?? throw new IOException("Collector unavailable.");
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
         try
         {
             var output = ReadBounded(p.StandardOutput, timeout.Token);

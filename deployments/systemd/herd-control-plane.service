@@ -8,7 +8,8 @@ StartLimitBurst=3
 Type=simple
 User=herd-control
 Group=herd-agents
-SupplementaryGroups=
+SupplementaryGroups=herd-control
+EnvironmentFile=-/etc/herd/inference.env
 Environment=HERD_RUNTIME_CONFIG=/etc/herd/runtime.json
 Environment=DOTNET_EnableDiagnostics=0
 Environment=DOTNET_PROCESSOR_COUNT=2

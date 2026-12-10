@@ -20,6 +20,13 @@ try
     Reject(() => Configuration.Validate(config with { InferenceProfiles = new() { ["local"] = new("OpenAICompatible", "http://remote.invalid/v1", "x") } }), "cleartext remote inference accepted");
     using var store = new StateStore(temp);
     Reject(() => { using var other = new StateStore(temp); }, "second broker state owner accepted");
+    var routeFile = Path.Combine(temp, "route-source.json");
+    File.WriteAllText(routeFile, "{\"topology\":{\"observed_routes\":[{\"observer\":\"node-home\",\"routes\":[{\"dst\":\"remote-lan\"}]},{\"observer\":\"node-almo\",\"routes\":[{\"dst\":\"other-site-only\"}]}]}}");
+    var routeAdapter = new ReadOnlyAdapters(config with { ObservationFile = routeFile });
+    var routeRequest = new CapabilityRequest("", "network.routes.read", "node-home", "network", JsonSerializer.SerializeToElement(new { }), "", "", DateTimeOffset.UtcNow, []);
+    var remoteRoute = await routeAdapter.Invoke(routeRequest, default);
+    Check(remoteRoute.GetProperty("status").GetString() == "cached" && !remoteRoute.GetRawText().Contains("other-site-only"), "remote route cross-node projection");
+    Check(remoteRoute.GetProperty("vpnPeerHandshakeHealth").GetString() == "unknown", "route cache promoted to VPN health");
     var ledger = new ExecutionLedger(store);
     var p = config.Principals[0];
     var ticket = ledger.Begin(p, suricata, "event-one");
@@ -54,9 +61,11 @@ try
     var simulationAgent = suricata with { Nodes = ["simulation"], RequestedCapabilities = ["simulation.incident.resolve"] };
     var simulatedPrincipal = p with { Nodes = ["simulation"], Grants = [new("simulation.incident.resolve", "simulation", "incident")] };
     var simulationRun = ledger.Begin(simulatedPrincipal, simulationAgent, "simulation-event");
-    var sim = Request("simulation.incident.resolve", "simulation", "incident", new { expectedState = "open" }) with { ExecutionId = simulationRun.ExecutionId, Deadline = simulationRun.Deadline, IdempotencyKey = "simulation-one" };
-    var simulated = await gateway.Invoke(simulatedPrincipal, simulationAgent, sim, default);
-    Check(simulated.Status == Decision.Executed && simulated.Data!.Value.GetProperty("verified").GetBoolean(), "simulation execution/verification");
+    var monitor = new Observation("incident-one", "simulation", "simulation", "incident", "incident.state", DateTimeOffset.UtcNow.AddSeconds(-1), 30,
+        EvidenceKind.Observed, JsonSerializer.SerializeToElement(new { state = "open" }), "test-monitor");
+    var cycle = await SimulatedAutonomy.Run(gateway, simulatedPrincipal, simulationAgent, simulationRun, monitor, default);
+    var sim = cycle.Request;
+    Check(cycle.Verified && cycle.Plan.Evidence.Contains(monitor.Id) && cycle.Plan.Risk == "low", "MAPE-K proposal, policy, execution and verification");
     Check((await gateway.Invoke(simulatedPrincipal, simulationAgent, sim, default)).Code == "idempotent-replay", "simulation duplicated");
     Check((await gateway.Invoke(simulatedPrincipal, simulationAgent, sim with { IdempotencyKey = "simulation-two" }, default)).Status == Decision.ExecutionFailed, "stale simulation state accepted");
     var approvalPrincipal = simulatedPrincipal with { Grants = [new("simulation.incident.resolve", "simulation", "incident", true)] };
@@ -71,6 +80,17 @@ try
     Check(edges.Ingest(edge, new("batch-one", [observation])) && edges.Read("node-test", "system.health.read").Length == 1, "edge replay");
     Check(!edges.Ingest(edge, new("batch-two", [observation with { EvidenceKind = EvidenceKind.Inferred }])), "LLM inference promoted to fact");
     Check(!edges.Ingest(edge, new("batch-three", [observation with { Source = "other-node" }])), "edge forged source");
+    var command = new EdgeCommand("command-one", "system.health.read", "node-test", "host", JsonSerializer.SerializeToElement(new { }), DateTimeOffset.UtcNow.AddSeconds(10));
+    Check(EdgeCommands.Execute(command, "node-test", new HashSet<string> { "system.health.read" }).Status == Decision.Executed, "local typed edge read");
+    Check(EdgeCommands.Execute(command with { Node = "other-node" }, "node-test", new HashSet<string> { "system.health.read" }).Status == Decision.Denied, "edge local scope bypass");
+    Check(EdgeCommands.Execute(command, "node-test", new HashSet<string>()).Status == Decision.Denied, "edge local default deny");
+    Check(EdgeCommands.Execute(command with { Capability = "services.restart" }, "node-test", new HashSet<string> { "services.restart" }).Status == Decision.Denied, "edge mutation exposed");
+    Check(!edges.Ingest(edge, new("batch-one", [observation with { Data = JsonSerializer.SerializeToElement(new { healthy = false }) }])), "edge replay conflict accepted");
+    ledger.Close(simulationRun.ExecutionId, p.Name);
+    var limitedAgent = suricata with { Budgets = suricata.Budgets with { MaxReservedTokensPerRun = 1000 } };
+    var limitedRun = ledger.Begin(p, limitedAgent, "token-budget-event");
+    Check(!ledger.Charge(limitedRun.ExecutionId, p, limitedAgent, true, 1001), "token reservation ceiling bypassed");
+    ledger.Close(limitedRun.ExecutionId, p.Name);
     await using var admission = new Admission(1, 2);
     int active = 0, peak = 0;
     async Task<string> Work(CancellationToken ct) { int n = Interlocked.Increment(ref active); peak = Math.Max(peak, n); try { await Task.Delay(60, ct); return "done"; } finally { Interlocked.Decrement(ref active); } }
@@ -79,6 +99,8 @@ try
     await Task.WhenAll(one, two); Check(peak == 1, "global concurrency not enforced");
     using var cts = new CancellationTokenSource(); cts.Cancel();
     try { await admission.Enqueue("cancelled", 0, Work, cts.Token); throw new Exception("cancellation ignored"); } catch (OperationCanceledException) { passed++; }
+    store.Audit(p.Name, ticket.ExecutionId, "not-an-id: sensitive raw prompt", Decision.InvalidRequest, "invalid", "arbitrary text with spaces");
+    Check(!File.ReadAllText(Path.Combine(temp, "audit.jsonl")).Contains("sensitive raw prompt"), "invalid metadata leaked caller text");
     Check(File.ReadAllLines(Path.Combine(temp, "audit.jsonl")).Length >= 20, "audit decisions absent");
     Console.WriteLine($"PASS: {passed} platform assertions (configuration, policy, budget, replay, simulation, edge and admission).");
 }

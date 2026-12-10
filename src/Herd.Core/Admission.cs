@@ -8,6 +8,8 @@ public sealed class Admission : IAsyncDisposable
     public static readonly ActivitySource Traces = new("Herd.Platform");
     public static readonly Meter Metrics = new("Herd.Platform");
     public static readonly Counter<long> ModelRequests = Metrics.CreateCounter<long>("herd.model.requests");
+    public static readonly Counter<long> Failures = Metrics.CreateCounter<long>("herd.execution.failures");
+    public static readonly Histogram<double> RunDuration = Metrics.CreateHistogram<double>("herd.run.duration", "s");
     public static readonly Counter<long> Tokens = Metrics.CreateCounter<long>("herd.model.tokens");
     public static readonly Counter<long> Decisions = Metrics.CreateCounter<long>("herd.capability.decisions");
     public static readonly Histogram<double> Latency = Metrics.CreateHistogram<double>("herd.model.duration", "s");

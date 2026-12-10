@@ -4,8 +4,35 @@ arc42-section: "05"
 description: The static decomposition of the system into building blocks.
 ---
 
-# 5. Building block view
+# Building blocks
 
-## Level 1: system
+```mermaid
+flowchart LR
+  subgraph Agents[Untrusted independent agent processes]
+    A[Generic AgentHost: MAF, manifest, own state]
+  end
+  subgraph TCB[Trusted capability boundary: separate process]
+    G[UDS kernel identity and rate limits]
+    P[Default-deny policy and execution ledger]
+    D[Typed deterministic adapters]
+    Q[Shared bounded inference admission]
+    S[Private receipts and audit]
+  end
+  A -->|Inherited authenticated UDS connection| G
+  G --> P
+  P --> D
+  P --> Q
+  P --> S
+  Q -->|Configured profile only| I[Existing local inference API]
+  D --> R[Approved infrastructure observations]
+```
 
-## Level 2: building blocks
+Physical projects are Contracts, Core, ControlPlane, AgentHost and EdgeRuntime.
+Contracts have no MAF dependency. Core implements validation, authorization,
+ledgers, admission, adapters, edge registry and simulation. ControlPlane is the
+small trusted server; the inference client has no public proxy API. AgentHost
+owns MAF orchestration and calls typed gateway tools. EdgeRuntime runs no LLM.
+
+Legacy Suricata/AppHost/Herd.Tests remain separate compatibility projects in the
+same solution. They retain the old trusted-operator security model and must not
+be confused with the isolated runtime.

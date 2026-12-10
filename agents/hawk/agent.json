@@ -10,7 +10,8 @@
   ],
   "requestedCapabilities": [
     "network.topology.read",
-    "network.routes.read"
+    "network.routes.read",
+    "network.discovery.run"
   ],
   "budgets": {
     "maxToolCalls": 6,

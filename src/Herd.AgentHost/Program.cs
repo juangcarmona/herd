@@ -54,6 +54,10 @@ try
     File.WriteAllText(Path.Combine(state, "last-run.json"), JsonSerializer.Serialize(new { ticket.ExecutionId, agent.Name, completedAt = DateTimeOffset.UtcNow, status = "completed" }, Wire.Json));
     Console.WriteLine(result.Text);
 }
-finally { using var close = await client.PostAsync($"/runs/{ticket.ExecutionId}/close", null); }
+finally
+{
+    try { using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)); using var close = await client.PostAsync($"/runs/{ticket.ExecutionId}/close", null, timeout.Token); }
+    catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { Console.Error.WriteLine("Run close not acknowledged; gateway deadline remains authoritative."); }
+}
 string? Value(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
 sealed record Description(AgentDefinition Definition, string Instructions);

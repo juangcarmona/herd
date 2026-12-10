@@ -9,11 +9,12 @@ was removed from the original worktree. Source files, tests, example configurati
 collectors and the pinned skills catalog were copied. Build outputs, private launch
 settings, credentials, SSH material, telemetry certificates and state were excluded.
 
-The requested `juangcarmona/herz` remote returned 404 and the requested directory
-was absent. A different clean `juangcarmona/herd` checkout exists (repository ID
-1491140602, initial commit 36a09dc1f1cc82134334f4d3e237f51ea38e0180). It was
-preserved. This working directory was initialized locally without a remote pending
-owner clarification. The owner subsequently confirmed Herd is correct; Herz was a transcription error. The extraction commit was applied onto the existing Herd history without altering its initial commit.
+The destination is `/srv/repos/juangcarmona/herd`, remote
+`git@github.com:juangcarmona/herd.git`, repository ID 1491140602. It was initially
+clean at commit `36a09dc1f1cc82134334f4d3e237f51ea38e0180`. The owner confirmed
+that Herz in the attachment was a transcription error. The initial commit and
+README purpose are preserved; extraction was committed locally on top. No push
+was performed.
 
 ## Existing software and behavior
 

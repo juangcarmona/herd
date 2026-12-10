@@ -33,7 +33,7 @@ public static class Wire
 }
 
 public sealed record Budgets(int MaxToolCalls = 6, int MaxIterations = 4, int MaxRunSeconds = 120,
-    int MaxRunsPerHour = 12, int MaxInputBytes = 48000, int MaxOutputTokens = 1000, int MaxRetries = 1);
+    int MaxRunsPerHour = 12, int MaxInputBytes = 48000, int MaxOutputTokens = 1000, int MaxRetries = 1, long MaxReservedTokensPerRun = 200000);
 public sealed record AgentDefinition(string ApiVersion, string Name, string Instructions, string InferenceProfile,
     string[] Nodes, string[] RequestedCapabilities, Budgets Budgets, int ScheduleSeconds = 300);
 public sealed record InferenceProfile(string Provider, string Endpoint, string Model, int TimeoutSeconds = 120, string? ApiKeyEnvironment = null);
@@ -41,7 +41,7 @@ public sealed record Grant(string Capability, string Node, string Resource, bool
 public sealed record Principal(uint Uid, string Name, string Kind, Grant[] Grants, string[] Nodes);
 public sealed record RuntimeConfig(string SocketPath, string StateDirectory, string AgentsDirectory,
     Dictionary<string, InferenceProfile> InferenceProfiles, Principal[] Principals,
-    string CollectorDirectory, string? ObservationFile = null, int InferenceConcurrency = 1, int QueueCapacity = 8);
+    string CollectorDirectory, string? ObservationFile = null, int InferenceConcurrency = 1, int QueueCapacity = 8, string? DiscoveryConfig = null);
 public sealed record BeginRun(string EventId);
 public sealed record RunTicket(string ExecutionId, DateTimeOffset Deadline);
 public sealed record CapabilityRequest(string ExecutionId, string Capability, string Node, string Resource,
@@ -60,3 +60,8 @@ public sealed record Proposal(string Problem, string[] Evidence, string Operatio
     string Verification, string? Rollback);
 public sealed record EdgeCommand(string Id, string Capability, string Node, string Resource,
     JsonElement Arguments, DateTimeOffset Deadline);
+
+public enum ResourceKind { Site, Network, Node, Device, Service, Container, Interface, Route,
+    VpnPeer, Sensor, Capability, Identity, Dependency, Incident, DesiredState, ObservedState }
+public sealed record InventoryResource(string Id, ResourceKind Kind, string Site, string[] Dependencies,
+    EvidenceKind EvidenceKind, string Source, DateTimeOffset? Timestamp, JsonElement Data);

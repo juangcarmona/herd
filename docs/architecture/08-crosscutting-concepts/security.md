@@ -1,0 +1,85 @@
+# Security model and adversarial review
+
+## Trusted and untrusted components
+
+Agents, prompts, model output and external observations are untrusted. The
+operator-owned policy/manifests, gateway process, deterministic adapter code and
+Linux kernel are trusted. A compromised gateway is inside this trust boundary;
+this release does not claim a separate isolated privileged adapter process.
+The gateway account should own only the access each adapter actually requires.
+
+```mermaid
+flowchart LR
+  U[Untrusted model and source content] --> A[Restricted agent UID]
+  A -->|Kernel-authenticated existing UDS connection| G[Trusted gateway policy]
+  G -->|Exact typed operation| D[Trusted deterministic adapter]
+  D --> I[Infrastructure / approved read-only observation source]
+  A -. denied: new sockets, config writes, peer reads .-> I
+  O[Trusted operator] -->|Root-owned files and dedicated UID mapping| G
+```
+
+A request must match the authenticated principal's independent grant, requested
+manifest capability, logical node and exact resource. Execution budgets, expiry,
+strict arguments and replay checks follow. Unknown/missing policy aborts startup;
+unknown capabilities fail closed. No human/model assertion bypasses those checks.
+`ApprovalRequired` never executes because real approval token issuance is not
+implemented. No real mutating capabilities are registered.
+
+## Threats and controls
+
+| Threat | Deterministic control | Remaining limitation |
+|---|---|---|
+| Agent identity spoofing/confused deputy | SO_PEERCRED UID; unique mapping; no agentId parameter | Dedicated production accounts must be installed |
+| Capability or target escalation | Exact grant + manifest scope + strict typed arguments | Trusted operator can intentionally change grants |
+| Model/observation prompt injection | No shell; no implicit grant; external data has no authority | Model reasoning/text can still be misleading |
+| Direct Docker/admin/inference access | Preconnected gateway FD; new socket/connect denied; protected files | Installed unit/cgroups still require qualification |
+| Peer state/configuration theft | Landlock allowlist; independent UID; root-owned application/policy | Host administrator remains trusted |
+| Replay or repeated actions | Persistent reservation, exact-content idempotency, duplicate events | Indeterminate crash receipt requires operator review |
+| Runaway tools/GPU consumption | Input/output bounds, queue, concurrency, ledger, deadline, retries | Other NInfer applications remain outside Herd limits |
+| Uncertain inference cancellation | Persisted quarantine, liveness/observers stay available | Operator must verify quiescence before clearing |
+| Compromised edge | Node-bound grants, observed-only provenance, size/rate limits | An edge can fabricate its own measurements |
+| Stale/out-of-order observations | Source timestamps, newer-sample preservation, freshness interval | No physical truth guarantee or complete LAN visibility |
+| Credential exposure | Broker-only environment refs; sanitized collectors; metadata audit | Operator must provision credentials outside agent paths |
+| Unsafe remediation/lateral movement | Only synthetic actuator; no general shell or remote admin keys | Real actuation requires a separate reviewed slice |
+
+## Review findings corrected during implementation
+
+1. An actual Linux test proved Landlock ABI 8 did **not** prevent the operator UID
+   connecting to Docker's Unix socket. The launcher now opens the gateway first,
+   closes all other inherited descriptors, sanitizes environment, then blocks
+   all new socket/connect syscalls, ptrace/process memory access, pidfd_getfd,
+   io_uring and handle-based filesystem bypasses. The isolated MAF flow and direct
+   Docker/network denial tests pass together. AF_UNIX filtering is insufficient.
+2. A Minimal API overload initially discarded asynchronous JSON results. Explicit
+   `Task<IResult>` endpoint signatures now return tickets/results; real-process
+   integration tests verify payloads, not merely HTTP status.
+3. Delayed edge samples could replace newer observations, and duplicate batch IDs
+   were not content-bound. Newer timestamps win; conflicting replay is rejected.
+4. Model cancellation now persists quarantine and run closure cancels active work.
+   Releasing a local semaphore alone would not prove upstream GPU work stopped.
+5. Missing per-run aggregate token reservations and HTTP rate limits were added.
+   Actual token accounting and run metadata are durable; retries remain bounded.
+6. Local adapters reject remote node claims, avoiding local measurements being
+   presented as observations of another machine.
+7. Unexpected upstream transport disconnects also persist quarantine: a missing HTTP status cannot prove that GPU work stopped. A fake-server disconnect test verifies that case.
+8. Real-source qualification exposed the legacy map's nested `topology.observed_routes` layout; the remote-route adapter and synthetic fixture now use that actual schema rather than reporting an absent top-level field.
+9. Pending edge health samples expire after one hour, preventing an old rejected
+   batch from trapping a reconnecting node indefinitely.
+
+## Verification boundaries
+
+Verified on this host: real UDS peer authentication; identity-header rejection;
+Suricata cannot initialize as Spider; malicious argument denial; scope/grant
+checks; expired requests; persistent deduplication; simulation preconditions;
+model loop/retry/cancellation bounds; separate-client process admission; real
+Landlock filesystem denial; Docker/IP socket denial; and an isolated MAF run with
+both fake and actual NInfer responses.
+
+Not certified: simultaneous distinct installed agent UIDs, systemd cgroups and
+installed-unit network policy, distributed mTLS identities, remote command
+transport, live HA API credentials, authoritative VPN peer handshake health or
+real remediation. No test creates users, changes production service state or
+installs anything remotely. These are deployment prerequisites/future slices,
+not hidden claims of completed security isolation.
+
+Primary mechanism references: [Linux Landlock](https://docs.kernel.org/userspace-api/landlock.html), [Linux seccomp](https://docs.kernel.org/userspace-api/seccomp_filter.html), and [Unix SO_PEERCRED](https://man7.org/linux/man-pages/man7/unix.7.html). Local verification is the evidence for the tested restrictions; these references do not certify deployment.
