@@ -13,7 +13,7 @@ The requested `juangcarmona/herz` remote returned 404 and the requested director
 was absent. A different clean `juangcarmona/herd` checkout exists (repository ID
 1491140602, initial commit 36a09dc1f1cc82134334f4d3e237f51ea38e0180). It was
 preserved. This working directory was initialized locally without a remote pending
-owner clarification. It must not be pushed to another repository by assumption.
+owner clarification. The owner subsequently confirmed Herd is correct; Herz was a transcription error. The extraction commit was applied onto the existing Herd history without altering its initial commit.
 
 ## Existing software and behavior
 
@@ -50,7 +50,7 @@ Chat template is the Qwen4 model resource `chat_template.jinja`. Existing tool
 calling uses OpenAI chat function schemas through `IChatClient` and MAF. No model,
 template, server configuration or active service is changed by this extraction.
 Server-internal FIFO admission covers NInfer clients; it is not an authenticated
-Herz-wide concurrency-one contract. Herz therefore needs its own shared broker.
+Herd-wide concurrency-one contract. Herd therefore needs its own shared broker.
 
 ## Runtime, access and actual topology
 

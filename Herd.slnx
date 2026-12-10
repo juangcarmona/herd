@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AppHost/AppHost.csproj" />
+    <Project Path="src/Herd.AgentHost/Herd.AgentHost.csproj" />
+    <Project Path="src/Herd.Contracts/Herd.Contracts.csproj" />
+    <Project Path="src/Herd.ControlPlane/Herd.ControlPlane.csproj" />
+    <Project Path="src/Herd.Core/Herd.Core.csproj" />
+    <Project Path="src/Herd.EdgeRuntime/Herd.EdgeRuntime.csproj" />
+    <Project Path="src/Herd.Tests/Herd.Tests.csproj" />
+    <Project Path="src/Suricata/Suricata.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Herd.Platform.Tests/Herd.Platform.Tests.csproj" />
+  </Folder>
+</Solution>

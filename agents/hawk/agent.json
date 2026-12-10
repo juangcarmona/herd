@@ -1,0 +1,25 @@
+{
+  "apiVersion": "herd/v1",
+  "name": "hawk",
+  "instructions": "instructions.md",
+  "inferenceProfile": "local",
+  "nodes": [
+    "bastion",
+    "node-home",
+    "node-almorox"
+  ],
+  "requestedCapabilities": [
+    "network.topology.read",
+    "network.routes.read"
+  ],
+  "budgets": {
+    "maxToolCalls": 6,
+    "maxIterations": 4,
+    "maxRunSeconds": 120,
+    "maxRunsPerHour": 12,
+    "maxInputBytes": 48000,
+    "maxOutputTokens": 1000,
+    "maxRetries": 1
+  },
+  "scheduleSeconds": 300
+}

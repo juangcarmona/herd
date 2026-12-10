@@ -1,0 +1,26 @@
+{
+  "apiVersion": "herd/v1",
+  "name": "spider",
+  "instructions": "instructions.md",
+  "inferenceProfile": "local",
+  "nodes": [
+    "bastion",
+    "node-home",
+    "node-almorox"
+  ],
+  "requestedCapabilities": [
+    "network.routes.read",
+    "vpn.status.read",
+    "vpn.configuration.propose"
+  ],
+  "budgets": {
+    "maxToolCalls": 6,
+    "maxIterations": 4,
+    "maxRunSeconds": 120,
+    "maxRunsPerHour": 12,
+    "maxInputBytes": 48000,
+    "maxOutputTokens": 1000,
+    "maxRetries": 1
+  },
+  "scheduleSeconds": 300
+}

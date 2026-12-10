@@ -1,0 +1,62 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Herd.Contracts;
+
+public static class Wire
+{
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        PropertyNameCaseInsensitive = false,
+        Converters = { new JsonStringEnumConverter() }
+    };
+    public static T Parse<T>(string text)
+    {
+        using var doc = JsonDocument.Parse(text, new() { MaxDepth = 32 });
+        Check(doc.RootElement);
+        return JsonSerializer.Deserialize<T>(text, Json) ?? throw new JsonException("Null document.");
+    }
+    private static void Check(JsonElement e)
+    {
+        if (e.ValueKind == JsonValueKind.Object)
+        {
+            HashSet<string> names = new(StringComparer.Ordinal);
+            foreach (var p in e.EnumerateObject())
+            {
+                if (!names.Add(p.Name)) throw new JsonException("Duplicate property.");
+                Check(p.Value);
+            }
+        }
+        else if (e.ValueKind == JsonValueKind.Array) foreach (var v in e.EnumerateArray()) Check(v);
+    }
+}
+
+public sealed record Budgets(int MaxToolCalls = 6, int MaxIterations = 4, int MaxRunSeconds = 120,
+    int MaxRunsPerHour = 12, int MaxInputBytes = 48000, int MaxOutputTokens = 1000, int MaxRetries = 1);
+public sealed record AgentDefinition(string ApiVersion, string Name, string Instructions, string InferenceProfile,
+    string[] Nodes, string[] RequestedCapabilities, Budgets Budgets, int ScheduleSeconds = 300);
+public sealed record InferenceProfile(string Provider, string Endpoint, string Model, int TimeoutSeconds = 120, string? ApiKeyEnvironment = null);
+public sealed record Grant(string Capability, string Node, string Resource, bool ApprovalRequired = false);
+public sealed record Principal(uint Uid, string Name, string Kind, Grant[] Grants, string[] Nodes);
+public sealed record RuntimeConfig(string SocketPath, string StateDirectory, string AgentsDirectory,
+    Dictionary<string, InferenceProfile> InferenceProfiles, Principal[] Principals,
+    string CollectorDirectory, string? ObservationFile = null, int InferenceConcurrency = 1, int QueueCapacity = 8);
+public sealed record BeginRun(string EventId);
+public sealed record RunTicket(string ExecutionId, DateTimeOffset Deadline);
+public sealed record CapabilityRequest(string ExecutionId, string Capability, string Node, string Resource,
+    JsonElement Arguments, string CorrelationId, string IdempotencyKey, DateTimeOffset Deadline,
+    string[] Evidence);
+public enum Decision { Allowed, Denied, ApprovalRequired, InvalidRequest, BudgetExceeded,
+    PreconditionFailed, ExecutionFailed, Executed, VerificationFailed }
+public sealed record CapabilityResult(Decision Status, string Code, JsonElement? Data = null);
+public enum EvidenceKind { Configured, Observed, Inferred, Unknown }
+public sealed record Observation(string Id, string Source, string Node, string Resource, string Type,
+    DateTimeOffset Timestamp, int FreshnessSeconds, EvidenceKind EvidenceKind, JsonElement Data, string Provenance);
+public sealed record EdgeRegistration(string Node, string[] Capabilities);
+public sealed record EdgeBatch(string BatchId, Observation[] Observations);
+public sealed record Proposal(string Problem, string[] Evidence, string Operation, string Node, string Resource,
+    JsonElement Arguments, string ExpectedOutcome, string Risk, string[] Preconditions,
+    string Verification, string? Rollback);
+public sealed record EdgeCommand(string Id, string Capability, string Node, string Resource,
+    JsonElement Arguments, DateTimeOffset Deadline);

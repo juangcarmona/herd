@@ -1,0 +1,154 @@
+{
+  "socketPath": "/run/herd/gateway.sock",
+  "stateDirectory": "/var/lib/herd-control-plane",
+  "agentsDirectory": "/opt/herd/agents",
+  "inferenceProfiles": {
+    "local": {
+      "provider": "OpenAICompatible",
+      "endpoint": "http://127.0.0.1:12415/v1",
+      "model": "qwen4-ninfer",
+      "timeoutSeconds": 120
+    }
+  },
+  "principals": [
+    {
+      "uid": 62001,
+      "name": "suricata",
+      "kind": "agent",
+      "grants": [
+        {
+          "capability": "system.health.read",
+          "node": "bastion",
+          "resource": "host",
+          "approvalRequired": false
+        },
+        {
+          "capability": "system.resources.read",
+          "node": "bastion",
+          "resource": "host",
+          "approvalRequired": false
+        },
+        {
+          "capability": "services.status.read",
+          "node": "bastion",
+          "resource": "services",
+          "approvalRequired": false
+        },
+        {
+          "capability": "containers.status.read",
+          "node": "bastion",
+          "resource": "containers",
+          "approvalRequired": false
+        }
+      ],
+      "nodes": [
+        "bastion"
+      ]
+    },
+    {
+      "uid": 62002,
+      "name": "hawk",
+      "kind": "agent",
+      "grants": [
+        {
+          "capability": "network.topology.read",
+          "node": "bastion",
+          "resource": "network",
+          "approvalRequired": false
+        },
+        {
+          "capability": "network.topology.read",
+          "node": "node-home",
+          "resource": "network",
+          "approvalRequired": false
+        },
+        {
+          "capability": "network.topology.read",
+          "node": "node-almorox",
+          "resource": "network",
+          "approvalRequired": false
+        },
+        {
+          "capability": "network.routes.read",
+          "node": "bastion",
+          "resource": "network",
+          "approvalRequired": false
+        }
+      ],
+      "nodes": [
+        "bastion",
+        "node-home",
+        "node-almorox"
+      ]
+    },
+    {
+      "uid": 62003,
+      "name": "spider",
+      "kind": "agent",
+      "grants": [
+        {
+          "capability": "network.routes.read",
+          "node": "bastion",
+          "resource": "network",
+          "approvalRequired": false
+        },
+        {
+          "capability": "vpn.status.read",
+          "node": "bastion",
+          "resource": "network",
+          "approvalRequired": false
+        },
+        {
+          "capability": "vpn.configuration.propose",
+          "node": "bastion",
+          "resource": "network",
+          "approvalRequired": false
+        }
+      ],
+      "nodes": [
+        "bastion",
+        "node-home",
+        "node-almorox"
+      ]
+    },
+    {
+      "uid": 62004,
+      "name": "shepherd",
+      "kind": "agent",
+      "grants": [
+        {
+          "capability": "homeassistant.entities.read",
+          "node": "node-home",
+          "resource": "entities",
+          "approvalRequired": false
+        },
+        {
+          "capability": "homeassistant.entities.read",
+          "node": "node-almorox",
+          "resource": "entities",
+          "approvalRequired": false
+        },
+        {
+          "capability": "climate.status.read",
+          "node": "node-home",
+          "resource": "entities",
+          "approvalRequired": false
+        },
+        {
+          "capability": "climate.status.read",
+          "node": "node-almorox",
+          "resource": "entities",
+          "approvalRequired": false
+        }
+      ],
+      "nodes": [
+        "node-home",
+        "node-almorox"
+      ]
+    }
+  ],
+  "collectorDirectory": "/opt/herd/collector",
+  "observationFile": null,
+  "inferenceConcurrency": 1,
+  "queueCapacity": 8
+}

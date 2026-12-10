@@ -1,0 +1,61 @@
+using Herd.Contracts;
+using System.Text.RegularExpressions;
+
+namespace Herd.Core;
+
+public static partial class Configuration
+{
+    [GeneratedRegex("^[a-z][a-z0-9.-]{0,63}$")]
+    private static partial Regex Identifier();
+    public static bool IsId(string? value) => value is not null && Identifier().IsMatch(value);
+    public static readonly HashSet<string> Capabilities = ["system.health.read", "system.resources.read",
+        "services.status.read", "containers.status.read", "network.topology.read", "network.routes.read",
+        "vpn.status.read", "vpn.configuration.propose", "homeassistant.entities.read", "climate.status.read",
+        "simulation.incident.resolve"];
+
+    public static AgentDefinition Agent(string path, RuntimeConfig config)
+    {
+        var a = Wire.Parse<AgentDefinition>(File.ReadAllText(path));
+        var b = a.Budgets;
+        if (a.ApiVersion != "herd/v1" || !IsId(a.Name) || a.Instructions != "instructions.md" ||
+            !config.InferenceProfiles.ContainsKey(a.InferenceProfile) || a.Nodes is not { Length: > 0 and <= 16 } ||
+            a.Nodes.Any(n => !IsId(n)) || a.Nodes.Distinct().Count() != a.Nodes.Length ||
+            a.RequestedCapabilities is not { Length: > 0 and <= 32 } ||
+            a.RequestedCapabilities.Any(c => !Capabilities.Contains(c)) ||
+            a.RequestedCapabilities.Distinct().Count() != a.RequestedCapabilities.Length || b is null ||
+            b.MaxToolCalls is < 1 or > 20 || b.MaxIterations is < 1 or > 8 ||
+            b.MaxRunSeconds is < 5 or > 300 || b.MaxRunsPerHour is < 1 or > 120 ||
+            b.MaxInputBytes is < 256 or > 192000 || b.MaxOutputTokens is < 16 or > 4096 ||
+            b.MaxRetries is < 0 or > 2 || a.ScheduleSeconds is < 60 or > 86400)
+            throw new InvalidDataException("Invalid agent manifest.");
+        var instructions = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, a.Instructions);
+        if (!File.Exists(instructions) || new FileInfo(instructions).Length > 16384)
+            throw new InvalidDataException("Instructions unavailable or too large.");
+        return a;
+    }
+    public static void Validate(RuntimeConfig c)
+    {
+        if (!OperatingSystem.IsLinux() || !Path.IsPathFullyQualified(c.SocketPath) || c.SocketPath.Length > 100 ||
+            !Path.IsPathFullyQualified(c.StateDirectory) || !Path.IsPathFullyQualified(c.AgentsDirectory) ||
+            !Path.IsPathFullyQualified(c.CollectorDirectory) || c.QueueCapacity is < 1 or > 64 ||
+            c.InferenceConcurrency is < 1 or > 3 || c.InferenceProfiles.Count != 1 ||
+            !c.InferenceProfiles.ContainsKey("local") || c.Principals.Length == 0 ||
+            c.Principals.Select(p => p.Uid).Distinct().Count() != c.Principals.Length ||
+            c.Principals.Select(p => p.Name).Distinct().Count() != c.Principals.Length)
+            throw new InvalidDataException("Invalid runtime configuration; identities must have unique UIDs.");
+        foreach (var (name, p) in c.InferenceProfiles)
+            if (!IsId(name) || p.Provider != "OpenAICompatible" ||
+                !Uri.TryCreate(p.Endpoint, UriKind.Absolute, out var u) ||
+                (u.Scheme != "https" && !(u.Scheme == "http" && u.IsLoopback)) ||
+                u.UserInfo.Length != 0 || u.Query.Length != 0 || u.Fragment.Length != 0 ||
+                string.IsNullOrWhiteSpace(p.Model) || p.TimeoutSeconds is < 5 or > 300)
+                throw new InvalidDataException("Invalid inference profile.");
+        foreach (var p in c.Principals)
+        {
+            if (!IsId(p.Name) || p.Kind is not ("agent" or "edge") || p.Nodes.Length == 0 ||
+                p.Nodes.Any(n => !IsId(n)) || p.Grants.Any(g => !Capabilities.Contains(g.Capability) ||
+                    !p.Nodes.Contains(g.Node) || !IsId(g.Resource)))
+                throw new InvalidDataException("Invalid independent policy.");
+        }
+    }
+}
