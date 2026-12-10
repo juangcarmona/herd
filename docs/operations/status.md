@@ -25,6 +25,10 @@ reads without embedding capability identifiers in the user query. The active
 gateway is configured to export OpenTelemetry to Aspire; trace retrieval through
 the Aspire MCP tool failed during this session, so trace receipt is not certified.
 
+## Collaboration candidate
+
+The current source implements the opt-in [Hawk–Spider investigation](investigations.md): durable server history, authenticated delegation, independently authorized route evidence, shared limits and cancellation. It is separate from the deployed baseline described above. Synthetic process and browser qualification are recorded with the implementation PR; live policy, real-model qualification and deployment are separate.
+
 ## Agent console
 
 The active agent pages now provide agent navigation, current-browser-session query

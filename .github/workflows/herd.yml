@@ -26,3 +26,14 @@ jobs:
           global-json-file: global.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: ./run/check.sh
+      - name: Hawk–Spider process and browser journey
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: python3 run/verify_collaboration.py --browser
+      - name: Retain synthetic browser previews
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: collaboration-previews
+          path: .state/collaboration-previews/
+          if-no-files-found: ignore

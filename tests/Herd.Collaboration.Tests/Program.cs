@@ -57,6 +57,7 @@ using (var f = new Fixture())
     Check(f.BackupRoundTrip(created.Id), "consistent SQLite backup and restored retained terminal");
     f.Restart();
     Check(f.Coordinator.Get(created.Id).Status == "completed" && f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null, "terminal restart no replay");
+    Check(!f.Quarantined, "recorded unknown usage has no pending upstream reservation");
 }
 using (var f = new Fixture(new(MaxModelCalls: 1)))
 {
@@ -82,6 +83,7 @@ using (var f = new Fixture())
     f.Coordinator.BeforeModel(work.Ticket.ExecutionId, "hawk", 10);
     f.Restart();
     Check(f.Coordinator.Get(id).Status == "uncertain", "restart uncertain");
+    Check(f.Quarantined, "pending durable model reservation quarantines inference at restart");
     Check(f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null, "uncertain never replayed");
 }
 using (var f = new Fixture(new(MaxReservedTokens: 10)))
@@ -128,6 +130,10 @@ using (var f = new Fixture())
 {
     var ticket = f.Ledger.Begin(f.Hawk, f.HawkDefinition, "standalone");
     var id = f.Coordinator.Create(new("Busy", "busy")).Id;
+    Check(f.Coordinator.BeforeModel(ticket.ExecutionId, "hawk", 10), "preexisting valid standalone model survives new root");
+    var standaloneRequest = new CapabilityRequest(ticket.ExecutionId, "network.routes.read", "bastion", "routes", JsonSerializer.SerializeToElement(new { }), "correlation", "standalone-read", ticket.Deadline, []);
+    Check(f.Coordinator.BeforeTool(f.Hawk, standaloneRequest), "preexisting valid standalone passes collaboration gate");
+    Check(!f.Coordinator.BeforeModel(Guid.NewGuid().ToString("N"), "hawk", 10), "unmapped nonexistent ticket still denied");
     Check(f.Coordinator.Directory(null).Single(a => a.Name == "hawk").Availability == "busy", "standalone busy directory");
     Check(f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null && f.Coordinator.Get(id).Status == "accepted", "busy standalone does not consume durable claim");
     f.Ledger.Close(ticket.ExecutionId, "hawk");
@@ -160,12 +166,68 @@ using (var f = new Fixture(new(MaxSeconds: 1)))
     await Task.Delay(1100);
     Check(f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null && f.Coordinator.Get(id).Status == "expired", "deadline refuses dispatch");
 }
+using (var f = new Fixture(new(MaxSeconds: 1)))
+{
+    var id = f.Coordinator.Create(new("Bound actual run", "bound-run")).Id;
+    var work = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
+    var run = f.Ledger.Get(work.Ticket.ExecutionId, "hawk")!;
+    var cancellation = f.Ledger.Cancellation(work.Ticket.ExecutionId, "hawk");
+    Check(run.Deadline == work.Deadline && work.Ticket.Deadline == run.Deadline, "persisted ledger deadline is root deadline");
+    Check(f.Coordinator.BeforeModel(work.Ticket.ExecutionId, "hawk", 10), "bounded pending model admitted");
+    await Task.Delay(1100);
+    Check(cancellation.IsCancellationRequested, "actual execution cancellation expires with root");
+    Check(f.Ledger.Get(work.Ticket.ExecutionId, "hawk") is null && !f.Ledger.Charge(work.Ticket.ExecutionId, f.Hawk, f.HawkDefinition, model: true, tokens: 10), "ledger rejects effects after root expiry without coordinator read");
+    f.Restart();
+    Check(f.Coordinator.Get(id).Status == "uncertain" && f.Quarantined, "expired claimed model recovers uncertain and quarantined");
+}
+using (var f = new Fixture())
+{
+    var id = f.Coordinator.Create(new("Cancel then crash", "cancel-crash")).Id;
+    var work = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
+    f.Coordinator.BeforeModel(work.Ticket.ExecutionId, "hawk", 10);
+    f.Coordinator.Cancel(id);
+    f.Restart();
+    Check(f.Coordinator.Get(id).Status == "cancelled" && f.Quarantined, "cancelled pending upstream remains quarantined after restart");
+}
+using (var f = new Fixture())
+{
+    try { f.Ledger.Begin(f.Hawk, f.HawkDefinition, "expired-bound", DateTimeOffset.UtcNow.AddSeconds(-1)); throw new Exception("Expired bound admitted"); }
+    catch (InvalidOperationException) { Check(!f.Ledger.IsBusy("hawk") && f.Ledger.Snapshot("hawk").Length == 0, "expired server deadline refused before reservation"); }
+    var shortDefinition = f.HawkDefinition with { Budgets = f.HawkDefinition.Budgets with { MaxRunSeconds = 5 } };
+    var now = DateTimeOffset.UtcNow;
+    var ticket = f.Ledger.Begin(f.Hawk, shortDefinition, "tight-agent-bound", now.AddHours(1));
+    Check(ticket.Deadline <= now.AddSeconds(6), "root bound cannot extend tighter per-agent deadline");
+}
+using (var f = new Fixture(activeDefinition: definition => definition.Name == "hawk" ? definition with { Budgets = definition.Budgets with { MaxRunSeconds = 5, MaxIterations = 1 } } : definition))
+{
+    f.Coordinator.Create(new("Active definition", "active-definition"));
+    var now = DateTimeOffset.UtcNow;
+    var work = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
+    Check(f.Ledger.Get(work.Ticket.ExecutionId, "hawk")!.Deadline <= now.AddSeconds(6), "claim uses activated tighter budget instead of baseline file");
+}
+using (var f = new Fixture(activeDefinition: definition => definition.Name == "spider" ? definition with { RequestedCapabilities = ["vpn.status.read"] } : definition))
+{
+    var directory = f.Coordinator.Directory(null).Single(a => a.Name == "spider");
+    Check(directory.RequestedCapabilities.SequenceEqual(["vpn.status.read"]) && directory.EffectiveScope.Length == 0, "directory uses activated capabilities and scope");
+    Check(f.Coordinator.Directory(f.Hawk).Length == 0, "activated removal revokes discoverable communication");
+}
+using (var f = new Fixture(activeDefinition: definition => definition.Name == "spider" ? null : definition))
+{
+    Check(f.Coordinator.Directory(null).Single(a => a.Name == "spider").RequestedCapabilities.Length == 0 && f.Coordinator.Directory(f.Hawk).Length == 0, "resolver null never falls back to baseline definition");
+}
+using (var f = new Fixture())
+{
+    f.Coordinator.Create(new("Mint race", "mint-race"));
+    var raced = f.Ledger.Begin(f.Hawk, f.HawkDefinition, "raced-unparented");
+    Check(!f.Coordinator.BeforeModel(raced.ExecutionId, "hawk", 10), "standalone minted after root cannot escape binding");
+}
 Console.WriteLine($"PASS: {checks} collaboration assertions; SQLite transactions, three phases, scope, replay, budgets, cancellation, restart, capacity and revocation.");
 
 sealed class Fixture : IDisposable
 {
     private readonly string root = Path.Combine(Path.GetTempPath(), "herd-collaboration-" + Guid.NewGuid().ToString("N"));
     private StateStore store;
+    private readonly Func<string, AgentDefinition?>? resolveDefinition;
     public RuntimeConfig Config { get; }
     public Principal Hawk { get; } = new(42001, "hawk", "agent", [], ["bastion"]);
     public Principal Spider { get; } = new(42002, "spider", "agent", [new("network.routes.read", "bastion", "routes"), new("vpn.status.read", "bastion", "vpn")], ["bastion"]);
@@ -176,7 +238,7 @@ sealed class Fixture : IDisposable
     public Gateway Gateway { get; private set; }
     public ExecutionLedger Ledger { get; private set; }
     public SyntheticAdapter Adapter { get; } = new();
-    public Fixture(InvestigationLimits? limits = null)
+    public Fixture(InvestigationLimits? limits = null, Func<AgentDefinition, AgentDefinition?>? activeDefinition = null)
     {
         Directory.CreateDirectory(root);
         var agents = Path.Combine(root, "agents");
@@ -189,7 +251,12 @@ sealed class Fixture : IDisposable
             File.WriteAllText(Path.Combine(directory, "agent.json"), JsonSerializer.Serialize(definition, Wire.Json));
             File.WriteAllText(Path.Combine(directory, "instructions.md"), "Synthetic fixture.");
         }
-        store = new(Config.StateDirectory); Ledger = new ExecutionLedger(store); Coordinator = new(Config, store, Ledger); Gateway = new(store, Ledger, Adapter);
+        if (activeDefinition is not null)
+        {
+            var definitions = new[] { HawkDefinition, SpiderDefinition, Definition("suricata", ["system.health.read"]) }.ToDictionary(d => d.Name, activeDefinition);
+            resolveDefinition = name => definitions.GetValueOrDefault(name);
+        }
+        store = new(Config.StateDirectory); Ledger = new ExecutionLedger(store); Coordinator = new(Config, store, Ledger, resolveDefinition); Gateway = new(store, Ledger, Adapter);
     }
     private static AgentDefinition Definition(string name, string[] capabilities) => new("herd/v1", name, "instructions.md", "local", ["bastion"], capabilities, new());
     public CapabilityRequest Request(CollaborationWork work) => new(work.Ticket.ExecutionId, "network.routes.read", "bastion", "routes", JsonSerializer.SerializeToElement(new { }), "correlation", "tool-one", work.Deadline, []);
@@ -208,7 +275,8 @@ sealed class Fixture : IDisposable
         Console.WriteLine("SQLite native version: " + version.ExecuteScalar());
         return document.RootElement.GetProperty("status").GetString() == "completed";
     }
-    public void Restart() { Coordinator.Dispose(); store.Dispose(); store = new(Config.StateDirectory); Ledger = new ExecutionLedger(store); Coordinator = new(Config, store, Ledger); Gateway = new(store, Ledger, Adapter); }
+    public bool Quarantined => store.Read("inference-quarantine.json", false);
+    public void Restart() { Coordinator.Dispose(); store.Dispose(); store = new(Config.StateDirectory); Ledger = new ExecutionLedger(store); Coordinator = new(Config, store, Ledger, resolveDefinition); Gateway = new(store, Ledger, Adapter); }
     public void Dispose() { Coordinator.Dispose(); store.Dispose(); Directory.Delete(root, true); }
 }
 

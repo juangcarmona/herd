@@ -17,6 +17,7 @@ public sealed class CollaborationCoordinator : IDisposable
     private readonly RuntimeConfig config;
     private readonly ExecutionLedger ledger;
     private readonly InvestigationLimits limits;
+    private readonly Func<string, AgentDefinition?>? resolveDefinition;
     private readonly SqliteConnection database;
     private readonly object gate = new();
     private readonly Dictionary<string, DateTimeOffset> heartbeats = [];
@@ -57,9 +58,9 @@ public sealed class CollaborationCoordinator : IDisposable
         public string Phase { get; set; } = "";
     }
 
-    public CollaborationCoordinator(RuntimeConfig config, StateStore store, ExecutionLedger ledger)
+    public CollaborationCoordinator(RuntimeConfig config, StateStore store, ExecutionLedger ledger, Func<string, AgentDefinition?>? resolveDefinition = null)
     {
-        this.config = config; this.ledger = ledger;
+        this.config = config; this.ledger = ledger; this.resolveDefinition = resolveDefinition;
         limits = config.Collaboration?.Limits ?? new();
         ValidateLimits();
         var directory = Path.Combine(config.StateDirectory, "collaboration");
@@ -78,13 +79,16 @@ public sealed class CollaborationCoordinator : IDisposable
         if ((string?)Scalar("PRAGMA quick_check;") != "ok") throw new CollaborationException("corrupt-storage");
         Change(all =>
         {
+            // A process exit cannot prove an admitted upstream request stopped.
+            // Persist quarantine first, including roots cancelled just before a crash.
+            if (all.Any(item => item.PendingUsage > 0)) store.Write("inference-quarantine.json", true);
             foreach (var item in all.Where(Active))
             {
                 if (item.Claim is not null) Terminal(item, "uncertain", "restart-uncertain");
                 else if (item.Deadline <= DateTimeOffset.UtcNow) Terminal(item, "expired", "deadline-exceeded");
             }
             return true;
-        });
+        }, expire: false);
     }
 
     private void ValidateLimits()
@@ -149,7 +153,7 @@ public sealed class CollaborationCoordinator : IDisposable
             RunTicket? ticket = null;
             try
             {
-                ticket = ledger.Begin(caller, definition, "collaboration-" + selected.Task);
+                ticket = ledger.Begin(caller, definition, "collaboration-" + selected.Task, selected.Deadline);
                 Change(all => { var item = Find(all, selected.Id); item.Bindings.Add(new() { Execution = ticket.ExecutionId, Principal = caller.Name, Claim = selected.Claim!, Phase = selected.Phase }); item.Revision++; return true; });
             }
             catch
@@ -200,7 +204,7 @@ public sealed class CollaborationCoordinator : IDisposable
     public bool BeforeModel(string executionId, string principal, long tokens) => Change(all =>
     {
         var item = all.FirstOrDefault(i => i.Bindings.Any(b => b.Execution == executionId));
-        if (item is null) return !(all.Any(Active) && principal is "hawk" or "spider");
+        if (item is null) return AllowsStandalone(all, executionId, principal);
         if (!Bound(item, executionId, principal) || tokens < 0) return false;
         if (item.Models >= limits.MaxModelCalls || tokens > limits.MaxReservedTokens - item.Tokens)
         { Terminal(item, "budget-exceeded", "parent-model-budget"); return false; }
@@ -222,7 +226,7 @@ public sealed class CollaborationCoordinator : IDisposable
     {
         Authenticate(caller);
         var item = all.FirstOrDefault(i => i.Bindings.Any(b => b.Execution == request.ExecutionId));
-        if (item is null) return !(all.Any(Active) && caller.Name is "hawk" or "spider");
+        if (item is null) return AllowsStandalone(all, request.ExecutionId, caller.Name);
         if (!Bound(item, request.ExecutionId, caller.Name) || item.Phase != "read" || caller.Name != "spider" ||
             request.Capability != Capability || request.Node != "bastion" || request.Resource != "routes" || !Policy() ||
             request.Deadline > item.Deadline || request.Deadline <= DateTimeOffset.UtcNow) return false;
@@ -257,6 +261,14 @@ public sealed class CollaborationCoordinator : IDisposable
         return true;
     });
 
+    private bool AllowsStandalone(List<Investigation> all, string execution, string principal)
+    {
+        if (principal is not ("hawk" or "spider")) return true;
+        var firstAccepted = all.Where(Active).Select(item => (DateTimeOffset?)item.Created).Min();
+        if (firstAccepted is null) return true;
+        var run = ledger.Get(execution, principal);
+        return run is not null && run.Started < firstAccepted.Value;
+    }
     private bool Bound(Investigation item, string execution, string principal) => Active(item) && item.Deadline > DateTimeOffset.UtcNow &&
         item.Principal == principal && item.Bindings.Any(b => b.Execution == execution && b.Principal == principal && b.Claim == item.Claim && b.Phase == item.Phase);
     private void Current(Investigation item, Principal caller, string task, string claim)
@@ -265,7 +277,11 @@ public sealed class CollaborationCoordinator : IDisposable
     private void Authenticate(Principal caller)
     { if (!config.Principals.Any(p => p.Uid == caller.Uid && p.Name == caller.Name && p.Kind == "agent") || caller.Kind != "agent") Deny("unknown-principal"); }
     private AgentDefinition? Definition(string name)
-    { var path = Path.Combine(config.AgentsDirectory, name, "agent.json"); return File.Exists(path) ? Configuration.Agent(path, config) : null; }
+    {
+        if (resolveDefinition is not null) return resolveDefinition(name);
+        var path = Path.Combine(config.AgentsDirectory, name, "agent.json");
+        return File.Exists(path) ? Configuration.Agent(path, config) : null;
+    }
     private static CommunicationGrant ExactGrant() => new("hawk", "spider", "connectivity.investigate", Capability, "bastion", "routes");
     private bool Policy()
     {
@@ -296,13 +312,13 @@ public sealed class CollaborationCoordinator : IDisposable
     private static ConversationView View(Investigation item) => new(item.Id, item.Status, item.Revision, item.Created, item.Deadline, item.Messages.ToArray(),
         new(item.Models, item.Tools, item.Tokens, item.UnknownUsage || item.PendingUsage > 0 ? null : item.Actual), item.Code);
 
-    private T Change<T>(Func<List<Investigation>, T> action)
+    private T Change<T>(Func<List<Investigation>, T> action, bool expire = true)
     {
-        try { return ChangeStored(action); }
+        try { return ChangeStored(action, expire); }
         catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or JsonException)
         { throw new CollaborationException("collaboration-storage-unavailable"); }
     }
-    private T ChangeStored<T>(Func<List<Investigation>, T> action)
+    private T ChangeStored<T>(Func<List<Investigation>, T> action, bool expire)
     {
         lock (gate)
         {
@@ -314,7 +330,7 @@ public sealed class CollaborationCoordinator : IDisposable
                 using var reader = command.ExecuteReader();
                 while (reader.Read()) all.Add(JsonSerializer.Deserialize<Investigation>(reader.GetString(0), Wire.Json) ?? throw new CollaborationException("corrupt-storage"));
             }
-            foreach (var item in all.Where(i => Active(i) && i.Deadline <= DateTimeOffset.UtcNow)) Terminal(item, "expired", "deadline-exceeded");
+            foreach (var item in all.Where(i => expire && Active(i) && i.Deadline <= DateTimeOffset.UtcNow)) Terminal(item, "expired", "deadline-exceeded");
             T result = default!;
             CollaborationException? capacityError = null;
             try { result = action(all); }

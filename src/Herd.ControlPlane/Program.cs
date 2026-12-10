@@ -37,7 +37,7 @@ if (args is ["--render-timers", var output])
 using var store = new StateStore(config.StateDirectory);
 await GatewaySocket.RemoveStaleAsync(config.SocketPath);
 var ledger = new ExecutionLedger(store);
-using var collaboration = config.Collaboration?.Enabled == true ? new CollaborationCoordinator(config, store, ledger) : null;
+using var collaboration = config.Collaboration?.Enabled == true ? new CollaborationCoordinator(config, store, ledger, name => manifests.GetValueOrDefault(name)) : null;
 var telemetry = new InferenceTelemetry(store);
 var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config));
 var edges = new EdgeRegistry(store);
@@ -194,6 +194,9 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                 if (attempt > 0 && (collaboration?.BeforeModel(runId, p.Name, reservation) == false ||
                     !ledger.Charge(runId, p, a, model: true, tokens: reservation)))
                     throw new InvalidOperationException("Inference retry budget exhausted.");
+                timeout.Token.ThrowIfCancellationRequested();
+                if (ledger.Get(runId, p.Name) is null)
+                    throw new OperationCanceledException("Execution expired before inference dispatch.", timeout.Token);
                 using var req = new HttpRequestMessage(HttpMethod.Post, profile.Endpoint.TrimEnd('/') + "/chat/completions") { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
                 if (profile.ApiKeyEnvironment is not null)
                 {
