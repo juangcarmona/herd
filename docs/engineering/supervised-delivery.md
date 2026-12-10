@@ -68,6 +68,17 @@ Merge does not establish deployment, model qualification, real infrastructure
 change or operator acceptance. Those steps retain their own authorization and
 revision-bound evidence.
 
+## Separately authorized release or deployment
+
+When the owner requests a release, bind the checked source to actual application
+image IDs/digests and host-package hashes. Use the existing container deployment
+runbook for owned state, restart and recovery, preserving the prior tested release
+and migration/restore point. Record the owner's promotion decision and actual
+container, model or operator acceptance required by that release. A mutable local
+image tag or a green source build alone is insufficient release identity. Do not
+publish private configuration or credentials in the receipt. This handoff grants
+no deployment or model-operation permission.
+
 ## Current checkpoint: foundation
 
 As observed 2026-12-10, [PR #6](https://github.com/juangcarmona/herd/pull/6) at

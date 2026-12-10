@@ -52,7 +52,7 @@ GitHub CLI. Only selected non-sensitive metadata was retained here.
 | Review/publication | Separate checkout review found and fixed three real defects; final review has no actionable findings | Review is revision-bound. Changing the head requires affected conclusions to be rechecked; multiple agents sharing a model do not establish independent-model verification. |
 | Integration | Owner retains approval and merging; final candidate CI is green | No hosting enforcement or separate publisher identity. Do not equate opening a PR with owner acceptance. |
 | Post-merge and acceptance | Main push CI exists | No explicit manual-merge → exact merge-SHA CI → outcome/learning → archive/closure handoff existed. The supervised runbook supplies that path. |
-| Operations and feedback | Deployed product receipts distinguish synthetic/local/model/deployment evidence | Merge does not authorize deployments, real models, live grants or repairs. Product user acceptance and factory qualification remain separate outcomes. |
+| Release, operations and feedback | Container base image is digest-pinned; deployment runbook preserves state and prior service configuration for recovery | Application image is a mutable local tag and host packages are mutable private outputs. Promotion needs exact source/artifact identities and separately authorized acceptance; merge does not authorize deployment, models, grants or repairs. |
 
 ## Prioritized findings and dispositions
 
@@ -123,6 +123,21 @@ coverage before changing triggers. Prefer one eligible candidate suite plus main
 post-merge verification and cancel superseded candidates only where cleanup is
 safe. Do not remove post-merge checks or use path filtering that leaves required
 checks permanently pending. No timing/cost saving is claimed by this review.
+
+**F7 — Medium priority before automated deployment: qualify artifact promotion and recovery.**
+Owner: Herd maintainer/operator. `run/build_containers.sh` builds
+`herd-agent:local` and private host package directories; the Docker base is pinned
+by digest, but no CI artifact publication/promotion workflow is configured.
+The existing `docs/operations/aspire-containers.md` records manual restart,
+health checks, preserved volumes and cutover configuration recovery. This is a
+useful supervised runbook, not evidence that a tested source revision maps to an
+immutable application release or that recovery was rehearsed for this candidate.
+For any separately authorized release, retain checked source, resulting image ID/
+digest and host-package hashes, actual configuration/migration identity, owner
+promotion decision, relevant container/model/user acceptance and a tested recovery
+point. Keep credentials and raw private configuration out of public evidence.
+The PR-production pilot needs no deployment permission and does not wait for an
+automatic release service.
 
 ## Supervised lane now and bounded unattended lane later
 
