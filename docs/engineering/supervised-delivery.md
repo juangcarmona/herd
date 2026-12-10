@@ -27,7 +27,9 @@ For meaningful changes obtain a separate-checkout adversarial review, resolve
 substantiated findings and recheck affected conclusions after source changes.
 Retain the checked revision, commands/results and material unverified outcomes.
 
-Commit, push and open a draft PR. Link the issue, scope, source/head and relevant
+Commit, push and open a pull request ready for review. Use a draft only for an
+explicitly identified early delivery-spec review, then mark it ready when that
+preparation is complete. Link the issue, scope, source/head and relevant
 product/specification decisions. Keep existing PRs and feedback together instead
 of opening duplicate implementations. Confirm eligible hosted CI on the current
 head. Make the actual user journey visible where behavior changes; passing tests
@@ -82,7 +84,7 @@ no deployment or model-operation permission.
 ## Current checkpoint: foundation
 
 As observed 2026-12-10, [PR #6](https://github.com/juangcarmona/herd/pull/6) at
-`4e206ac17cd7e0d00724c8b5a8bd7a51c2f3649c` is published, draft and unmerged.
+`4e206ac17cd7e0d00724c8b5a8bd7a51c2f3649c` is published, ready for owner review and unmerged.
 CHG-INITIAL's forty artifacts are owner-approved and applied on the candidate;
 35 broader future artifacts remain draft. Independent review closed all three
 findings; the final two-line diagram change was checked separately. Native

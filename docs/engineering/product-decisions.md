@@ -18,3 +18,10 @@ and merging. Isolated adversarial review should use the pinned review-pr method;
 substantiated findings should be fixed and verified. Process improvements should
 be proportionate and improve reliability, efficiency and security. This does not
 authorize deployment, live permission expansion or infrastructure mutation.
+
+## Pull request readiness clarified by the owner
+
+Open normal pull requests ready for review. A draft is appropriate only at the
+early delivery-spec review stage and must be marked ready when that preparation
+is complete. Completed work must not remain draft while awaiting the owner's
+product decision, PR approval or merge. This supersedes any earlier draft default.

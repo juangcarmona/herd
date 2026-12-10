@@ -22,7 +22,7 @@
 - [ ] 3.3 Extend the existing operator UI for the complete progress/evidence/reload/cancel journey, preserving trusted-LAN origin checks and safe rendering.
 - [ ] 3.4 Prove forgery, confusion-of-authority/unparented-run denial, revoked scope, membership projection, duplicate/conflicting replay, root depth/deadline/shared-budget limits, outage and process interruption with fake inference and fixture adapters.
 - [ ] 3.5 Capture the running candidate browser journey across desktop/mobile light/dark, keyboard/focus and failure/recovery, with labeled fixtures and real source-bound trace/usage evidence.
-- [ ] 3.6 Run full verification and independent implementation review; publish a draft PR for owner integration and exact merge-SHA completion. No live grant, serving, real-model call, deployment or infrastructure mutation is implied.
+- [ ] 3.6 Run full verification and independent implementation review; publish a PR ready for owner review and integration and exact merge-SHA completion. No live grant, serving, real-model call, deployment or infrastructure mutation is implied.
 
 ## Canonical security baseline
 
