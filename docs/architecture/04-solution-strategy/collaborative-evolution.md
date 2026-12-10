@@ -11,6 +11,7 @@ Keep MAF intelligence inside independent AgentHosts. The existing trusted contro
 title: Proposed collaboration responsibilities
 ---
 flowchart LR
+  accTitle: Proposed collaboration responsibilities
   O[Authorized operator - identity decision pending] --> W[Proposed Herd Web journey]
   W --> C[Existing control plane - proposed conversation APIs]
   H[Existing isolated Hawk] -->|Authenticated request - proposed| C
@@ -26,6 +27,7 @@ flowchart LR
 title: Proposed bounded Hawk to Spider exchange
 ---
 sequenceDiagram
+  accTitle: Proposed bounded Hawk to Spider exchange
   participant O as Operator
   participant C as Proposed conversation service
   participant H as Isolated Hawk
