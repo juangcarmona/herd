@@ -1,0 +1,93 @@
+{
+  "schema": "product-definition-as-code/diagnostics/v1alpha1",
+  "diagnostics": [
+    {
+      "code": "PRODUCT029",
+      "severity": "warning",
+      "file": "docs/product/changes/active/chg-initial/change.md",
+      "change": "CHG-INITIAL",
+      "target": "CON-INFRASTRUCTURE-INDEPENDENCE",
+      "field": "applies-to",
+      "message": "added applies-to impact from CON-INFRASTRUCTURE-INDEPENDENCE is not accounted for"
+    },
+    {
+      "code": "PRODUCT029",
+      "severity": "warning",
+      "file": "docs/product/changes/active/chg-initial/change.md",
+      "change": "CHG-INITIAL",
+      "target": "CON-NO-REAL-MUTATION",
+      "field": "applies-to",
+      "message": "added applies-to impact from CON-NO-REAL-MUTATION is not accounted for"
+    },
+    {
+      "code": "PRODUCT029",
+      "severity": "warning",
+      "file": "docs/product/changes/active/chg-initial/change.md",
+      "change": "CHG-INITIAL",
+      "target": "CON-TRUSTED-LAN-BASELINE",
+      "field": "applies-to",
+      "message": "added applies-to impact from CON-TRUSTED-LAN-BASELINE is not accounted for"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'",
+      "file": "docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-inference-management.md",
+      "artifact": "BC-INFERENCE-MANAGEMENT"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'",
+      "file": "docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-operator-experience.md",
+      "artifact": "BC-OPERATOR-EXPERIENCE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-agent-instance.md",
+      "artifact": "TERM-AGENT-INSTANCE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-agent-type.md",
+      "artifact": "TERM-AGENT-TYPE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-capability-grant.md",
+      "artifact": "TERM-CAPABILITY-GRANT"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-execution.md",
+      "artifact": "TERM-EXECUTION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-observation.md",
+      "artifact": "TERM-OBSERVATION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-verified-result.md",
+      "artifact": "TERM-VERIFIED-RESULT"
+    }
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 11,
+    "changes": 1
+  }
+}

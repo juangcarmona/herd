@@ -16,11 +16,23 @@ def verify(repo: Path) -> None:
         path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(root.rglob("*")) if path.is_file()
     }
-    expected = lock["files"]
+    expected = dict(lock["files"])
+    # Lighthouse owns additional engineering methods. Require their exact recorded
+    # hashes; do not broaden the operational catalog or allow arbitrary extras.
+    ownership = repo / ".lighthouse" / "upgrade.json"
+    if ownership.exists():
+        managed = json.loads(ownership.read_text())["files"]
+        for path, entry in managed.items():
+            prefix = ".agents/skills/"
+            if path.startswith(prefix):
+                name = path.removeprefix(prefix)
+                if name not in expected and name.split("/", 1)[0].startswith("lighthouse-"):
+                    expected[name] = entry["hash"]
     differences = sorted(name for name in actual.keys() | expected.keys() if actual.get(name) != expected.get(name))
     if differences:
         raise ValueError("Missing, changed or unexpected skill files: " + ", ".join(differences))
-    print(f"PASS: {len(list(root.glob('*/SKILL.md')))} skills, {len(actual)} files; {lock['release']} at {lock['commit']}")
+    print(f"PASS: {len(lock['skills'])} pinned operational skills, {len(lock['files'])} files; "
+          f"{lock['release']} at {lock['commit']}; {len(expected) - len(lock['files'])} owned engineering files")
 
 
 if __name__ == "__main__":

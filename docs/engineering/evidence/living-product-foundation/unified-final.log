@@ -1,0 +1,83 @@
+
+> verify:foundation
+> lighthouse verify
+
+Lighthouse manifest, repository boundaries and managed projection are valid.
+
+> verify:product
+> prodshape validate && prodshape change validate && prodshape citations verify --provider openspec
+
+warning PRODUCT105 docs/product/changes/active/chg-collaborative-herd/proposed/business-rules/br-no-circular-automation.md [BR-NO-CIRCULAR-AUTOMATION]: Business rule 'BR-NO-CIRCULAR-AUTOMATION' has no consumers
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-directory.md [BC-DIRECTORY]: No domain term is defined in bounded context 'BC-DIRECTORY'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-evaluation.md [BC-EVALUATION]: No domain term is defined in bounded context 'BC-EVALUATION'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-incidents.md [BC-INCIDENTS]: No domain term is defined in bounded context 'BC-INCIDENTS'
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-conversation.md [TERM-CONVERSATION]: Domain term 'TERM-CONVERSATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-council.md [TERM-COUNCIL]: Domain term 'TERM-COUNCIL' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-hypothesis.md [TERM-HYPOTHESIS]: Domain term 'TERM-HYPOTHESIS' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-message.md [TERM-MESSAGE]: Domain term 'TERM-MESSAGE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-mission.md [TERM-MISSION]: Domain term 'TERM-MISSION' has no incoming uses-terms relationship
+warning PRODUCT029 docs/product/changes/active/chg-initial/change.md [CHG-INITIAL]: added applies-to impact from CON-INFRASTRUCTURE-INDEPENDENCE is not accounted for (applies-to -> CON-INFRASTRUCTURE-INDEPENDENCE)
+warning PRODUCT029 docs/product/changes/active/chg-initial/change.md [CHG-INITIAL]: added applies-to impact from CON-NO-REAL-MUTATION is not accounted for (applies-to -> CON-NO-REAL-MUTATION)
+warning PRODUCT029 docs/product/changes/active/chg-initial/change.md [CHG-INITIAL]: added applies-to impact from CON-TRUSTED-LAN-BASELINE is not accounted for (applies-to -> CON-TRUSTED-LAN-BASELINE)
+warning PRODUCT107 docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-inference-management.md [BC-INFERENCE-MANAGEMENT]: No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'
+warning PRODUCT107 docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-operator-experience.md [BC-OPERATOR-EXPERIENCE]: No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-agent-instance.md [TERM-AGENT-INSTANCE]: Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-agent-type.md [TERM-AGENT-TYPE]: Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-capability-grant.md [TERM-CAPABILITY-GRANT]: Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-execution.md [TERM-EXECUTION]: Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-observation.md [TERM-OBSERVATION]: Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-verified-result.md [TERM-VERIFIED-RESULT]: Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship
+0 error(s), 20 warning(s) across 0 artifact(s)
+No product definition exists yet: 0 artifacts were found under the model directory. Create the first baseline through CHG-INITIAL (prodshape change create CHG-INITIAL); the citation-first walkthrough in the @prodshape/cli README walks the whole loop.
+warning PRODUCT105 docs/product/changes/active/chg-collaborative-herd/proposed/business-rules/br-no-circular-automation.md [BR-NO-CIRCULAR-AUTOMATION]: Business rule 'BR-NO-CIRCULAR-AUTOMATION' has no consumers
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-directory.md [BC-DIRECTORY]: No domain term is defined in bounded context 'BC-DIRECTORY'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-evaluation.md [BC-EVALUATION]: No domain term is defined in bounded context 'BC-EVALUATION'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-incidents.md [BC-INCIDENTS]: No domain term is defined in bounded context 'BC-INCIDENTS'
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-conversation.md [TERM-CONVERSATION]: Domain term 'TERM-CONVERSATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-council.md [TERM-COUNCIL]: Domain term 'TERM-COUNCIL' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-hypothesis.md [TERM-HYPOTHESIS]: Domain term 'TERM-HYPOTHESIS' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-message.md [TERM-MESSAGE]: Domain term 'TERM-MESSAGE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-mission.md [TERM-MISSION]: Domain term 'TERM-MISSION' has no incoming uses-terms relationship
+warning PRODUCT029 docs/product/changes/active/chg-initial/change.md [CHG-INITIAL]: added applies-to impact from CON-INFRASTRUCTURE-INDEPENDENCE is not accounted for (applies-to -> CON-INFRASTRUCTURE-INDEPENDENCE)
+warning PRODUCT029 docs/product/changes/active/chg-initial/change.md [CHG-INITIAL]: added applies-to impact from CON-NO-REAL-MUTATION is not accounted for (applies-to -> CON-NO-REAL-MUTATION)
+warning PRODUCT029 docs/product/changes/active/chg-initial/change.md [CHG-INITIAL]: added applies-to impact from CON-TRUSTED-LAN-BASELINE is not accounted for (applies-to -> CON-TRUSTED-LAN-BASELINE)
+warning PRODUCT107 docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-inference-management.md [BC-INFERENCE-MANAGEMENT]: No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'
+warning PRODUCT107 docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-operator-experience.md [BC-OPERATOR-EXPERIENCE]: No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-agent-instance.md [TERM-AGENT-INSTANCE]: Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-agent-type.md [TERM-AGENT-TYPE]: Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-capability-grant.md [TERM-CAPABILITY-GRANT]: Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-execution.md [TERM-EXECUTION]: Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-observation.md [TERM-OBSERVATION]: Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-verified-result.md [TERM-VERIFIED-RESULT]: Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship
+0 error(s), 20 warning(s) across 0 accepted artifact(s) and 2 live change(s)
+provider openspec 0.26.1, root openspec
+bound	openspec/changes/living-product-foundation/proposal.md [living-product-foundation]	0 citation(s)
+bound	openspec/changes/living-product-foundation/design.md [living-product-foundation]	0 citation(s)
+bound	openspec/changes/living-product-foundation/tasks.md [living-product-foundation]	0 citation(s)
+bound	openspec/changes/living-product-foundation/specs/engineering-foundation/spec.md [living-product-foundation]	0 citation(s)
+warning PRODUCT105 docs/product/changes/active/chg-collaborative-herd/proposed/business-rules/br-no-circular-automation.md [BR-NO-CIRCULAR-AUTOMATION]: Business rule 'BR-NO-CIRCULAR-AUTOMATION' has no consumers
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-directory.md [BC-DIRECTORY]: No domain term is defined in bounded context 'BC-DIRECTORY'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-evaluation.md [BC-EVALUATION]: No domain term is defined in bounded context 'BC-EVALUATION'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-incidents.md [BC-INCIDENTS]: No domain term is defined in bounded context 'BC-INCIDENTS'
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-conversation.md [TERM-CONVERSATION]: Domain term 'TERM-CONVERSATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-council.md [TERM-COUNCIL]: Domain term 'TERM-COUNCIL' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-hypothesis.md [TERM-HYPOTHESIS]: Domain term 'TERM-HYPOTHESIS' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-message.md [TERM-MESSAGE]: Domain term 'TERM-MESSAGE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-mission.md [TERM-MISSION]: Domain term 'TERM-MISSION' has no incoming uses-terms relationship
+warning PRODUCT029 docs/product/changes/active/chg-initial/change.md [CHG-INITIAL]: added applies-to impact from CON-INFRASTRUCTURE-INDEPENDENCE is not accounted for (applies-to -> CON-INFRASTRUCTURE-INDEPENDENCE)
+warning PRODUCT029 docs/product/changes/active/chg-initial/change.md [CHG-INITIAL]: added applies-to impact from CON-NO-REAL-MUTATION is not accounted for (applies-to -> CON-NO-REAL-MUTATION)
+warning PRODUCT029 docs/product/changes/active/chg-initial/change.md [CHG-INITIAL]: added applies-to impact from CON-TRUSTED-LAN-BASELINE is not accounted for (applies-to -> CON-TRUSTED-LAN-BASELINE)
+warning PRODUCT107 docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-inference-management.md [BC-INFERENCE-MANAGEMENT]: No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'
+warning PRODUCT107 docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-operator-experience.md [BC-OPERATOR-EXPERIENCE]: No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-agent-instance.md [TERM-AGENT-INSTANCE]: Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-agent-type.md [TERM-AGENT-TYPE]: Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-capability-grant.md [TERM-CAPABILITY-GRANT]: Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-execution.md [TERM-EXECUTION]: Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-observation.md [TERM-OBSERVATION]: Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-initial/proposed/domain/terms/term-verified-result.md [TERM-VERIFIED-RESULT]: Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship
+error PRODUCT065 openspec/changes/living-product-foundation/design.md: Document declares 'pdac-scope: cited' but carries no citations; a bound document must cite the canonical text it depends on (scope)
+error PRODUCT065 openspec/changes/living-product-foundation/proposal.md: Document declares 'pdac-scope: cited' but carries no citations; a bound document must cite the canonical text it depends on (scope)
+error PRODUCT065 openspec/changes/living-product-foundation/specs/engineering-foundation/spec.md: Document declares 'pdac-scope: cited' but carries no citations; a bound document must cite the canonical text it depends on (scope)
+error PRODUCT065 openspec/changes/living-product-foundation/tasks.md: Document declares 'pdac-scope: cited' but carries no citations; a bound document must cite the canonical text it depends on (scope)
+4 document(s), 4 current: 4 bound, 0 exempt, 0 unclassified
+0 citation(s): 0 current, 0 stale, 0 tampered, 0 unresolved

@@ -1,0 +1,8 @@
+{
+  "schema": "product-definition-as-code/graph/v1alpha1",
+  "nodes": [],
+  "edges": [],
+  "derived": {
+    "owns-terms": {}
+  }
+}

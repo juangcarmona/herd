@@ -25,3 +25,7 @@ Start edge integration with authenticated local process contracts, deterministic
 observations, local authorization and bounded offline state. Distributed mTLS and
 remote installation remain the next verified deployment boundary. RabbitMQ is not
 required for the proven flow and has not been introduced.
+
+## Proposed evolution
+
+The [collaborative target](collaborative-evolution.md) is a proposal, separate from the implemented strategy above.

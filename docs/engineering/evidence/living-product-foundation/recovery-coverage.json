@@ -1,0 +1,166 @@
+{
+  "schema": "product-definition-as-code/recovery-coverage/v1alpha1",
+  "sessionId": "herd-baseline",
+  "generatedAt": "2026-12-10T14:21:47.749Z",
+  "sources": {
+    "total": 15,
+    "pending": 0,
+    "processed": 15,
+    "stale": 0,
+    "missing": 0,
+    "excluded": 0
+  },
+  "classifications": {
+    "represented": 25,
+    "duplicate": 0,
+    "contradiction": 0,
+    "question": 0,
+    "out-of-scope": 0,
+    "no-product-intent": 0
+  },
+  "candidates": {
+    "total": 40,
+    "byType": {
+      "actor": 8,
+      "structured-behaviour": 1,
+      "business-rule": 6,
+      "bounded-context": 6,
+      "domain-term": 6,
+      "journey": 2,
+      "constraint": 3,
+      "functional-requirement": 3,
+      "quality-requirement": 1,
+      "use-case": 4
+    }
+  },
+  "evidenceToCandidates": {
+    "E-0001": [
+      "BR-EXACT-GRANTS",
+      "BR-KERNEL-IDENTITY",
+      "CON-INFRASTRUCTURE-INDEPENDENCE",
+      "CON-NO-REAL-MUTATION"
+    ],
+    "E-0002": [
+      "JRN-ASSESS-INFRASTRUCTURE",
+      "UC-CONSULT-AGENT",
+      "UC-EDIT-AGENT-DEFINITION"
+    ],
+    "E-0003": [
+      "ACT-EDGE-RUNTIME",
+      "ACT-ENGINEERING-MAINTAINER",
+      "ACT-HUMAN-OPERATOR",
+      "ACT-INFERENCE-PROVIDER",
+      "ACT-INFRASTRUCTURE-OBSERVER",
+      "ACT-INFRASTRUCTURE-OWNER",
+      "ACT-SECURITY-ADMINISTRATOR",
+      "ACT-SPECIALIZED-AGENT",
+      "CON-INFRASTRUCTURE-INDEPENDENCE",
+      "CON-NO-REAL-MUTATION",
+      "CON-TRUSTED-LAN-BASELINE",
+      "JRN-ASSESS-INFRASTRUCTURE",
+      "JRN-EVOLVE-AGENT-DEFINITION",
+      "QR-AGENT-ISOLATION"
+    ],
+    "E-0004": [
+      "FR-BOUNDED-ASSESSMENT",
+      "UC-CONSULT-AGENT"
+    ],
+    "E-0005": [
+      "TERM-AGENT-INSTANCE",
+      "TERM-AGENT-TYPE",
+      "TERM-CAPABILITY-GRANT",
+      "TERM-EXECUTION",
+      "TERM-OBSERVATION",
+      "TERM-VERIFIED-RESULT"
+    ],
+    "E-0006": [
+      "BR-EVIDENCE-PROVENANCE",
+      "UC-READ-OBSERVATIONS"
+    ],
+    "E-0007": [
+      "BR-INFERENCE-ADMISSION"
+    ],
+    "E-0008": [
+      "BR-DEFINITION-NO-GRANTS",
+      "FR-PRIVATE-DEFINITIONS",
+      "UC-EDIT-AGENT-DEFINITION"
+    ],
+    "E-0009": [
+      "BR-EXACT-GRANTS",
+      "SB-DENY-UNGRANTED-READ",
+      "UC-READ-OBSERVATIONS"
+    ],
+    "E-0010": [
+      "BR-BOUNDED-EXECUTION",
+      "FR-BOUNDED-ASSESSMENT"
+    ],
+    "E-0011": [
+      "FR-PRIVATE-TELEMETRY",
+      "UC-INSPECT-EXECUTION"
+    ],
+    "E-0012": [
+      "BR-KERNEL-IDENTITY"
+    ],
+    "E-0013": [
+      "FR-BOUNDED-ASSESSMENT",
+      "FR-PRIVATE-DEFINITIONS",
+      "FR-PRIVATE-TELEMETRY",
+      "SB-DENY-UNGRANTED-READ"
+    ],
+    "E-0014": [
+      "BC-AGENT-MANAGEMENT",
+      "BC-EXECUTION",
+      "BC-INFERENCE-MANAGEMENT",
+      "BC-INFRASTRUCTURE-OBSERVABILITY",
+      "BC-OPERATOR-EXPERIENCE",
+      "BC-POLICY-ENFORCEMENT"
+    ],
+    "E-0015": [
+      "QR-AGENT-ISOLATION"
+    ]
+  },
+  "families": {
+    "actor": "candidates",
+    "journey": "candidates",
+    "use-case": "candidates",
+    "business-rule": "candidates",
+    "domain-term": "candidates",
+    "bounded-context": "candidates",
+    "functional-requirement": "candidates",
+    "quality-requirement": "candidates",
+    "constraint": "candidates",
+    "structured-behaviour": "candidates"
+  },
+  "leads": {
+    "open": 0,
+    "resolved": 0
+  },
+  "questions": {
+    "open": 0,
+    "answered": 0,
+    "deferred": 0
+  },
+  "validation": {
+    "at": "2026-12-10T14:21:47.049Z",
+    "errors": 0,
+    "warnings": 11,
+    "lowConfidence": [],
+    "fresh": true
+  },
+  "completion": {
+    "complete": true,
+    "criteria": {
+      "sourcesClassified": true,
+      "leadsResolved": true,
+      "questionsResolved": true,
+      "familiesProbed": true,
+      "duplicatesReconciled": true,
+      "validationPasses": true,
+      "validationFresh": true,
+      "noStaleEvidence": true,
+      "lowConfidenceReported": true,
+      "modelUntouched": true,
+      "outputOnlyChgInitial": true
+    }
+  }
+}

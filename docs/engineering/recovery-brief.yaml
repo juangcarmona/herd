@@ -1,0 +1,37 @@
+scope: Recover the existing bounded agent baseline at 6861b65; new collaborative behavior
+  remains a separate proposal.
+roots:
+- .
+include:
+- README.md
+- AGENTS.md
+- docs/operations/status.md
+- src/Herd.Contracts/Contracts.cs
+- src/Herd.Core/Gateway.cs
+- src/Herd.Core/Admission.cs
+- src/Herd.Core/Transport.cs
+- src/Herd.Core/State.cs
+- src/Herd.Core/Adapters.cs
+- src/Herd.Core/AgentCatalog.cs
+- src/Herd.Core/Telemetry.cs
+- src/Herd.AgentHost/Program.cs
+- tests/Herd.Platform.Tests/Program.cs
+forbidden:
+- .state/**
+- '**/.env*'
+- '**/*.key'
+- '**/*.pem'
+- '**/bin/**'
+- '**/obj/**'
+authority:
+- Owner instructions define authorization; source and tests describe implementation,
+  not product approval.
+- Historical operational receipts require current qualification before being reported
+  current.
+secondary-evidence:
+  code: true
+  tests: true
+  issues: false
+  commit-history: false
+  external: false
+batch-size: 5

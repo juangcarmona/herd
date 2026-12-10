@@ -1,0 +1,530 @@
+{
+  "schema": "product-definition-as-code/citations-provider/v1alpha1",
+  "provider": "openspec",
+  "integrationVersion": "0.26.1",
+  "root": "openspec",
+  "includeArchived": false,
+  "documents": [
+    {
+      "path": "openspec/changes/living-product-foundation/proposal.md",
+      "change": "living-product-foundation",
+      "archived": false,
+      "artifactKind": "proposal",
+      "state": "bound",
+      "declaration": "cited",
+      "citations": 4
+    },
+    {
+      "path": "openspec/changes/living-product-foundation/design.md",
+      "change": "living-product-foundation",
+      "archived": false,
+      "artifactKind": "design",
+      "state": "bound",
+      "declaration": "cited",
+      "citations": 5
+    },
+    {
+      "path": "openspec/changes/living-product-foundation/tasks.md",
+      "change": "living-product-foundation",
+      "archived": false,
+      "artifactKind": "tasks",
+      "state": "bound",
+      "declaration": "cited",
+      "citations": 3
+    },
+    {
+      "path": "openspec/changes/living-product-foundation/specs/engineering-foundation/spec.md",
+      "change": "living-product-foundation",
+      "archived": false,
+      "artifactKind": "specs",
+      "state": "bound",
+      "declaration": "cited",
+      "citations": 3
+    },
+    {
+      "path": "openspec/changes/trusted-lan-investigation/proposal.md",
+      "change": "trusted-lan-investigation",
+      "archived": false,
+      "artifactKind": "proposal",
+      "state": "bound",
+      "declaration": "cited",
+      "citations": 6
+    },
+    {
+      "path": "openspec/changes/trusted-lan-investigation/design.md",
+      "change": "trusted-lan-investigation",
+      "archived": false,
+      "artifactKind": "design",
+      "state": "bound",
+      "declaration": "cited",
+      "citations": 6
+    },
+    {
+      "path": "openspec/changes/trusted-lan-investigation/tasks.md",
+      "change": "trusted-lan-investigation",
+      "archived": false,
+      "artifactKind": "tasks",
+      "state": "bound",
+      "declaration": "cited",
+      "citations": 6
+    },
+    {
+      "path": "openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md",
+      "change": "trusted-lan-investigation",
+      "archived": false,
+      "artifactKind": "specs",
+      "state": "bound",
+      "declaration": "cited",
+      "citations": 6
+    }
+  ],
+  "citations": [
+    {
+      "id": "CON-INFRASTRUCTURE-INDEPENDENCE",
+      "digest": "sha256:ff69f3f7c95a39b0623a28368de9e4da8d3c3baa1260315327bbbbeda432608d",
+      "source": "openspec/changes/living-product-foundation/proposal.md",
+      "line": 32,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-NO-REAL-MUTATION",
+      "digest": "sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55",
+      "source": "openspec/changes/living-product-foundation/proposal.md",
+      "line": 33,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-EXACT-GRANTS",
+      "digest": "sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8",
+      "source": "openspec/changes/living-product-foundation/proposal.md",
+      "line": 34,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "FR-BOUNDED-ASSESSMENT",
+      "digest": "sha256:d069f6151acff8e1b38ea6a0608c0f6f7674a3a1be844be60ab37733e6cf4da7",
+      "source": "openspec/changes/living-product-foundation/proposal.md",
+      "line": 35,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-KERNEL-IDENTITY",
+      "digest": "sha256:401c53202b45395785dd533a7d3a5a309b9b439efe8b5e5cba16abbd27fa86bc",
+      "source": "openspec/changes/living-product-foundation/design.md",
+      "line": 34,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-EXACT-GRANTS",
+      "digest": "sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8",
+      "source": "openspec/changes/living-product-foundation/design.md",
+      "line": 35,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-DEFINITION-NO-GRANTS",
+      "digest": "sha256:199793379371b12ab40612025350cb5a44c2817ecba78a9b456647909e884059",
+      "source": "openspec/changes/living-product-foundation/design.md",
+      "line": 36,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-INFERENCE-ADMISSION",
+      "digest": "sha256:329effd18bccd4239d284eaf4b0e03a39105586517cc8d744d3895f4ae66d383",
+      "source": "openspec/changes/living-product-foundation/design.md",
+      "line": 37,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-TRUSTED-LAN-BASELINE",
+      "digest": "sha256:ae421f6e31b55f441012cb43451862d43e583eedc0e6c2ad1debf0efa7e1c068",
+      "source": "openspec/changes/living-product-foundation/design.md",
+      "line": 38,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-INFRASTRUCTURE-INDEPENDENCE",
+      "digest": "sha256:ff69f3f7c95a39b0623a28368de9e4da8d3c3baa1260315327bbbbeda432608d",
+      "source": "openspec/changes/living-product-foundation/tasks.md",
+      "line": 29,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-NO-REAL-MUTATION",
+      "digest": "sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55",
+      "source": "openspec/changes/living-product-foundation/tasks.md",
+      "line": 30,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "FR-BOUNDED-ASSESSMENT",
+      "digest": "sha256:d069f6151acff8e1b38ea6a0608c0f6f7674a3a1be844be60ab37733e6cf4da7",
+      "source": "openspec/changes/living-product-foundation/tasks.md",
+      "line": 31,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-INFRASTRUCTURE-INDEPENDENCE",
+      "digest": "sha256:ff69f3f7c95a39b0623a28368de9e4da8d3c3baa1260315327bbbbeda432608d",
+      "source": "openspec/changes/living-product-foundation/specs/engineering-foundation/spec.md",
+      "line": 38,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-NO-REAL-MUTATION",
+      "digest": "sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55",
+      "source": "openspec/changes/living-product-foundation/specs/engineering-foundation/spec.md",
+      "line": 39,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-DEFINITION-NO-GRANTS",
+      "digest": "sha256:199793379371b12ab40612025350cb5a44c2817ecba78a9b456647909e884059",
+      "source": "openspec/changes/living-product-foundation/specs/engineering-foundation/spec.md",
+      "line": 40,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-KERNEL-IDENTITY",
+      "digest": "sha256:401c53202b45395785dd533a7d3a5a309b9b439efe8b5e5cba16abbd27fa86bc",
+      "source": "openspec/changes/trusted-lan-investigation/proposal.md",
+      "line": 29,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-EXACT-GRANTS",
+      "digest": "sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8",
+      "source": "openspec/changes/trusted-lan-investigation/proposal.md",
+      "line": 30,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-BOUNDED-EXECUTION",
+      "digest": "sha256:396fefadab6ad5d5b4e12c0746db5cfa60fc2043d270d5ab90beb49457684c5d",
+      "source": "openspec/changes/trusted-lan-investigation/proposal.md",
+      "line": 31,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-INFERENCE-ADMISSION",
+      "digest": "sha256:329effd18bccd4239d284eaf4b0e03a39105586517cc8d744d3895f4ae66d383",
+      "source": "openspec/changes/trusted-lan-investigation/proposal.md",
+      "line": 32,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-NO-REAL-MUTATION",
+      "digest": "sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55",
+      "source": "openspec/changes/trusted-lan-investigation/proposal.md",
+      "line": 33,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-TRUSTED-LAN-BASELINE",
+      "digest": "sha256:ae421f6e31b55f441012cb43451862d43e583eedc0e6c2ad1debf0efa7e1c068",
+      "source": "openspec/changes/trusted-lan-investigation/proposal.md",
+      "line": 34,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-KERNEL-IDENTITY",
+      "digest": "sha256:401c53202b45395785dd533a7d3a5a309b9b439efe8b5e5cba16abbd27fa86bc",
+      "source": "openspec/changes/trusted-lan-investigation/design.md",
+      "line": 29,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-EXACT-GRANTS",
+      "digest": "sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8",
+      "source": "openspec/changes/trusted-lan-investigation/design.md",
+      "line": 30,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-BOUNDED-EXECUTION",
+      "digest": "sha256:396fefadab6ad5d5b4e12c0746db5cfa60fc2043d270d5ab90beb49457684c5d",
+      "source": "openspec/changes/trusted-lan-investigation/design.md",
+      "line": 31,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-INFERENCE-ADMISSION",
+      "digest": "sha256:329effd18bccd4239d284eaf4b0e03a39105586517cc8d744d3895f4ae66d383",
+      "source": "openspec/changes/trusted-lan-investigation/design.md",
+      "line": 32,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-NO-REAL-MUTATION",
+      "digest": "sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55",
+      "source": "openspec/changes/trusted-lan-investigation/design.md",
+      "line": 33,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-TRUSTED-LAN-BASELINE",
+      "digest": "sha256:ae421f6e31b55f441012cb43451862d43e583eedc0e6c2ad1debf0efa7e1c068",
+      "source": "openspec/changes/trusted-lan-investigation/design.md",
+      "line": 34,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-KERNEL-IDENTITY",
+      "digest": "sha256:401c53202b45395785dd533a7d3a5a309b9b439efe8b5e5cba16abbd27fa86bc",
+      "source": "openspec/changes/trusted-lan-investigation/tasks.md",
+      "line": 21,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-EXACT-GRANTS",
+      "digest": "sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8",
+      "source": "openspec/changes/trusted-lan-investigation/tasks.md",
+      "line": 22,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-BOUNDED-EXECUTION",
+      "digest": "sha256:396fefadab6ad5d5b4e12c0746db5cfa60fc2043d270d5ab90beb49457684c5d",
+      "source": "openspec/changes/trusted-lan-investigation/tasks.md",
+      "line": 23,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-INFERENCE-ADMISSION",
+      "digest": "sha256:329effd18bccd4239d284eaf4b0e03a39105586517cc8d744d3895f4ae66d383",
+      "source": "openspec/changes/trusted-lan-investigation/tasks.md",
+      "line": 24,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-NO-REAL-MUTATION",
+      "digest": "sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55",
+      "source": "openspec/changes/trusted-lan-investigation/tasks.md",
+      "line": 25,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-TRUSTED-LAN-BASELINE",
+      "digest": "sha256:ae421f6e31b55f441012cb43451862d43e583eedc0e6c2ad1debf0efa7e1c068",
+      "source": "openspec/changes/trusted-lan-investigation/tasks.md",
+      "line": 26,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-KERNEL-IDENTITY",
+      "digest": "sha256:401c53202b45395785dd533a7d3a5a309b9b439efe8b5e5cba16abbd27fa86bc",
+      "source": "openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md",
+      "line": 38,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-EXACT-GRANTS",
+      "digest": "sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8",
+      "source": "openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md",
+      "line": 39,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-BOUNDED-EXECUTION",
+      "digest": "sha256:396fefadab6ad5d5b4e12c0746db5cfa60fc2043d270d5ab90beb49457684c5d",
+      "source": "openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md",
+      "line": 40,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "BR-INFERENCE-ADMISSION",
+      "digest": "sha256:329effd18bccd4239d284eaf4b0e03a39105586517cc8d744d3895f4ae66d383",
+      "source": "openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md",
+      "line": 41,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-NO-REAL-MUTATION",
+      "digest": "sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55",
+      "source": "openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md",
+      "line": 42,
+      "form": "inline",
+      "status": "current"
+    },
+    {
+      "id": "CON-TRUSTED-LAN-BASELINE",
+      "digest": "sha256:ae421f6e31b55f441012cb43451862d43e583eedc0e6c2ad1debf0efa7e1c068",
+      "source": "openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md",
+      "line": 43,
+      "form": "inline",
+      "status": "current"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "PRODUCT105",
+      "message": "Business rule 'BR-NO-CIRCULAR-AUTOMATION' has no consumers",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/business-rules/br-no-circular-automation.md",
+      "artifact": "BR-NO-CIRCULAR-AUTOMATION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-DIRECTORY'",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-directory.md",
+      "artifact": "BC-DIRECTORY"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-EVALUATION'",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-evaluation.md",
+      "artifact": "BC-EVALUATION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-INCIDENTS'",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-incidents.md",
+      "artifact": "BC-INCIDENTS"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-CONVERSATION' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-conversation.md",
+      "artifact": "TERM-CONVERSATION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-COUNCIL' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-council.md",
+      "artifact": "TERM-COUNCIL"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-HYPOTHESIS' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-hypothesis.md",
+      "artifact": "TERM-HYPOTHESIS"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-MESSAGE' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-message.md",
+      "artifact": "TERM-MESSAGE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-MISSION' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-mission.md",
+      "artifact": "TERM-MISSION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'",
+      "file": "docs/product/model/domain/bounded-contexts/bc-inference-management.md",
+      "artifact": "BC-INFERENCE-MANAGEMENT"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'",
+      "file": "docs/product/model/domain/bounded-contexts/bc-operator-experience.md",
+      "artifact": "BC-OPERATOR-EXPERIENCE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-agent-instance.md",
+      "artifact": "TERM-AGENT-INSTANCE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-agent-type.md",
+      "artifact": "TERM-AGENT-TYPE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-capability-grant.md",
+      "artifact": "TERM-CAPABILITY-GRANT"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-execution.md",
+      "artifact": "TERM-EXECUTION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-observation.md",
+      "artifact": "TERM-OBSERVATION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-verified-result.md",
+      "artifact": "TERM-VERIFIED-RESULT"
+    }
+  ],
+  "summary": {
+    "totalDocuments": 8,
+    "currentDocuments": 8,
+    "bound": 8,
+    "exempt": 0,
+    "unclassified": 0,
+    "totalCitations": 39,
+    "current": 39,
+    "stale": 0,
+    "tampered": 0,
+    "unresolved": 0,
+    "errors": 0,
+    "warnings": 17
+  }
+}

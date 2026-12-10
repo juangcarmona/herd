@@ -1,0 +1,50 @@
+{
+  "name": "herd",
+  "dependencies": {
+    "@arcshape/cli": {
+      "version": "0.4.0",
+      "resolved": "https://registry.npmjs.org/@arcshape/cli/-/cli-0.4.0.tgz",
+      "overridden": false
+    },
+    "@fission-ai/openspec": {
+      "version": "1.11.0",
+      "resolved": "https://registry.npmjs.org/@fission-ai/openspec/-/openspec-1.11.0.tgz",
+      "overridden": false
+    },
+    "@juangcarmona/lighthouse": {
+      "version": "0.15.1",
+      "resolved": "https://registry.npmjs.org/@juangcarmona/lighthouse/-/lighthouse-0.15.1.tgz",
+      "overridden": false,
+      "dependencies": {
+        "@arcshape/cli": {
+          "version": "0.4.0"
+        },
+        "@juangcarmona/lighthouse-sdlc": {
+          "version": "0.33.0",
+          "resolved": "https://registry.npmjs.org/@juangcarmona/lighthouse-sdlc/-/lighthouse-sdlc-0.33.0.tgz",
+          "overridden": false
+        },
+        "@prodshape/cli": {
+          "version": "0.26.1",
+          "resolved": "https://registry.npmjs.org/@prodshape/cli/-/cli-0.26.1.tgz",
+          "overridden": false
+        },
+        "@prodshape/core": {
+          "version": "0.25.0",
+          "resolved": "https://registry.npmjs.org/@prodshape/core/-/core-0.25.0.tgz",
+          "overridden": false
+        }
+      }
+    },
+    "@prodshape/integration-openspec": {
+      "version": "0.6.6",
+      "resolved": "https://registry.npmjs.org/@prodshape/integration-openspec/-/integration-openspec-0.6.6.tgz",
+      "overridden": false,
+      "dependencies": {
+        "@prodshape/core": {
+          "version": "0.25.0"
+        }
+      }
+    }
+  }
+}

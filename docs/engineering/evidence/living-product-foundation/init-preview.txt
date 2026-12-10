@@ -1,0 +1,32 @@
+Lighthouse initialization plan:
+  PDaC missing: unconfigured; required v1alpha2; ProductShape provider 0.26.1
+  product diagnostic: Explicit .product/config.yaml is required; an implicit provider default is not PDaC v1alpha2 adoption.
+  next: For a new model, run prodshape --serialization-version v1alpha2 init --full --sdd none --gitignore. For existing product content, review the migration guide before initialization.
+  create lighthouse.json
+  create infra/
+  create scripts/
+  create .husky/
+  create .github/
+  create .lighthouse/
+  create .github/workflows/
+  create .agents/skills/lighthouse-init/
+  create .agents/skills/lighthouse-audience-guidance/
+  create .agents/skills/lighthouse-repository-preparation/
+  create infra/.gitkeep
+  create LIGHTHOUSE.md
+  create scripts/lighthouse-guard.mjs
+  create .husky/commit-msg
+  create .husky/pre-push
+  create .github/workflows/lighthouse.yml
+  create .agents/skills/lighthouse-init/SKILL.md
+  create .lighthouse/skills.json
+  create .agents/skills/lighthouse-audience-guidance/SKILL.md
+  create .agents/skills/lighthouse-repository-preparation/SKILL.md
+  create .agents/skills/lighthouse-audience-guidance/sources.json
+  create .lighthouse/sdlc.json
+  create .github/workflows/lighthouse-worker-maintenance.yml
+  create .lighthouse/housekeeping.json
+  create .lighthouse/commands.json
+  create .lighthouse/upgrade.json
+  adoption gap ProductShape: For a new model, run prodshape --serialization-version v1alpha2 init --full --sdd none --gitignore. For existing product content, review the migration guide before initialization.
+  adoption gap ArcShape: review lighthouse authorities --dry-run, then run lighthouse authorities --apply

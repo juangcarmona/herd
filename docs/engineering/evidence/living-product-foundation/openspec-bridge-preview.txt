@@ -1,0 +1,7 @@
+Dry run — no files written.
+  would change: Added PDaC context block to openspec/config.yaml (context:).
+  would change: Merged PDaC citation rules into openspec/config.yaml (rules:).
+  would change: Merged PDaC operation guidance into openspec/config.yaml (operations:).
+  would change: Installed CI-ready verification example at .product/integrations/openspec.ci.yml.
+  would change: Installed the OpenSpec product schema at openspec/schemas/product-change.
+  would change: Installed the OpenSpec product-recovery schema at openspec/schemas/product-recovery.

@@ -1,0 +1,31 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Herd.Contracts -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.Contracts/bin/Debug/net10.0/Herd.Contracts.dll
+  Herd.Core -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.Core/bin/Debug/net10.0/Herd.Core.dll
+  AppHost -> /home/juan/.codex/worktrees/herd-living-product/herd/src/AppHost/bin/Debug/net10.0/Herd.AppHost.dll
+  Herd.AgentHost -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.AgentHost/bin/Debug/net10.0/Herd.AgentHost.dll
+  Herd.ControlPlane -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll
+  Herd.EdgeRuntime -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.EdgeRuntime/bin/Debug/net10.0/Herd.EdgeRuntime.dll
+  Suricata -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Suricata/bin/Debug/net10.0/Suricata.dll
+  Herd.Tests -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.Tests/bin/Debug/net10.0/Herd.Tests.dll
+  Herd.Platform.Tests -> /home/juan/.codex/worktrees/herd-living-product/herd/tests/Herd.Platform.Tests/bin/Debug/net10.0/Herd.Platform.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.41
+PASS: 156 identity, scope, inventory and native skill contract checks.
+PASS: 78 platform assertions (configuration, policy, budget, replay, simulation, edge and admission).
+........................................................
+----------------------------------------------------------------------
+Ran 56 tests in 0.119s
+
+OK
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 25.298s
+
+OK
+PASS: 18 pinned operational skills, 70 files; v0.2.1 at a759761f1ce17328a7b46e1836cfe2cec3510365; 6 owned engineering files
+Valid arc42 documentation: 12 sections (/home/juan/.codex/worktrees/herd-living-product/herd/docs/architecture)

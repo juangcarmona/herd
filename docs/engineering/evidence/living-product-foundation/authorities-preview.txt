@@ -1,0 +1,9 @@
+Lighthouse existing-authority adoption plan: ready
+  ProductShape and ArcShape provider files remain untouched.
+  Remote writes: none.
+  ProductShape: ready (0.26.1) docs/product/model
+  PDaC v1alpha2: passed; required v1alpha2; ProductShape provider 0.26.1
+  ArcShape: ready (0.4.0) docs/architecture
+  record lighthouse.json
+  regenerate LIGHTHOUSE.md
+  default is dry-run; apply only after review with --apply

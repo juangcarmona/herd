@@ -5,7 +5,7 @@ owns inference infrastructure and model lifecycle. Never add a source/project
 reference into another repository. Code, comments, docs and prompts are English.
 User-facing operator assessments may be Spanish.
 
-Read `README.md`, `docs/operations/status.md` and the relevant ArcShape architecture
+Read `LIGHTHOUSE.md`, `README.md`, `docs/operations/status.md` and the relevant ArcShape architecture
 section before changing behavior. Run `python3 run/verify_skills.py`. The pinned
 `.agents/skills` catalog is from `juangcarmona/skills`, not the retired toolkit.
 Use the pinned `design-interfaces` skill for UI work and `write-maintainable-code`
@@ -31,3 +31,15 @@ Do not commit operator configuration, observations, credentials, raw prompts or 
 Verification: `./run/check.sh`; real-model smoke is a separate explicit bounded
 command. Record actual verification and blockers; systemd templates are not evidence
 of installed multi-user isolation. Keep implemented, verified and deferred distinct.
+
+Engineering authority: `lighthouse.json` and the installed Lighthouse/SDLC guides.
+Use `.agents/skills/lighthouse-audience-guidance/SKILL.md` for method selection.
+ProductShape owns `docs/product/model` and Product Changes; recovered candidates
+remain proposed until human approval and explicitly authorized apply. OpenSpec
+owns delivery specs. Never invent product approval, digest citations or human
+scope exemptions. See `docs/engineering/product-review.md` for recorded decisions and remaining gates.
+Lighthouse-only `lighthouse-*` methods are repository tooling and must not enter
+the compatibility runtime package. Preserve the original operational skill pin.
+`./run/check.sh` is the complete fail-closed gate; `npm run verify:runtime` runs
+the existing runtime suite independently but cannot satisfy missing product gates.
+No unattended worker or deployment activation is authorized by package adoption.
