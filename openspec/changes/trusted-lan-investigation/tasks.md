@@ -13,7 +13,7 @@
 
 - [x] 2.1 Propose typed directory/messages/communication tuples, shared parent reservations, state transitions and SQLite recovery in design.md and canonical ADR 010.
 - [x] 2.2 Define fixture-only permissions/limits and the scenario matrix for success, denied/revoked scope, replay, budget, cancellation and interruption.
-- [ ] 2.3 Complete separate-checkout adversarial review of this preparation and correct substantiated findings.
+- [x] 2.3 Complete separate-checkout adversarial review of this preparation: b905014 reviewed against ea8ae00 with no actionable findings; source-overlap hashes, local links, skill integrity and whitespace verified. Review evidence is retained on PR #9.
 
 ## 3. First complete journey (not implemented)
 
