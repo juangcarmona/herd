@@ -36,3 +36,9 @@ owns MAF orchestration and calls typed gateway tools. EdgeRuntime runs no LLM.
 Legacy Suricata/AppHost/Herd.Tests remain separate compatibility projects in the
 same solution. They retain the old trusted-operator security model and must not
 be confused with the isolated runtime.
+
+The AgentHost console proxies only its own kernel-authenticated metadata endpoint.
+The control plane owns bounded inference measurements, execution finish metadata
+and audit projections. These contain no raw prompts, responses or credentials.
+The browser keeps recent query content only in its own session storage. UI polling
+never invokes a model or collector, and cannot select another agent principal.

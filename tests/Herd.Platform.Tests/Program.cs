@@ -27,6 +27,14 @@ try
     var remoteRoute = await routeAdapter.Invoke(routeRequest, default);
     Check(remoteRoute.GetProperty("status").GetString() == "cached" && !remoteRoute.GetRawText().Contains("other-site-only"), "remote route cross-node projection");
     Check(remoteRoute.GetProperty("vpnPeerHandshakeHealth").GetString() == "unknown", "route cache promoted to VPN health");
+    var metrics = new InferenceTelemetry(store);
+    metrics.Record(new("sample-own", "suricata", "run-own", DateTimeOffset.UtcNow, 10, 250, 20, 10, 30, 1, "completed", null));
+    metrics.Record(new("sample-peer", "spider", "run-peer", DateTimeOffset.UtcNow, 0, 100, null, null, null, 1, "failed", null));
+    Check(metrics.Read("suricata").Length == 1 && metrics.Read("suricata")[0].Principal == "suricata", "peer inference telemetry leaked");
+    Check(new InferenceTelemetry(store).Read("suricata")[0].TotalTokens == 30, "inference measurements lost on reload");
+    Check(metrics.Read("spider")[0].OutputTokens is null, "missing token usage presented as measured zero");
+    store.Audit("spider", Guid.NewGuid().ToString("N"), "network.routes.read", Decision.Denied, "scope-or-capability-denied", "test");
+    Check(store.AuditTail("suricata").Length == 0, "peer audit events leaked");
     var ledger = new ExecutionLedger(store);
     var p = config.Principals[0];
     var ticket = ledger.Begin(p, suricata, "event-one");
@@ -55,6 +63,7 @@ try
     for (int i = 0; i < suricata.Budgets.MaxIterations; i++) Check(ledger.Charge(ticket.ExecutionId, p, suricata, true), "model charge");
     Check(!ledger.Charge(ticket.ExecutionId, p, suricata, true), "unbounded model loop");
     ledger.Close(ticket.ExecutionId, p.Name); Check(ledger.Get(ticket.ExecutionId, p.Name) is null, "closed run resumed");
+    Check(!File.ReadAllText(Path.Combine(temp, "runs.json")).Contains("\"finished\""), "timing metadata broke the previous ledger schema");
     var restored = new ExecutionLedger(store);
     Reject(() => restored.Begin(p, suricata, "event-one"), "restart lost dedup");
     // Controlled MAPE-K: proposal is data; exact grant and preconditions gate simulation.

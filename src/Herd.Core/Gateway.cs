@@ -20,13 +20,14 @@ public sealed class Gateway
     }
     public async Task<CapabilityResult> Invoke(Principal p, AgentDefinition a, CapabilityRequest r, CancellationToken ct)
     {
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         await gate.WaitAsync(ct);
         try
         {
             using var trace = Admission.Traces.StartActivity("capability");
             CapabilityResult End(Decision status, string code, JsonElement? data = null)
             {
-                store.Audit(p.Name, r.ExecutionId, r.Capability, status, code, r.CorrelationId);
+                store.Audit(p.Name, r.ExecutionId, r.Capability, status, code, r.CorrelationId, elapsed.Elapsed.TotalMilliseconds);
                 if (status is Decision.ExecutionFailed or Decision.VerificationFailed) Admission.Failures.Add(1);
                 Admission.Decisions.Add(1, new KeyValuePair<string, object?>("decision", status.ToString()));
                 return new(status, code, data);

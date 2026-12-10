@@ -40,6 +40,12 @@ public sealed class Admission : IAsyncDisposable
             signal.Release(); return done.Task;
         }
     }
+    public object Snapshot(string principal)
+    {
+        lock (gate) return new { active = occupied.Count - pending.Count, queued = pending.Count,
+            concurrency = workers.Length, capacity, ownQueued = pending.Any(w => w.Principal == principal),
+            ownRunning = occupied.Contains(principal) && !pending.Any(w => w.Principal == principal) };
+    }
     private async Task Worker()
     {
         try

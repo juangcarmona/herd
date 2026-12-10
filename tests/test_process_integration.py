@@ -62,6 +62,8 @@ class Model(http.server.BaseHTTPRequestHandler):
                 message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'tool-one', 'type': 'function', 'function': {'name': 'ReadCapability', 'arguments': json.dumps({'capability': 'system.health.read', 'node': 'bastion', 'resource': 'host'})}}]}
             else:
                 message = {'role': 'assistant', 'content': 'HERD_OK: evidence received; no actuation.'}
+                if Model.mode == 'console':
+                    message['content'] = '## HERD_OK · Observaciones\n\n**Lectura de prueba** con `evidencia simulada`.\n\n| Dispositivo | Estado |\n| --- | --- |\n| Sensor de prueba | Observado |\n\n```text\nfixture: no live infrastructure claims\n```\n\n<img src=x onerror="window.__injected=true">'
             value = {'id': 'chatcmpl-test', 'object': 'chat.completion', 'created': int(time.time()), 'model': data['model'], 'choices': [{'index': 0, 'message': message, 'finish_reason': 'tool_calls' if 'tool_calls' in message else 'stop'}], 'usage': {'prompt_tokens': 20, 'completion_tokens': 10, 'total_tokens': 30}}
             raw = json.dumps(value).encode()
             self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
@@ -164,6 +166,18 @@ class ProcessIntegration(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.f.close()
+
+    def test_00_telemetry_never_returns_other_principals(self):
+        # The real kernel-authenticated process is Suricata; a header cannot select Spider.
+        status, raw = uds(self.f.socket, '/telemetry', headers={'X-Herd-Agent':'spider'})
+        self.assertEqual(200, status)
+        value = json.loads(raw)
+        self.assertEqual('suricata', value['agent'])
+        self.assertTrue(all(v['principal']=='suricata' for v in value['samples']))
+        self.assertTrue(all(v['principal']=='suricata' for v in value['events']))
+        self.assertNotIn('eventHash', raw)
+        self.assertNotIn('apiKey', raw)
+        self.assertIn('admission', value)
 
     def test_00_second_broker_process_is_rejected(self):
         r = subprocess.run([DOTNET, str(ROOT/'src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll')], env=self.f.env, capture_output=True, timeout=10)

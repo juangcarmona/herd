@@ -1,0 +1,96 @@
+{
+  "verifiedAtUtc": "2026-12-10T13:08:48Z",
+  "sourceParentCommit": "9d07c31",
+  "branch": "feat/agent-console",
+  "sourceAndArtifactHashes": {
+    "src/Herd.AgentHost/wwwroot/index.html": "585dc7dad5b4d40f65cdadc2aca220fac8a24891bb53d9a5addef8caa9434cbe",
+    "src/Herd.AgentHost/wwwroot/app.css": "660f3c9b9b3513e5d31c5fa63e0c297081ec3a7d8522104626fc986fcd237414",
+    "src/Herd.AgentHost/wwwroot/app.js": "82232f39650726021da7f7f96505f79812f43c3632f48806e2b398f766d79da7",
+    "src/Herd.AgentHost/Program.cs": "dc22f0e757ac016673ff39fd9710df7e00bbdb0852c899f7e77e302eebe75591",
+    "src/Herd.ControlPlane/Program.cs": "a435f1a64ec0d1631fd2a118c2ca2ec9bd2c6f0153352b4f4ebe2beb5e5fb31b",
+    "src/Herd.Core/Telemetry.cs": "4b9c0b48520105691a76b9259d1e9f07fb02a776501971cdc9a6040168e18fe3",
+    "src/Herd.Core/State.cs": "67ec3d918c4d49c9197b937b4fa8a5f1c35be69abfc64a4497e009adf76621d6",
+    "src/Herd.Core/Gateway.cs": "e513d8333802c84a37e311f09cffa39cf9eb4379ce513251d0e84e94356e9a19",
+    ".state/container-context/app/Herd.AgentHost.dll": "3dabe3606600a3272dc282c4e705f787737fb7c64c6c1eaa152611605525f49b",
+    ".state/package/control-plane/Herd.ControlPlane.dll": "ce5a0ba85436cf057e3e2c5399703d105baaac7e6ac6ce0954a17f941192de0f"
+  },
+  "containers": [
+    {
+      "name": "herd-suricata",
+      "imageId": "sha256:46e4064eb72eb5ed20a62ac4b4498282499db01f153f3374473e15019f6028e5",
+      "user": "62001:1003",
+      "running": true
+    },
+    {
+      "name": "herd-hawk",
+      "imageId": "sha256:46e4064eb72eb5ed20a62ac4b4498282499db01f153f3374473e15019f6028e5",
+      "user": "62002:1003",
+      "running": true
+    },
+    {
+      "name": "herd-spider",
+      "imageId": "sha256:46e4064eb72eb5ed20a62ac4b4498282499db01f153f3374473e15019f6028e5",
+      "user": "62003:1003",
+      "running": true
+    },
+    {
+      "name": "herd-shepherd",
+      "imageId": "sha256:46e4064eb72eb5ed20a62ac4b4498282499db01f153f3374473e15019f6028e5",
+      "user": "62004:1003",
+      "running": true
+    }
+  ],
+  "dotnetAssertions": 213,
+  "pythonTests": 75,
+  "qualification": [
+    {
+      "renderedThemes": [
+        "dark",
+        "light"
+      ],
+      "viewports": [
+        1500,
+        390,
+        640
+      ],
+      "realContainerApi": true,
+      "fakeInference": true,
+      "scriptErrors": [],
+      "markdownSafe": true,
+      "failedDraftPreserved": true,
+      "keyboardTabs": true,
+      "sessionQueriesRestored": true,
+      "runInspection": true
+    },
+    {
+      "containers": 4,
+      "distinctKernelIdentities": true,
+      "unprivileged": true,
+      "readOnlyRoot": true,
+      "noDirectTcpUdp": true,
+      "noDockerSocket": true,
+      "forgedIdentityIgnored": true,
+      "unknownUidDenied": true,
+      "stateSurvivesRestart": true,
+      "sharedInferencePeak": 1,
+      "realGpuRequests": 0,
+      "mafRoundTrips": 4
+    }
+  ],
+  "realAcceptance": {
+    "agent": "hawk",
+    "executionId": "81088044f8cf491389e1004b2134d948",
+    "inferenceCalls": 2,
+    "inputTokens": 8182,
+    "outputTokens": 382,
+    "inferenceMilliseconds": 3695.2557,
+    "queueMilliseconds": 14.9729,
+    "toolCalls": 2,
+    "answerCharacters": 420,
+    "effectiveTokensPerSecond": 103.3757961593835
+  },
+  "measurementsSurvivedAspireRestart": true,
+  "inferenceServiceUnchanged": true,
+  "fullAspireTraceReceiptCertified": false,
+  "pushed": false
+}

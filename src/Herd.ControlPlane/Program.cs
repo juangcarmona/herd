@@ -30,6 +30,7 @@ if (args is ["--render-timers", var output])
 using var store = new StateStore(config.StateDirectory);
 await GatewaySocket.RemoveStaleAsync(config.SocketPath);
 var ledger = new ExecutionLedger(store);
+var telemetry = new InferenceTelemetry(store);
 var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config));
 var edges = new EdgeRegistry(store);
 await using var admission = new Admission(config.InferenceConcurrency, config.QueueCapacity);
@@ -85,6 +86,14 @@ AgentDefinition Agent(HttpContext c) => manifests.TryGetValue(Principal(c).Name,
 async Task<T> Read<T>(HttpContext c) => Wire.Parse<T>(await new StreamReader(c.Request.Body).ReadToEndAsync(c.RequestAborted));
 app.MapGet("/health/live", () => new { status = "alive" });
 app.MapGet("/health/ready", () => new { policy = "loaded", inference = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured-not-probed", nodes = edges.Health() });
+app.MapGet("/telemetry", (HttpContext c) =>
+{
+    var p = Principal(c); var a = Agent(c);
+    return Results.Json(new { agent = p.Name, generatedAt = DateTimeOffset.UtcNow, windowHours = 24,
+        model = config.InferenceProfiles[a.InferenceProfile].Model,
+        inferenceStatus = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured",
+        admission = admission.Snapshot(p.Name), runs = ledger.Snapshot(p.Name), samples = telemetry.Read(p.Name), events = store.AuditTail(p.Name) }, Wire.Json);
+});
 app.MapGet("/agent", (HttpContext c) => Results.Json(new { definition = Agent(c), instructions = File.ReadAllText(Path.Combine(config.AgentsDirectory, Principal(c).Name, "instructions.md")) }, Wire.Json));
 app.MapPost("/runs", async Task<IResult> (HttpContext c) => Results.Json(ledger.Begin(Principal(c), Agent(c), (await Read<BeginRun>(c)).EventId), Wire.Json));
 app.MapPost("/runs/{id}/close", (string id, HttpContext c) => { ledger.Close(id, Principal(c).Name); return Results.NoContent(); });
@@ -112,12 +121,26 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
     body["temperature"] = 0.1; body["stream"] = false;
     using var deadline = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted, ledger.Cancellation(runId, p.Name));
     deadline.CancelAfter(run.Deadline - DateTimeOffset.UtcNow);
+    var enqueued = DateTimeOffset.UtcNow;
     var result = await admission.Enqueue(p.Name, p.Name == "suricata" ? 0 : 1, async ct =>
     {
         if (quarantined || circuitUntil > DateTimeOffset.UtcNow) throw new InvalidOperationException("Inference circuit open.");
         using var trace = Admission.Traces.StartActivity("inference");
         trace?.SetTag("herd.agent", p.Name); trace?.SetTag("herd.execution", runId);
+        var started = DateTimeOffset.UtcNow;
         var start = System.Diagnostics.Stopwatch.StartNew();
+        int attempts = 0;
+        void Measure(string status, long? input = null, long? output = null, long? total = null)
+        {
+            try
+            {
+                telemetry.Record(new(Guid.NewGuid().ToString("N"), p.Name, runId, started,
+                    (started - enqueued).TotalMilliseconds, start.Elapsed.TotalMilliseconds,
+                    input, output, total, attempts, status, trace?.TraceId.ToString()));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { app.Logger.LogWarning("Inference telemetry could not be persisted."); }
+        }
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(profile.TimeoutSeconds));
@@ -129,7 +152,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                     var key = Environment.GetEnvironmentVariable(profile.ApiKeyEnvironment) ?? throw new InvalidDataException("Inference credential unavailable.");
                     req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
                 }
-                Admission.ModelRequests.Add(1);
+                attempts++; Admission.ModelRequests.Add(1);
                 using var response = await upstream.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
                 if ((int)response.StatusCode is 429 or 503 && attempt < a.Budgets.MaxRetries)
                 {
@@ -147,17 +170,24 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                 }
                 var output = Encoding.UTF8.GetString(bounded.ToArray());
                 using var doc = JsonDocument.Parse(output);
-                if (doc.RootElement.TryGetProperty("usage", out var usage) && usage.TryGetProperty("total_tokens", out var tokens)) { ledger.RecordUsage(runId, tokens.GetInt64()); Admission.Tokens.Add(tokens.GetInt64(), new KeyValuePair<string, object?>("agent", p.Name)); }
+                long? Count(string key) => doc.RootElement.TryGetProperty("usage", out var usage) &&
+                    usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty(key, out var value) &&
+                    value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) && number >= 0 ? number : null;
+                var total = Count("total_tokens");
+                if (total.HasValue) { ledger.RecordUsage(runId, total.Value); Admission.Tokens.Add(total.Value, new KeyValuePair<string, object?>("agent", p.Name)); }
+                Measure("completed", Count("prompt_tokens"), Count("completion_tokens"), total);
                 failures = 0; store.Audit(p.Name, runId, "inference", Decision.Executed, "response-completed", "inference"); return output;
             }
         }
         catch (OperationCanceledException)
         {
+            Measure("cancelled");
             // HTTP cancellation does not prove upstream GPU work stopped. Fail closed until an operator verifies quiescence.
             quarantined = true; store.Write("inference-quarantine.json", true); Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "cancelled-quarantined", "inference"); throw;
         }
         catch (HttpRequestException ex)
         {
+            Measure("failed");
             if (ex.StatusCode is null)
             {
                 // A transport failure after transmission can leave upstream GPU work running.

@@ -34,7 +34,7 @@ public sealed class StateStore : IDisposable
         File.Move(temp, path, true);
         }
     }
-    public void Audit(string principal, string execution, string capability, Decision decision, string code, string correlation)
+    public void Audit(string principal, string execution, string capability, Decision decision, string code, string correlation, double? durationMilliseconds = null)
     {
         lock (io)
         {
@@ -45,11 +45,26 @@ public sealed class StateStore : IDisposable
         correlation = Configuration.IsId(correlation) || Guid.TryParseExact(correlation, "N", out _) ? correlation : "invalid";
         // Metadata only: no prompts, arguments, credentials or collector payloads.
         var line = JsonSerializer.Serialize(new { timestamp = DateTimeOffset.UtcNow, principal, execution, capability,
-            decision = decision.ToString(), code, correlation }, Wire.Json);
+            decision = decision.ToString(), code, correlation, durationMilliseconds }, Wire.Json);
         var path = Path.Combine(directory, "audit.jsonl");
         if (File.Exists(path) && new FileInfo(path).Length > 8 * 1024 * 1024) File.Move(path, path + ".1", true);
         File.AppendAllText(path, line + "\n");
         if (OperatingSystem.IsLinux()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+    }
+    public AuditEvent[] AuditTail(string principal)
+    {
+        lock (io)
+        {
+            var path = Path.Combine(directory, "audit.jsonl");
+            if (!File.Exists(path)) return [];
+            AuditEvent? Parse(string line)
+            {
+                try { return JsonSerializer.Deserialize<AuditEvent>(line, Wire.Json); }
+                catch (JsonException) { return null; } // A crash may leave an incomplete final audit line.
+            }
+            return File.ReadLines(path).TakeLast(2048).Select(Parse).OfType<AuditEvent>()
+                .Where(e => e.Principal == principal).TakeLast(80).ToArray();
         }
     }
     public static string Digest(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
@@ -63,11 +78,14 @@ public sealed class ExecutionLedger
     private readonly StateStore store;
     private readonly object gate = new();
     private readonly Dictionary<string, RunState> runs;
+    private readonly Dictionary<string, DateTimeOffset> finishes;
     private readonly Dictionary<string, CancellationTokenSource> cancellation = [];
     public ExecutionLedger(StateStore store)
     {
         this.store = store;
         runs = store.Read("runs.json", new Dictionary<string, RunState>());
+        // Separate timing metadata keeps the existing ledger readable by the previous runtime.
+        finishes = store.Read("run-finishes.json", new Dictionary<string, DateTimeOffset>());
         foreach (var k in runs.Keys.ToArray()) runs[k] = runs[k] with { Closed = true };
     }
     public RunTicket Begin(Principal p, AgentDefinition a, string eventId)
@@ -79,6 +97,7 @@ public sealed class ExecutionLedger
             foreach (var k in cancellation.Where(k => !runs.TryGetValue(k.Key, out var r) || r.Deadline <= now).Select(k => k.Key).ToArray())
             { cancellation[k].Dispose(); cancellation.Remove(k); }
             foreach (var k in runs.Where(k => k.Value.Started < now.AddHours(-24)).Select(k => k.Key).ToArray()) runs.Remove(k);
+            foreach (var k in finishes.Keys.Where(k => !runs.ContainsKey(k)).ToArray()) finishes.Remove(k);
             if (runs.Values.Any(r => r.Principal == p.Name && r.EventHash == StateStore.Digest(eventId)))
                 throw new InvalidOperationException("Duplicate event.");
             var recent = runs.Values.Where(r => r.Principal == p.Name && r.Started > now.AddHours(-1)).ToArray();
@@ -115,7 +134,13 @@ public sealed class ExecutionLedger
     }
     public void Close(string id, string principal)
     {
-        lock (gate) if (runs.TryGetValue(id, out var r) && r.Principal == principal) { if (cancellation.Remove(id, out var source)) { source.Cancel(); source.Dispose(); } runs[id] = r with { Closed = true }; store.Audit(principal, id, "run", Decision.Executed, "run-closed", id); Admission.RunDuration.Record((DateTimeOffset.UtcNow - r.Started).TotalSeconds); Save(); }
+        lock (gate) if (runs.TryGetValue(id, out var r) && r.Principal == principal) { if (cancellation.Remove(id, out var source)) { source.Cancel(); source.Dispose(); } runs[id] = r with { Closed = true }; finishes[id] = DateTimeOffset.UtcNow; store.Audit(principal, id, "run", Decision.Executed, "run-closed", id); Admission.RunDuration.Record((DateTimeOffset.UtcNow - r.Started).TotalSeconds); Save(); }
     }
-    private void Save() => store.Write("runs.json", runs);
+    public object[] Snapshot(string principal)
+    {
+        lock (gate) return runs.Values.Where(r => r.Principal == principal && r.Started >= DateTimeOffset.UtcNow.AddHours(-24))
+            .OrderByDescending(r => r.Started).Take(100).Select(r => (object)new { r.Id, r.Started, finished = finishes.TryGetValue(r.Id, out var end) ? (DateTimeOffset?)end : null,
+                r.Deadline, r.Tools, r.Iterations, r.Closed, r.ActualTokens }).ToArray();
+    }
+    private void Save() { store.Write("runs.json", runs); store.Write("run-finishes.json", finishes); }
 }

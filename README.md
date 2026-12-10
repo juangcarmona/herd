@@ -24,6 +24,10 @@ are four containers, not four entries in the former single-process DevUI.
 - [Spider](http://192.168.0.3:17643/)
 - [Shepherd](http://192.168.0.3:17644/)
 
+The agent console includes query history for the browser session, execution
+inspection, requested capabilities and real per-agent tokens, latency, throughput,
+queue and tool/policy events. See [console metrics and limits](docs/operations/agent-console.md).
+
 The dashboard requires its private login link and local certificate trust. Agent
 pages trust LAN clients; they have no Internet publication or per-user login.
 The gateway independently authorizes every agent operation. Each query starts a

@@ -95,6 +95,18 @@ print('identity-egress-filesystem:PASS')'''
         responses=list(pool.map(lambda url:http(url+'/api/chat',{'message':'Read authorized observations.'}),endpoints))
     assert all('HERD_OK' in r['answer'] for r in responses),responses
     assert Model.peak==1,Model.peak
+    for role,url in zip(['suricata','hawk','spider','shepherd'],endpoints):
+        data=http(url+'/api/telemetry')
+        assert data['agent']==role
+        assert len(data['samples'])==2
+        assert all(s['principal']==role and s['inputTokens']==20 and s['outputTokens']==10 and s['totalTokens']==30 and s['durationMilliseconds']>0 for s in data['samples'])
+        assert all(e['principal']==role for e in data['events'])
+        assert all(r['finished'] for r in data['runs'])
+        assert 'HERD_OK' not in json.dumps(data) and 'Read authorized observations' not in json.dumps(data)
+    if os.environ.get('HERD_VERIFY_UI')=='1':
+        Model.mode='console'
+        subprocess.run(['node',str(ROOT/'run/verify_console.mjs')],cwd=ROOT,env={**os.environ,'HERD_UI_URL':endpoints[1]},check=True)
+
     # An idle restart must retain operational metadata without another model request.
     name = owned[0][0]
     before = docker('exec',name,'cat','/state/suricata/last-run.json')

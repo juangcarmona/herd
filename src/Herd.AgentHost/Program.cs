@@ -34,6 +34,7 @@ if (args.Contains("--serve"))
     using var busy = new SemaphoreSlim(1);
     web.Use(async (context, next) =>
     {
+        if (context.Request.Path.StartsWithSegments("/api")) context.Response.Headers.CacheControl = "no-store";
         context.Response.Headers.ContentSecurityPolicy = "default-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'";
         context.Response.Headers.XContentTypeOptions = "nosniff";
         await next(context);
@@ -43,6 +44,18 @@ if (args.Contains("--serve"))
     web.MapGet("/app.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/app.js")), "text/javascript"));
     web.MapGet("/api/agent", () => Results.Json(new { name = agent.Name, agent.Nodes, capabilities = agent.RequestedCapabilities,
         state = busy.CurrentCount == 0 ? "working" : "ready", deployment = "isolated-container", budgets = agent.Budgets }, Wire.Json));
+    web.MapGet("/api/telemetry", async Task<IResult> (HttpContext context) =>
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+            timeout.CancelAfter(TimeSpan.FromSeconds(4));
+            using var probe = LocalTransport.Client(socket);
+            using var response = await probe.GetAsync("/telemetry", timeout.Token);
+            return response.IsSuccessStatusCode ? Results.Text(await response.Content.ReadAsStringAsync(timeout.Token), "application/json") : Results.StatusCode((int)response.StatusCode);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { return Results.StatusCode(503); }
+    });
     web.MapGet("/health/ready", async () =>
     {
         try
@@ -62,7 +75,7 @@ if (args.Contains("--serve"))
         catch (JsonException) { return Results.BadRequest(new { error = "Solicitud inválida." }); }
         if (string.IsNullOrWhiteSpace(input.Message) || input.Message.Length > 4096) return Results.BadRequest(new { error = "Escribe una consulta de hasta 4096 caracteres." });
         if (!await busy.WaitAsync(0, context.RequestAborted)) return Results.Conflict(new { error = "El agente está atendiendo otra consulta." });
-        try { return Results.Json(new { answer = await Run(input.Message, null, context.RequestAborted) }); }
+        try { return Results.Json(await Run(input.Message, null, context.RequestAborted)); }
         catch (OperationCanceledException) { return Results.Json(new { error = "La consulta se ha cancelado o ha agotado su tiempo." }, statusCode: 408); }
         catch (Exception ex) when (ex is HttpRequestException or ClientResultException or IOException or InvalidOperationException)
         { web.Logger.LogWarning("Agent {Agent} request failed: {ErrorType}", agent.Name, ex.GetType().Name); return Results.Json(new { error = "No se pudo completar la consulta. Revisa el estado y los límites del agente en Aspire." }, statusCode: 503); }
@@ -71,8 +84,8 @@ if (args.Contains("--serve"))
     Console.WriteLine($"Herd agent {agent.Name} ready; kernel-authenticated identity; read-only capabilities.");
     await web.RunAsync(); return;
 }
-Console.WriteLine(await Run(Value("--prompt") ?? "Read your authorized observations and provide one concise evidence-based assessment. State unavailable data explicitly.", Value("--event"), CancellationToken.None));
-async Task<string> Run(string prompt, string? eventOverride, CancellationToken requestCancellation)
+Console.WriteLine((await Run(Value("--prompt") ?? "Read your authorized observations and provide one concise evidence-based assessment. State unavailable data explicitly.", Value("--event"), CancellationToken.None)).Answer);
+async Task<Assessment> Run(string prompt, string? eventOverride, CancellationToken requestCancellation)
 {
     using var fresh = args.Contains("--serve") ? LocalTransport.Client(socket) : null;
     var client = fresh ?? startup;
@@ -112,7 +125,7 @@ try
     var result = await ai.RunAsync(input, cancellationToken: linked.Token);
     // Persist only operational metadata; operator-visible response is not durable raw model memory.
     File.WriteAllText(Path.Combine(state, "last-run.json"), JsonSerializer.Serialize(new { ticket.ExecutionId, agent.Name, completedAt = DateTimeOffset.UtcNow, status = "completed" }, Wire.Json));
-    return result.Text;
+    return new(result.Text, ticket.ExecutionId);
 }
 finally
 {
@@ -124,3 +137,5 @@ string? Value(string name) { int i = Array.IndexOf(args, name); return i >= 0 &&
 sealed record Description(AgentDefinition Definition, string Instructions);
 
 sealed record ChatInput(string Message);
+
+sealed record Assessment(string Answer, string ExecutionId);

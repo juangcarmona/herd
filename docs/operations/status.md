@@ -9,7 +9,7 @@ no model or remote runtime configuration was changed.
 
 [Current deployment and recovery](aspire-containers.md) documents the active
 private-LAN interfaces, identity mapping, state volumes, existing timers and
-rollback backup. The source branch is `feat/aspire-container-runtime`.
+rollback backup. The source branch is `feat/agent-console`.
 
 Additional deployment qualification: four real containers completed fake-inference
 MAF/tool round trips with distinct authenticated UIDs; direct TCP/UDP/Docker and
@@ -24,6 +24,22 @@ verified scheduled Suricata health/resources/services reads and Hawk topology
 reads without embedding capability identifiers in the user query. The active
 gateway is configured to export OpenTelemetry to Aspire; trace retrieval through
 the Aspire MCP tool failed during this session, so trace receipt is not certified.
+
+## Agent console
+
+The active agent pages now provide agent navigation, current-browser-session query
+history, execution inspection, requested capabilities, configured budgets, actual
+input/output/total usage, effective throughput, median latency, admission occupancy,
+queue wait, tool decisions/durations and trace identifiers. No raw prompts or
+responses enter gateway telemetry. Each caller sees only its own run history.
+The old ledger schema is retained; new finish timings live in a separate file.
+
+Four-container qualification and browser checks passed for light/dark desktop and
+mobile, keyboard tabs, preserved drafts on failure, safe Markdown, restored
+session queries, run inspection and actual per-UID telemetry isolation. One bounded
+real Hawk assessment completed two model calls and two tool reads with measured
+usage and durations. Measurements survived a full Aspire restart; NInfer's PID
+remained unchanged. See [console definitions and limits](agent-console.md).
 
 ## Implemented and locally verified
 
@@ -48,14 +64,15 @@ the Aspire MCP tool failed during this session, so trace receipt is not certifie
 - Liveness/readiness separation, persistent inference quarantine after cancellation,
   circuit/retry/loop tests, durable token counts and OpenTelemetry instrumentation.
 
-Current verification: 208 .NET assertions, 74 Python tests (including killed-gateway
+Current verification: 213 .NET assertions, 75 Python tests (including killed-gateway
 socket recovery and non-socket preservation), 18 pinned skills/70 files,
 12 ArcShape sections and all three published executables passed. The published
 package completed an isolated MAF/tool round trip with fake inference. NuGet
 reported no known vulnerable packages at check time; this is not proof of absence.
 
-The earlier extraction checkpoint remains in `verification.json`. The current
-container deployment receipt is `aspire-container-verification.json`. Counts are
+The earlier extraction checkpoint remains in `verification.json`. The initial
+container cutover receipt is `aspire-container-verification.json`. The console
+qualification receipt is `console-verification.json`. Counts are
 evidence of these scenarios, not claims of complete security coverage.
 
 ## Real integrations exercised without infrastructure mutation
