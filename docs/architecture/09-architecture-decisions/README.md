@@ -19,3 +19,5 @@ All decisions are accepted for the initial local implementation. The local conta
 
 This directory is the sole ADR home, as defined by the installed ArcShape package.
 There is no competing `docs/adr` tree.
+
+- [ADR 009: Living product foundation](009-living-product-foundation.md) — local engineering adoption; product approval and integration pending.

@@ -1,0 +1,5 @@
+
+> verify:foundation
+> lighthouse verify
+
+Lighthouse manifest, repository boundaries and managed projection are valid.

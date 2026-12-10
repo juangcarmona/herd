@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+dotnet build Herd.slnx --disable-build-servers -m:1 --nologo
+dotnet run --project src/Herd.Tests --no-build
+dotnet run --project tests/Herd.Platform.Tests --no-build -- .
+python3 -m unittest discover -s src/collector -p 'test_*.py'
+python3 -m unittest discover -s tests -p 'test_*.py'
+python3 run/verify_skills.py
+node_modules/.bin/arcshape validate --links

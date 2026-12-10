@@ -1,0 +1,72 @@
+{
+  "observedAt": "2026-12-10",
+  "packages": [
+    {
+      "requested": "@juangcarmona/lighthouse@0.15.1",
+      "version": "0.15.1",
+      "dist.integrity": "sha512-qS6/d+IK4eH1n2F2FNtPLwB2Vv4cQcSm9zQNdFvGdyq8tMAA8YN3RI3UhRgxc5t7Dij7aNUVo21S8OVoXMEBuw==",
+      "dist.tarball": "https://registry.npmjs.org/@juangcarmona/lighthouse/-/lighthouse-0.15.1.tgz",
+      "gitHead": "3521281334a4041270d7db3986373a2c3402fe24",
+      "license": "Apache-2.0"
+    },
+    {
+      "requested": "@juangcarmona/lighthouse-sdlc@0.33.0",
+      "version": "0.33.0",
+      "dist.integrity": "sha512-6PEI6xPO6yULANk8YMs5F4NtGfrjILVD+A/opXPTU9Hq24AUThEtwJYSZ6IEK3IT79vtCNf3QeJWXrnFPngfTg==",
+      "dist.tarball": "https://registry.npmjs.org/@juangcarmona/lighthouse-sdlc/-/lighthouse-sdlc-0.33.0.tgz",
+      "gitHead": "3521281334a4041270d7db3986373a2c3402fe24",
+      "license": "Apache-2.0"
+    },
+    {
+      "requested": "@juangcarmona/lighthouse-ui@0.2.2",
+      "version": "0.2.2",
+      "dist.integrity": "sha512-vu+3epMbouhxsCnAfC4mlvL9WqSeNiWYJ7bVNDJGliZqQjP9kBfzqi4M04J7PrldXAHAJiTNB733E0VfILmgLQ==",
+      "dist.tarball": "https://registry.npmjs.org/@juangcarmona/lighthouse-ui/-/lighthouse-ui-0.2.2.tgz",
+      "gitHead": "e13d3f5434ae63a99724a9c54e4e63e1e3e68d09",
+      "license": "Apache-2.0"
+    },
+    {
+      "requested": "@prodshape/cli@0.26.1",
+      "version": "0.26.1",
+      "dist.integrity": "sha512-JAivR+Ys3WG7W42Fwf6WjJe3HiD5Xo6Rq7moWDG0b536hQ98w4P4wx+hBBnvCxFP3+KMyyc+msnUd61+IImLYw==",
+      "dist.tarball": "https://registry.npmjs.org/@prodshape/cli/-/cli-0.26.1.tgz",
+      "license": "Apache-2.0"
+    },
+    {
+      "requested": "@prodshape/core@0.25.0",
+      "version": "0.25.0",
+      "dist.integrity": "sha512-tlP42CGVfi+/XAERDz2+kjgqqPf9Q/BXH3gaE9h6t/VNoFd/Eraqx959StH4UD7jP5h5l85AH7knOXeQ2XvQ3A==",
+      "dist.tarball": "https://registry.npmjs.org/@prodshape/core/-/core-0.25.0.tgz",
+      "license": "Apache-2.0"
+    },
+    {
+      "requested": "@arcshape/cli@0.4.0",
+      "version": "0.4.0",
+      "dist.integrity": "sha512-sd5cbbKBHxM4cZuSawe4kYeeiTV/RENrNDnEc+oXUzlk3qY9dJYPNS2gXurV14dfTc0kppy7xrvHizBsNsXv2w==",
+      "dist.tarball": "https://registry.npmjs.org/@arcshape/cli/-/cli-0.4.0.tgz",
+      "gitHead": "151967f7c90ee2f12c6bbb30c7d6fda661676b34",
+      "license": "Apache-2.0"
+    },
+    {
+      "requested": "@prodshape/integration-openspec@0.6.6",
+      "version": "0.6.6",
+      "dist.integrity": "sha512-+Ph1FD+z5nBhjOqG7sZpQEu5xM4HA7YIJs3zJ8oGs6wlPdYacmXyh7CEcnjmvwf8FXe1ovaIHpPynwCR03i3Dw==",
+      "dist.tarball": "https://registry.npmjs.org/@prodshape/integration-openspec/-/integration-openspec-0.6.6.tgz",
+      "license": "Apache-2.0"
+    },
+    {
+      "requested": "@fission-ai/openspec@1.11.0",
+      "version": "1.11.0",
+      "dist.integrity": "sha512-P9h8H4Snit8I7tHmCopjg3QDwBllIlObxb+/DebvBwhWTj6YEPPYRYkC4n5GqG4PdQnKMA6E1AlEOI9FT4G7FA==",
+      "dist.tarball": "https://registry.npmjs.org/@fission-ai/openspec/-/openspec-1.11.0.tgz",
+      "license": "MIT"
+    },
+    {
+      "requested": "secretlint@14.1.0",
+      "version": "14.1.0",
+      "dist.integrity": "sha512-+7k1wy85IS01K4r/lJHEGIijZ3IiyzwzkZDZ0GBxbxhi7mYovfMqju2TADOU2k4kb47t+SLeGbmxDDGGvQeYTQ==",
+      "dist.tarball": "https://registry.npmjs.org/secretlint/-/secretlint-14.1.0.tgz",
+      "license": "MIT"
+    }
+  ]
+}

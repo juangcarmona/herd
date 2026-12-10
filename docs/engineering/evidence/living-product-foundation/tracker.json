@@ -1,0 +1,37 @@
+{
+  "repository": {
+    "fullName": "juangcarmona/herd",
+    "id": 1491140602
+  },
+  "observedAt": "2026-12-10",
+  "issues": [
+    {
+      "number": 2,
+      "role": "epic",
+      "url": "https://github.com/juangcarmona/herd/issues/2"
+    },
+    {
+      "number": 3,
+      "role": "foundation and product review",
+      "url": "https://github.com/juangcarmona/herd/issues/3"
+    },
+    {
+      "number": 4,
+      "role": "first collaboration",
+      "dependsOn": [
+        3
+      ],
+      "url": "https://github.com/juangcarmona/herd/issues/4"
+    },
+    {
+      "number": 5,
+      "role": "first Council",
+      "dependsOn": [
+        4
+      ],
+      "url": "https://github.com/juangcarmona/herd/issues/5"
+    }
+  ],
+  "nativeEpicAcceptance": false,
+  "workersActivated": false
+}

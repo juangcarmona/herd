@@ -1,0 +1,13 @@
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/lighthouse-sdlc-router.yml
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/lighthouse-sdlc-triage.md
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/lighthouse-sdlc-refine.md
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/shared/lighthouse-opencode.md
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/lighthouse-sdlc-propose.md
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/lighthouse-sdlc-apply-review.md
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/lighthouse-sdlc-implement.md
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/lighthouse-sdlc-integrate.md
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/lighthouse-sdlc-review.md
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/lighthouse-sdlc-product-change.md
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/workflows/lighthouse-sdlc-apply-product-change.md
+Would write /home/juan/.codex/worktrees/herd-living-product/herd/.github/ISSUE_TEMPLATE/change-request.yml
+Enabled workers: triage, refine, propose, implement, integrate, review, apply-review, product-change. Enable LIGHTHOUSE_AUTOMATION_ENABLED only after provisioning and reviewing the runner. Unselected workflows are never installed or deleted implicitly.

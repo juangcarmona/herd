@@ -1,0 +1,1551 @@
+{
+  "schemaVersion": 1,
+  "status": "ready",
+  "capability": {
+    "id": "labels",
+    "provider": "github",
+    "selection": "selected-by-default",
+    "version": "5"
+  },
+  "catalogVersion": "0.5.0",
+  "operationPolicy": {
+    "allowed": [
+      "create",
+      "preserve"
+    ],
+    "blocked": [
+      "modify",
+      "rename",
+      "remove",
+      "ambiguous"
+    ]
+  },
+  "repository": {
+    "provider": "github",
+    "repo": "juangcarmona/herd"
+  },
+  "declaration": {
+    "schemaVersion": 1,
+    "capabilities": [
+      {
+        "id": "labels",
+        "provider": "github",
+        "version": "5",
+        "adapter": "github-labels",
+        "catalogVersion": "0.5.0",
+        "configuration": {
+          "roles": [
+            "state",
+            "command",
+            "classification",
+            "overlay"
+          ],
+          "labels": [
+            {
+              "name": "triage",
+              "role": "command",
+              "color": "8B949E",
+              "description": "Owner request to assess this issue; publication stops at triaged."
+            },
+            {
+              "name": "refine",
+              "role": "command",
+              "color": "4DA3FF",
+              "description": "Owner request to refine; installed policy may continue to implementation."
+            },
+            {
+              "name": "implement",
+              "role": "command",
+              "color": "1F6FEB",
+              "description": "Owner request to plan and implement this issue in one PR."
+            },
+            {
+              "name": "propose",
+              "role": "command",
+              "color": "A371F7",
+              "description": "Owner request for a separate proposal PR from current refinement evidence."
+            },
+            {
+              "name": "integrate",
+              "role": "command",
+              "color": "238636",
+              "description": "Assess the linked PR after current owner approval and passing checks; never authorizes merge."
+            },
+            {
+              "name": "future",
+              "role": "overlay",
+              "color": "8B949E",
+              "description": "Pause implementation; triage, refinement and proposal remain available."
+            },
+            {
+              "name": "execution-failed",
+              "role": "state",
+              "color": "CF222E",
+              "description": "A worker attempt failed; inspect its latest outcome and recovery action."
+            },
+            {
+              "name": "lighthouse:budget-exceeded",
+              "role": "overlay",
+              "color": "CF222E",
+              "description": "Agent budget exhausted; owner inspects prior attempts and removes this label to reset."
+            },
+            {
+              "name": "waiting-review",
+              "role": "state",
+              "color": "D29922",
+              "description": "Inspect the result or PR for feedback or a pending decision."
+            },
+            {
+              "name": "wip",
+              "role": "state",
+              "color": "D29922",
+              "description": "Work item is actively in progress."
+            },
+            {
+              "name": "agent-working",
+              "role": "overlay",
+              "color": "D29922",
+              "description": "An agent holds the host reservation; wait before editing."
+            },
+            {
+              "name": "human-working",
+              "role": "overlay",
+              "color": "A371F7",
+              "description": "Human reservation: agents must stop and release their work."
+            },
+            {
+              "name": "ready",
+              "role": "state",
+              "color": "238636",
+              "description": "Refinement passed; continuation depends on installed policy and future. Never authorizes merge."
+            },
+            {
+              "name": "pr-draft",
+              "role": "state",
+              "color": "8B949E",
+              "description": "The linked implementation PR is a draft."
+            },
+            {
+              "name": "pr-ready",
+              "role": "state",
+              "color": "238636",
+              "description": "The linked implementation PR is ready for human review."
+            },
+            {
+              "name": "triaged",
+              "role": "state",
+              "color": "4FB3A4",
+              "description": "Owner-admitted triage passed; the owner decides whether to refine."
+            },
+            {
+              "name": "needs-info",
+              "role": "state",
+              "color": "D876E3",
+              "description": "Triage or refinement needs information; the owner answers the reported question."
+            },
+            {
+              "name": "review",
+              "role": "state",
+              "color": "A371F7",
+              "description": "Work item is awaiting review."
+            },
+            {
+              "name": "size-s",
+              "role": "classification",
+              "dimension": "size",
+              "value": "S",
+              "color": "BFE3FF",
+              "description": "Small work item."
+            },
+            {
+              "name": "size-m",
+              "role": "classification",
+              "dimension": "size",
+              "value": "M",
+              "color": "80C2FF",
+              "description": "Medium work item."
+            },
+            {
+              "name": "size-l",
+              "role": "classification",
+              "dimension": "size",
+              "value": "L",
+              "color": "4DA3FF",
+              "description": "Large work item."
+            },
+            {
+              "name": "size-xl",
+              "role": "classification",
+              "dimension": "size",
+              "value": "XL",
+              "color": "1F6FEB",
+              "description": "Extra-large work item."
+            },
+            {
+              "name": "urgency-normal",
+              "role": "classification",
+              "dimension": "urgency",
+              "value": "normal",
+              "color": "8B949E",
+              "description": "Normal urgency."
+            },
+            {
+              "name": "urgency-asap",
+              "role": "classification",
+              "dimension": "urgency",
+              "value": "asap",
+              "color": "D29922",
+              "description": "High urgency."
+            },
+            {
+              "name": "urgency-now",
+              "role": "classification",
+              "dimension": "urgency",
+              "value": "now",
+              "color": "CF222E",
+              "description": "Immediate urgency."
+            },
+            {
+              "name": "impact-low",
+              "role": "classification",
+              "dimension": "impact",
+              "value": "low",
+              "color": "E9D5FF",
+              "description": "Low impact."
+            },
+            {
+              "name": "impact-medium",
+              "role": "classification",
+              "dimension": "impact",
+              "value": "medium",
+              "color": "A371F7",
+              "description": "Medium impact."
+            },
+            {
+              "name": "impact-high",
+              "role": "classification",
+              "dimension": "impact",
+              "value": "high",
+              "color": "6E40C9",
+              "description": "High impact."
+            },
+            {
+              "name": "risk-low",
+              "role": "classification",
+              "dimension": "risk",
+              "value": "low",
+              "color": "FFEBE9",
+              "description": "Low delivery risk."
+            },
+            {
+              "name": "risk-medium",
+              "role": "classification",
+              "dimension": "risk",
+              "value": "medium",
+              "color": "F0883E",
+              "description": "Medium delivery risk."
+            },
+            {
+              "name": "risk-high",
+              "role": "classification",
+              "dimension": "risk",
+              "value": "high",
+              "color": "CF222E",
+              "description": "High delivery risk."
+            },
+            {
+              "name": "blast-radius-low",
+              "role": "classification",
+              "dimension": "blast-radius",
+              "value": "low",
+              "color": "C7F0E8",
+              "description": "Small affected surface."
+            },
+            {
+              "name": "blast-radius-medium",
+              "role": "classification",
+              "dimension": "blast-radius",
+              "value": "medium",
+              "color": "4FB3A4",
+              "description": "Medium affected surface."
+            },
+            {
+              "name": "blast-radius-high",
+              "role": "classification",
+              "dimension": "blast-radius",
+              "value": "high",
+              "color": "0F766E",
+              "description": "Large affected surface."
+            }
+          ],
+          "transitions": [],
+          "transitionPolicy": {
+            "mode": "declared-only",
+            "description": "Declare state transitions for the generic triage CLI explicitly. Native Actions requests and results follow the authenticated adapter; command labels are not state transitions."
+          }
+        }
+      }
+    ]
+  },
+  "reconciliation": {
+    "schemaVersion": 1,
+    "status": "ready",
+    "valid": true,
+    "canApply": true,
+    "capability": {
+      "id": "labels",
+      "provider": "github",
+      "version": "5"
+    },
+    "desiredHash": "00fca0e7107322a36a9e7d1285d7006c7146da124fcde0f481da30f11d2d74bf",
+    "observedHash": "eef5ce8d9457af60885965bef3220f95daad242578aac0ab60968d8d80ddf37d",
+    "targetHash": "4f7e1be1104e982e7a201660f5aa525f9e125ec42370d840def506b2f39a633f",
+    "target": [
+      {
+        "name": "accessibility",
+        "color": "F143AB",
+        "description": "Barrier affecting people with disabilities"
+      },
+      {
+        "name": "agent-working",
+        "color": "D29922",
+        "description": "An agent holds the host reservation; wait before editing."
+      },
+      {
+        "name": "blast-radius-high",
+        "color": "0F766E",
+        "description": "Large affected surface."
+      },
+      {
+        "name": "blast-radius-low",
+        "color": "C7F0E8",
+        "description": "Small affected surface."
+      },
+      {
+        "name": "blast-radius-medium",
+        "color": "4FB3A4",
+        "description": "Medium affected surface."
+      },
+      {
+        "name": "bug",
+        "color": "D73A4A",
+        "description": "Something isn't working"
+      },
+      {
+        "name": "documentation",
+        "color": "0075CA",
+        "description": "Improvements or additions to documentation"
+      },
+      {
+        "name": "duplicate",
+        "color": "CFD3D7",
+        "description": "This issue or pull request already exists"
+      },
+      {
+        "name": "enhancement",
+        "color": "A2EEEF",
+        "description": "New feature or request"
+      },
+      {
+        "name": "execution-failed",
+        "color": "CF222E",
+        "description": "A worker attempt failed; inspect its latest outcome and recovery action."
+      },
+      {
+        "name": "future",
+        "color": "8B949E",
+        "description": "Pause implementation; triage, refinement and proposal remain available."
+      },
+      {
+        "name": "good first issue",
+        "color": "7057FF",
+        "description": "Good for newcomers"
+      },
+      {
+        "name": "help wanted",
+        "color": "008672",
+        "description": "Extra attention is needed"
+      },
+      {
+        "name": "human-working",
+        "color": "A371F7",
+        "description": "Human reservation: agents must stop and release their work."
+      },
+      {
+        "name": "impact-high",
+        "color": "6E40C9",
+        "description": "High impact."
+      },
+      {
+        "name": "impact-low",
+        "color": "E9D5FF",
+        "description": "Low impact."
+      },
+      {
+        "name": "impact-medium",
+        "color": "A371F7",
+        "description": "Medium impact."
+      },
+      {
+        "name": "implement",
+        "color": "1F6FEB",
+        "description": "Owner request to plan and implement this issue in one PR."
+      },
+      {
+        "name": "integrate",
+        "color": "238636",
+        "description": "Assess the linked PR after current owner approval and passing checks; never authorizes merge."
+      },
+      {
+        "name": "invalid",
+        "color": "E4E669",
+        "description": "This doesn't seem right"
+      },
+      {
+        "name": "lighthouse:budget-exceeded",
+        "color": "CF222E",
+        "description": "Agent budget exhausted; owner inspects prior attempts and removes this label to reset."
+      },
+      {
+        "name": "needs-info",
+        "color": "D876E3",
+        "description": "Triage or refinement needs information; the owner answers the reported question."
+      },
+      {
+        "name": "pr-draft",
+        "color": "8B949E",
+        "description": "The linked implementation PR is a draft."
+      },
+      {
+        "name": "pr-ready",
+        "color": "238636",
+        "description": "The linked implementation PR is ready for human review."
+      },
+      {
+        "name": "propose",
+        "color": "A371F7",
+        "description": "Owner request for a separate proposal PR from current refinement evidence."
+      },
+      {
+        "name": "question",
+        "color": "D876E3",
+        "description": "Further information is requested"
+      },
+      {
+        "name": "ready",
+        "color": "238636",
+        "description": "Refinement passed; continuation depends on installed policy and future. Never authorizes merge."
+      },
+      {
+        "name": "refine",
+        "color": "4DA3FF",
+        "description": "Owner request to refine; installed policy may continue to implementation."
+      },
+      {
+        "name": "review",
+        "color": "A371F7",
+        "description": "Work item is awaiting review."
+      },
+      {
+        "name": "risk-high",
+        "color": "CF222E",
+        "description": "High delivery risk."
+      },
+      {
+        "name": "risk-low",
+        "color": "FFEBE9",
+        "description": "Low delivery risk."
+      },
+      {
+        "name": "risk-medium",
+        "color": "F0883E",
+        "description": "Medium delivery risk."
+      },
+      {
+        "name": "size-l",
+        "color": "4DA3FF",
+        "description": "Large work item."
+      },
+      {
+        "name": "size-m",
+        "color": "80C2FF",
+        "description": "Medium work item."
+      },
+      {
+        "name": "size-s",
+        "color": "BFE3FF",
+        "description": "Small work item."
+      },
+      {
+        "name": "size-xl",
+        "color": "1F6FEB",
+        "description": "Extra-large work item."
+      },
+      {
+        "name": "triage",
+        "color": "8B949E",
+        "description": "Owner request to assess this issue; publication stops at triaged."
+      },
+      {
+        "name": "triaged",
+        "color": "4FB3A4",
+        "description": "Owner-admitted triage passed; the owner decides whether to refine."
+      },
+      {
+        "name": "urgency-asap",
+        "color": "D29922",
+        "description": "High urgency."
+      },
+      {
+        "name": "urgency-normal",
+        "color": "8B949E",
+        "description": "Normal urgency."
+      },
+      {
+        "name": "urgency-now",
+        "color": "CF222E",
+        "description": "Immediate urgency."
+      },
+      {
+        "name": "waiting-review",
+        "color": "D29922",
+        "description": "Inspect the result or PR for feedback or a pending decision."
+      },
+      {
+        "name": "wip",
+        "color": "D29922",
+        "description": "Work item is actively in progress."
+      },
+      {
+        "name": "wontfix",
+        "color": "FFFFFF",
+        "description": "This will not be worked on"
+      }
+    ],
+    "drift": {
+      "status": "none",
+      "expectedHash": null,
+      "observedHash": "eef5ce8d9457af60885965bef3220f95daad242578aac0ab60968d8d80ddf37d"
+    },
+    "operationPolicy": {
+      "allowed": [
+        "create",
+        "preserve"
+      ],
+      "blocked": [
+        "modify",
+        "rename",
+        "remove",
+        "ambiguous"
+      ]
+    },
+    "blockedOperations": [],
+    "changes": [
+      {
+        "name": "accessibility",
+        "status": "preserved",
+        "operation": "preserve",
+        "existing": {
+          "name": "accessibility",
+          "color": "F143AB",
+          "description": "Barrier affecting people with disabilities"
+        }
+      },
+      {
+        "name": "agent-working",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "agent-working",
+          "color": "D29922",
+          "description": "An agent holds the host reservation; wait before editing.",
+          "role": "overlay"
+        }
+      },
+      {
+        "name": "blast-radius-high",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "blast-radius-high",
+          "color": "0F766E",
+          "description": "Large affected surface.",
+          "role": "classification",
+          "dimension": "blast-radius",
+          "value": "high"
+        }
+      },
+      {
+        "name": "blast-radius-low",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "blast-radius-low",
+          "color": "C7F0E8",
+          "description": "Small affected surface.",
+          "role": "classification",
+          "dimension": "blast-radius",
+          "value": "low"
+        }
+      },
+      {
+        "name": "blast-radius-medium",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "blast-radius-medium",
+          "color": "4FB3A4",
+          "description": "Medium affected surface.",
+          "role": "classification",
+          "dimension": "blast-radius",
+          "value": "medium"
+        }
+      },
+      {
+        "name": "bug",
+        "status": "preserved",
+        "operation": "preserve",
+        "existing": {
+          "name": "bug",
+          "color": "D73A4A",
+          "description": "Something isn't working"
+        }
+      },
+      {
+        "name": "documentation",
+        "status": "preserved",
+        "operation": "preserve",
+        "existing": {
+          "name": "documentation",
+          "color": "0075CA",
+          "description": "Improvements or additions to documentation"
+        }
+      },
+      {
+        "name": "duplicate",
+        "status": "preserved",
+        "operation": "preserve",
+        "existing": {
+          "name": "duplicate",
+          "color": "CFD3D7",
+          "description": "This issue or pull request already exists"
+        }
+      },
+      {
+        "name": "enhancement",
+        "status": "preserved",
+        "operation": "preserve",
+        "existing": {
+          "name": "enhancement",
+          "color": "A2EEEF",
+          "description": "New feature or request"
+        }
+      },
+      {
+        "name": "execution-failed",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "execution-failed",
+          "color": "CF222E",
+          "description": "A worker attempt failed; inspect its latest outcome and recovery action.",
+          "role": "state"
+        }
+      },
+      {
+        "name": "future",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "future",
+          "color": "8B949E",
+          "description": "Pause implementation; triage, refinement and proposal remain available.",
+          "role": "overlay"
+        }
+      },
+      {
+        "name": "good first issue",
+        "status": "preserved",
+        "operation": "preserve",
+        "existing": {
+          "name": "good first issue",
+          "color": "7057FF",
+          "description": "Good for newcomers"
+        }
+      },
+      {
+        "name": "help wanted",
+        "status": "preserved",
+        "operation": "preserve",
+        "existing": {
+          "name": "help wanted",
+          "color": "008672",
+          "description": "Extra attention is needed"
+        }
+      },
+      {
+        "name": "human-working",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "human-working",
+          "color": "A371F7",
+          "description": "Human reservation: agents must stop and release their work.",
+          "role": "overlay"
+        }
+      },
+      {
+        "name": "impact-high",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "impact-high",
+          "color": "6E40C9",
+          "description": "High impact.",
+          "role": "classification",
+          "dimension": "impact",
+          "value": "high"
+        }
+      },
+      {
+        "name": "impact-low",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "impact-low",
+          "color": "E9D5FF",
+          "description": "Low impact.",
+          "role": "classification",
+          "dimension": "impact",
+          "value": "low"
+        }
+      },
+      {
+        "name": "impact-medium",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "impact-medium",
+          "color": "A371F7",
+          "description": "Medium impact.",
+          "role": "classification",
+          "dimension": "impact",
+          "value": "medium"
+        }
+      },
+      {
+        "name": "implement",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "implement",
+          "color": "1F6FEB",
+          "description": "Owner request to plan and implement this issue in one PR.",
+          "role": "command"
+        }
+      },
+      {
+        "name": "integrate",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "integrate",
+          "color": "238636",
+          "description": "Assess the linked PR after current owner approval and passing checks; never authorizes merge.",
+          "role": "command"
+        }
+      },
+      {
+        "name": "invalid",
+        "status": "preserved",
+        "operation": "preserve",
+        "existing": {
+          "name": "invalid",
+          "color": "E4E669",
+          "description": "This doesn't seem right"
+        }
+      },
+      {
+        "name": "lighthouse:budget-exceeded",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "lighthouse:budget-exceeded",
+          "color": "CF222E",
+          "description": "Agent budget exhausted; owner inspects prior attempts and removes this label to reset.",
+          "role": "overlay"
+        }
+      },
+      {
+        "name": "needs-info",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "needs-info",
+          "color": "D876E3",
+          "description": "Triage or refinement needs information; the owner answers the reported question.",
+          "role": "state"
+        }
+      },
+      {
+        "name": "pr-draft",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "pr-draft",
+          "color": "8B949E",
+          "description": "The linked implementation PR is a draft.",
+          "role": "state"
+        }
+      },
+      {
+        "name": "pr-ready",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "pr-ready",
+          "color": "238636",
+          "description": "The linked implementation PR is ready for human review.",
+          "role": "state"
+        }
+      },
+      {
+        "name": "propose",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "propose",
+          "color": "A371F7",
+          "description": "Owner request for a separate proposal PR from current refinement evidence.",
+          "role": "command"
+        }
+      },
+      {
+        "name": "question",
+        "status": "preserved",
+        "operation": "preserve",
+        "existing": {
+          "name": "question",
+          "color": "D876E3",
+          "description": "Further information is requested"
+        }
+      },
+      {
+        "name": "ready",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "ready",
+          "color": "238636",
+          "description": "Refinement passed; continuation depends on installed policy and future. Never authorizes merge.",
+          "role": "state"
+        }
+      },
+      {
+        "name": "refine",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "refine",
+          "color": "4DA3FF",
+          "description": "Owner request to refine; installed policy may continue to implementation.",
+          "role": "command"
+        }
+      },
+      {
+        "name": "review",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "review",
+          "color": "A371F7",
+          "description": "Work item is awaiting review.",
+          "role": "state"
+        }
+      },
+      {
+        "name": "risk-high",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "risk-high",
+          "color": "CF222E",
+          "description": "High delivery risk.",
+          "role": "classification",
+          "dimension": "risk",
+          "value": "high"
+        }
+      },
+      {
+        "name": "risk-low",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "risk-low",
+          "color": "FFEBE9",
+          "description": "Low delivery risk.",
+          "role": "classification",
+          "dimension": "risk",
+          "value": "low"
+        }
+      },
+      {
+        "name": "risk-medium",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "risk-medium",
+          "color": "F0883E",
+          "description": "Medium delivery risk.",
+          "role": "classification",
+          "dimension": "risk",
+          "value": "medium"
+        }
+      },
+      {
+        "name": "size-l",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "size-l",
+          "color": "4DA3FF",
+          "description": "Large work item.",
+          "role": "classification",
+          "dimension": "size",
+          "value": "L"
+        }
+      },
+      {
+        "name": "size-m",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "size-m",
+          "color": "80C2FF",
+          "description": "Medium work item.",
+          "role": "classification",
+          "dimension": "size",
+          "value": "M"
+        }
+      },
+      {
+        "name": "size-s",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "size-s",
+          "color": "BFE3FF",
+          "description": "Small work item.",
+          "role": "classification",
+          "dimension": "size",
+          "value": "S"
+        }
+      },
+      {
+        "name": "size-xl",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "size-xl",
+          "color": "1F6FEB",
+          "description": "Extra-large work item.",
+          "role": "classification",
+          "dimension": "size",
+          "value": "XL"
+        }
+      },
+      {
+        "name": "triage",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "triage",
+          "color": "8B949E",
+          "description": "Owner request to assess this issue; publication stops at triaged.",
+          "role": "command"
+        }
+      },
+      {
+        "name": "triaged",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "triaged",
+          "color": "4FB3A4",
+          "description": "Owner-admitted triage passed; the owner decides whether to refine.",
+          "role": "state"
+        }
+      },
+      {
+        "name": "urgency-asap",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "urgency-asap",
+          "color": "D29922",
+          "description": "High urgency.",
+          "role": "classification",
+          "dimension": "urgency",
+          "value": "asap"
+        }
+      },
+      {
+        "name": "urgency-normal",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "urgency-normal",
+          "color": "8B949E",
+          "description": "Normal urgency.",
+          "role": "classification",
+          "dimension": "urgency",
+          "value": "normal"
+        }
+      },
+      {
+        "name": "urgency-now",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "urgency-now",
+          "color": "CF222E",
+          "description": "Immediate urgency.",
+          "role": "classification",
+          "dimension": "urgency",
+          "value": "now"
+        }
+      },
+      {
+        "name": "waiting-review",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "waiting-review",
+          "color": "D29922",
+          "description": "Inspect the result or PR for feedback or a pending decision.",
+          "role": "state"
+        }
+      },
+      {
+        "name": "wip",
+        "status": "missing",
+        "operation": "create",
+        "desired": {
+          "name": "wip",
+          "color": "D29922",
+          "description": "Work item is actively in progress.",
+          "role": "state"
+        }
+      },
+      {
+        "name": "wontfix",
+        "status": "preserved",
+        "operation": "preserve",
+        "existing": {
+          "name": "wontfix",
+          "color": "FFFFFF",
+          "description": "This will not be worked on"
+        }
+      }
+    ],
+    "operations": [
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "agent-working",
+        "color": "D29922",
+        "description": "An agent holds the host reservation; wait before editing."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "blast-radius-high",
+        "color": "0F766E",
+        "description": "Large affected surface."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "blast-radius-low",
+        "color": "C7F0E8",
+        "description": "Small affected surface."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "blast-radius-medium",
+        "color": "4FB3A4",
+        "description": "Medium affected surface."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "execution-failed",
+        "color": "CF222E",
+        "description": "A worker attempt failed; inspect its latest outcome and recovery action."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "future",
+        "color": "8B949E",
+        "description": "Pause implementation; triage, refinement and proposal remain available."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "human-working",
+        "color": "A371F7",
+        "description": "Human reservation: agents must stop and release their work."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "impact-high",
+        "color": "6E40C9",
+        "description": "High impact."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "impact-low",
+        "color": "E9D5FF",
+        "description": "Low impact."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "impact-medium",
+        "color": "A371F7",
+        "description": "Medium impact."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "implement",
+        "color": "1F6FEB",
+        "description": "Owner request to plan and implement this issue in one PR."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "integrate",
+        "color": "238636",
+        "description": "Assess the linked PR after current owner approval and passing checks; never authorizes merge."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "lighthouse:budget-exceeded",
+        "color": "CF222E",
+        "description": "Agent budget exhausted; owner inspects prior attempts and removes this label to reset."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "needs-info",
+        "color": "D876E3",
+        "description": "Triage or refinement needs information; the owner answers the reported question."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "pr-draft",
+        "color": "8B949E",
+        "description": "The linked implementation PR is a draft."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "pr-ready",
+        "color": "238636",
+        "description": "The linked implementation PR is ready for human review."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "propose",
+        "color": "A371F7",
+        "description": "Owner request for a separate proposal PR from current refinement evidence."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "ready",
+        "color": "238636",
+        "description": "Refinement passed; continuation depends on installed policy and future. Never authorizes merge."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "refine",
+        "color": "4DA3FF",
+        "description": "Owner request to refine; installed policy may continue to implementation."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "review",
+        "color": "A371F7",
+        "description": "Work item is awaiting review."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "risk-high",
+        "color": "CF222E",
+        "description": "High delivery risk."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "risk-low",
+        "color": "FFEBE9",
+        "description": "Low delivery risk."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "risk-medium",
+        "color": "F0883E",
+        "description": "Medium delivery risk."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "size-l",
+        "color": "4DA3FF",
+        "description": "Large work item."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "size-m",
+        "color": "80C2FF",
+        "description": "Medium work item."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "size-s",
+        "color": "BFE3FF",
+        "description": "Small work item."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "size-xl",
+        "color": "1F6FEB",
+        "description": "Extra-large work item."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "triage",
+        "color": "8B949E",
+        "description": "Owner request to assess this issue; publication stops at triaged."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "triaged",
+        "color": "4FB3A4",
+        "description": "Owner-admitted triage passed; the owner decides whether to refine."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "urgency-asap",
+        "color": "D29922",
+        "description": "High urgency."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "urgency-normal",
+        "color": "8B949E",
+        "description": "Normal urgency."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "urgency-now",
+        "color": "CF222E",
+        "description": "Immediate urgency."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "waiting-review",
+        "color": "D29922",
+        "description": "Inspect the result or PR for feedback or a pending decision."
+      },
+      {
+        "type": "create-label",
+        "kind": "create",
+        "name": "wip",
+        "color": "D29922",
+        "description": "Work item is actively in progress."
+      }
+    ],
+    "errors": [],
+    "record": {
+      "schemaVersion": 1,
+      "capability": {
+        "id": "labels",
+        "provider": "github",
+        "version": "5"
+      },
+      "desiredHash": "00fca0e7107322a36a9e7d1285d7006c7146da124fcde0f481da30f11d2d74bf",
+      "observedHash": "4f7e1be1104e982e7a201660f5aa525f9e125ec42370d840def506b2f39a633f",
+      "targetHash": "4f7e1be1104e982e7a201660f5aa525f9e125ec42370d840def506b2f39a633f",
+      "operations": [
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "agent-working",
+          "color": "D29922",
+          "description": "An agent holds the host reservation; wait before editing."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "blast-radius-high",
+          "color": "0F766E",
+          "description": "Large affected surface."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "blast-radius-low",
+          "color": "C7F0E8",
+          "description": "Small affected surface."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "blast-radius-medium",
+          "color": "4FB3A4",
+          "description": "Medium affected surface."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "execution-failed",
+          "color": "CF222E",
+          "description": "A worker attempt failed; inspect its latest outcome and recovery action."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "future",
+          "color": "8B949E",
+          "description": "Pause implementation; triage, refinement and proposal remain available."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "human-working",
+          "color": "A371F7",
+          "description": "Human reservation: agents must stop and release their work."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "impact-high",
+          "color": "6E40C9",
+          "description": "High impact."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "impact-low",
+          "color": "E9D5FF",
+          "description": "Low impact."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "impact-medium",
+          "color": "A371F7",
+          "description": "Medium impact."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "implement",
+          "color": "1F6FEB",
+          "description": "Owner request to plan and implement this issue in one PR."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "integrate",
+          "color": "238636",
+          "description": "Assess the linked PR after current owner approval and passing checks; never authorizes merge."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "lighthouse:budget-exceeded",
+          "color": "CF222E",
+          "description": "Agent budget exhausted; owner inspects prior attempts and removes this label to reset."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "needs-info",
+          "color": "D876E3",
+          "description": "Triage or refinement needs information; the owner answers the reported question."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "pr-draft",
+          "color": "8B949E",
+          "description": "The linked implementation PR is a draft."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "pr-ready",
+          "color": "238636",
+          "description": "The linked implementation PR is ready for human review."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "propose",
+          "color": "A371F7",
+          "description": "Owner request for a separate proposal PR from current refinement evidence."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "ready",
+          "color": "238636",
+          "description": "Refinement passed; continuation depends on installed policy and future. Never authorizes merge."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "refine",
+          "color": "4DA3FF",
+          "description": "Owner request to refine; installed policy may continue to implementation."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "review",
+          "color": "A371F7",
+          "description": "Work item is awaiting review."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "risk-high",
+          "color": "CF222E",
+          "description": "High delivery risk."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "risk-low",
+          "color": "FFEBE9",
+          "description": "Low delivery risk."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "risk-medium",
+          "color": "F0883E",
+          "description": "Medium delivery risk."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "size-l",
+          "color": "4DA3FF",
+          "description": "Large work item."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "size-m",
+          "color": "80C2FF",
+          "description": "Medium work item."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "size-s",
+          "color": "BFE3FF",
+          "description": "Small work item."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "size-xl",
+          "color": "1F6FEB",
+          "description": "Extra-large work item."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "triage",
+          "color": "8B949E",
+          "description": "Owner request to assess this issue; publication stops at triaged."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "triaged",
+          "color": "4FB3A4",
+          "description": "Owner-admitted triage passed; the owner decides whether to refine."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "urgency-asap",
+          "color": "D29922",
+          "description": "High urgency."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "urgency-normal",
+          "color": "8B949E",
+          "description": "Normal urgency."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "urgency-now",
+          "color": "CF222E",
+          "description": "Immediate urgency."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "waiting-review",
+          "color": "D29922",
+          "description": "Inspect the result or PR for feedback or a pending decision."
+        },
+        {
+          "type": "create-label",
+          "kind": "create",
+          "name": "wip",
+          "color": "D29922",
+          "description": "Work item is actively in progress."
+        }
+      ],
+      "blockedOperations": [],
+      "verified": false
+    }
+  },
+  "authorization": {
+    "required": true,
+    "planHash": "e5333c2542f9887e536298029da8552b049bf66c2293dec05834ca1f1222430f"
+  },
+  "nextAction": "lighthouse capabilities apply --plan-file .lighthouse/reconciliation/labels.plan.json --authorize <plan-hash>"
+}

@@ -1,5 +1,5 @@
 {
-  "name": "herd-architecture",
+  "name": "herd",
   "private": true,
   "devDependencies": {
     "@arcshape/cli": "0.4.0",
@@ -10,11 +10,31 @@
     "@codemirror/lint": "6.9.8",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.2",
+    "@fission-ai/openspec": "1.11.0",
+    "@juangcarmona/lighthouse": "0.15.1",
     "@lezer/highlight": "1.2.5",
-    "esbuild": "0.28.2"
+    "@prodshape/integration-openspec": "0.6.6",
+    "esbuild": "0.28.2",
+    "secretlint": "14.1.0"
   },
   "scripts": {
     "architecture": "arcshape",
-    "build:operator": "node run/build_operator.mjs"
+    "build:operator": "node run/build_operator.mjs",
+    "verify": "./run/check.sh",
+    "verify:foundation": "lighthouse verify",
+    "verify:product": "prodshape validate && prodshape change validate && python3 run/verify_product_citations.py",
+    "verify:architecture": "arcshape validate --links --citations",
+    "verify:specs": "openspec validate --all --strict --no-interactive",
+    "verify:runtime": "./run/check_runtime.sh",
+    "verify:secrets": "node scripts/check-secrets.mjs"
+  },
+  "overrides": {
+    "@fission-ai/openspec": {
+      "cross-spawn": "7.1.2"
+    },
+    "dompurify": "3.5.0",
+    "@mermaid-js/mermaid-cli": {
+      "katex": "0.18.10"
+    }
   }
 }

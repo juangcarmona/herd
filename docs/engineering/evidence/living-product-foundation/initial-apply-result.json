@@ -1,0 +1,505 @@
+{
+  "phase": "preflight",
+  "dryRun": false,
+  "change": "CHG-INITIAL",
+  "actions": [
+    {
+      "kind": "write",
+      "description": "Add ACT-EDGE-RUNTIME at docs/product/model/actors/act-edge-runtime.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/actors/act-edge-runtime.md",
+      "to": "docs/product/model/actors/act-edge-runtime.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add ACT-ENGINEERING-MAINTAINER at docs/product/model/actors/act-engineering-maintainer.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/actors/act-engineering-maintainer.md",
+      "to": "docs/product/model/actors/act-engineering-maintainer.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add ACT-HUMAN-OPERATOR at docs/product/model/actors/act-human-operator.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/actors/act-human-operator.md",
+      "to": "docs/product/model/actors/act-human-operator.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add ACT-INFERENCE-PROVIDER at docs/product/model/actors/act-inference-provider.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/actors/act-inference-provider.md",
+      "to": "docs/product/model/actors/act-inference-provider.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add ACT-INFRASTRUCTURE-OBSERVER at docs/product/model/actors/act-infrastructure-observer.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/actors/act-infrastructure-observer.md",
+      "to": "docs/product/model/actors/act-infrastructure-observer.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add ACT-INFRASTRUCTURE-OWNER at docs/product/model/actors/act-infrastructure-owner.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/actors/act-infrastructure-owner.md",
+      "to": "docs/product/model/actors/act-infrastructure-owner.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add ACT-SECURITY-ADMINISTRATOR at docs/product/model/actors/act-security-administrator.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/actors/act-security-administrator.md",
+      "to": "docs/product/model/actors/act-security-administrator.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add ACT-SPECIALIZED-AGENT at docs/product/model/actors/act-specialized-agent.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/actors/act-specialized-agent.md",
+      "to": "docs/product/model/actors/act-specialized-agent.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BC-AGENT-MANAGEMENT at docs/product/model/domain/bounded-contexts/bc-agent-management.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-agent-management.md",
+      "to": "docs/product/model/domain/bounded-contexts/bc-agent-management.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BC-EXECUTION at docs/product/model/domain/bounded-contexts/bc-execution.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-execution.md",
+      "to": "docs/product/model/domain/bounded-contexts/bc-execution.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BC-INFERENCE-MANAGEMENT at docs/product/model/domain/bounded-contexts/bc-inference-management.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-inference-management.md",
+      "to": "docs/product/model/domain/bounded-contexts/bc-inference-management.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BC-INFRASTRUCTURE-OBSERVABILITY at docs/product/model/domain/bounded-contexts/bc-infrastructure-observability.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-infrastructure-observability.md",
+      "to": "docs/product/model/domain/bounded-contexts/bc-infrastructure-observability.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BC-OPERATOR-EXPERIENCE at docs/product/model/domain/bounded-contexts/bc-operator-experience.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-operator-experience.md",
+      "to": "docs/product/model/domain/bounded-contexts/bc-operator-experience.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BC-POLICY-ENFORCEMENT at docs/product/model/domain/bounded-contexts/bc-policy-enforcement.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/bounded-contexts/bc-policy-enforcement.md",
+      "to": "docs/product/model/domain/bounded-contexts/bc-policy-enforcement.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BR-BOUNDED-EXECUTION at docs/product/model/business-rules/br-bounded-execution.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/business-rules/br-bounded-execution.md",
+      "to": "docs/product/model/business-rules/br-bounded-execution.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BR-DEFINITION-NO-GRANTS at docs/product/model/business-rules/br-definition-no-grants.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/business-rules/br-definition-no-grants.md",
+      "to": "docs/product/model/business-rules/br-definition-no-grants.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BR-EVIDENCE-PROVENANCE at docs/product/model/business-rules/br-evidence-provenance.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/business-rules/br-evidence-provenance.md",
+      "to": "docs/product/model/business-rules/br-evidence-provenance.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BR-EXACT-GRANTS at docs/product/model/business-rules/br-exact-grants.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/business-rules/br-exact-grants.md",
+      "to": "docs/product/model/business-rules/br-exact-grants.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BR-INFERENCE-ADMISSION at docs/product/model/business-rules/br-inference-admission.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/business-rules/br-inference-admission.md",
+      "to": "docs/product/model/business-rules/br-inference-admission.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add BR-KERNEL-IDENTITY at docs/product/model/business-rules/br-kernel-identity.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/business-rules/br-kernel-identity.md",
+      "to": "docs/product/model/business-rules/br-kernel-identity.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add CON-INFRASTRUCTURE-INDEPENDENCE at docs/product/model/requirements/constraints/con-infrastructure-independence.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/requirements/constraints/con-infrastructure-independence.md",
+      "to": "docs/product/model/requirements/constraints/con-infrastructure-independence.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add CON-NO-REAL-MUTATION at docs/product/model/requirements/constraints/con-no-real-mutation.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/requirements/constraints/con-no-real-mutation.md",
+      "to": "docs/product/model/requirements/constraints/con-no-real-mutation.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add CON-TRUSTED-LAN-BASELINE at docs/product/model/requirements/constraints/con-trusted-lan-baseline.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/requirements/constraints/con-trusted-lan-baseline.md",
+      "to": "docs/product/model/requirements/constraints/con-trusted-lan-baseline.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add FR-BOUNDED-ASSESSMENT at docs/product/model/requirements/functional/fr-bounded-assessment.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/requirements/functional/fr-bounded-assessment.md",
+      "to": "docs/product/model/requirements/functional/fr-bounded-assessment.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add FR-PRIVATE-DEFINITIONS at docs/product/model/requirements/functional/fr-private-definitions.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/requirements/functional/fr-private-definitions.md",
+      "to": "docs/product/model/requirements/functional/fr-private-definitions.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add FR-PRIVATE-TELEMETRY at docs/product/model/requirements/functional/fr-private-telemetry.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/requirements/functional/fr-private-telemetry.md",
+      "to": "docs/product/model/requirements/functional/fr-private-telemetry.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add JRN-ASSESS-INFRASTRUCTURE at docs/product/model/journeys/jrn-assess-infrastructure.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/journeys/jrn-assess-infrastructure.md",
+      "to": "docs/product/model/journeys/jrn-assess-infrastructure.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add JRN-EVOLVE-AGENT-DEFINITION at docs/product/model/journeys/jrn-evolve-agent-definition.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/journeys/jrn-evolve-agent-definition.md",
+      "to": "docs/product/model/journeys/jrn-evolve-agent-definition.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add QR-AGENT-ISOLATION at docs/product/model/requirements/quality/qr-agent-isolation.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/requirements/quality/qr-agent-isolation.md",
+      "to": "docs/product/model/requirements/quality/qr-agent-isolation.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add SB-DENY-UNGRANTED-READ at docs/product/model/behaviours/sb-deny-ungranted-read.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/behaviours/sb-deny-ungranted-read.md",
+      "to": "docs/product/model/behaviours/sb-deny-ungranted-read.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add TERM-AGENT-INSTANCE at docs/product/model/domain/terms/term-agent-instance.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-agent-instance.md",
+      "to": "docs/product/model/domain/terms/term-agent-instance.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add TERM-AGENT-TYPE at docs/product/model/domain/terms/term-agent-type.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-agent-type.md",
+      "to": "docs/product/model/domain/terms/term-agent-type.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add TERM-CAPABILITY-GRANT at docs/product/model/domain/terms/term-capability-grant.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-capability-grant.md",
+      "to": "docs/product/model/domain/terms/term-capability-grant.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add TERM-EXECUTION at docs/product/model/domain/terms/term-execution.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-execution.md",
+      "to": "docs/product/model/domain/terms/term-execution.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add TERM-OBSERVATION at docs/product/model/domain/terms/term-observation.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-observation.md",
+      "to": "docs/product/model/domain/terms/term-observation.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add TERM-VERIFIED-RESULT at docs/product/model/domain/terms/term-verified-result.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/domain/terms/term-verified-result.md",
+      "to": "docs/product/model/domain/terms/term-verified-result.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add UC-CONSULT-AGENT at docs/product/model/use-cases/uc-consult-agent.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/use-cases/uc-consult-agent.md",
+      "to": "docs/product/model/use-cases/uc-consult-agent.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add UC-EDIT-AGENT-DEFINITION at docs/product/model/use-cases/uc-edit-agent-definition.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/use-cases/uc-edit-agent-definition.md",
+      "to": "docs/product/model/use-cases/uc-edit-agent-definition.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add UC-INSPECT-EXECUTION at docs/product/model/use-cases/uc-inspect-execution.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/use-cases/uc-inspect-execution.md",
+      "to": "docs/product/model/use-cases/uc-inspect-execution.md"
+    },
+    {
+      "kind": "write",
+      "description": "Add UC-READ-OBSERVATIONS at docs/product/model/use-cases/uc-read-observations.md",
+      "from": "docs/product/changes/active/chg-initial/proposed/use-cases/uc-read-observations.md",
+      "to": "docs/product/model/use-cases/uc-read-observations.md"
+    },
+    {
+      "kind": "set-status",
+      "description": "Set CHG-INITIAL status to applied",
+      "from": "docs/product/changes/active/chg-initial/change.md"
+    },
+    {
+      "kind": "move-change",
+      "description": "Move change to docs/product/changes/completed/chg-initial",
+      "from": "docs/product/changes/active/chg-initial",
+      "to": "docs/product/changes/completed/chg-initial"
+    }
+  ],
+  "diff": {
+    "added": [
+      {
+        "id": "ACT-EDGE-RUNTIME",
+        "file": "docs/product/model/actors/act-edge-runtime.md",
+        "kind": "added",
+        "digest": "sha256:c34a3d6d23d9c7ac788c270089485161ca45bf6d90412948ba03ece82b32956a"
+      },
+      {
+        "id": "ACT-ENGINEERING-MAINTAINER",
+        "file": "docs/product/model/actors/act-engineering-maintainer.md",
+        "kind": "added",
+        "digest": "sha256:185e4f770c57bfe68163c65bb216114ba0f4e048132a62c7caf5fa9bc5b6ac23"
+      },
+      {
+        "id": "ACT-HUMAN-OPERATOR",
+        "file": "docs/product/model/actors/act-human-operator.md",
+        "kind": "added",
+        "digest": "sha256:641629d12929ed67f0a06c5d34f15705fc58fd0240ed1b3c6fcee724b1691f63"
+      },
+      {
+        "id": "ACT-INFERENCE-PROVIDER",
+        "file": "docs/product/model/actors/act-inference-provider.md",
+        "kind": "added",
+        "digest": "sha256:b4d8b6684644bd3cba9256eb163c40f1e26814ab5e76ae651e596f0edddf19db"
+      },
+      {
+        "id": "ACT-INFRASTRUCTURE-OBSERVER",
+        "file": "docs/product/model/actors/act-infrastructure-observer.md",
+        "kind": "added",
+        "digest": "sha256:eb6cab711eaa3a87298a4faaaa5518696aa211ed9c874577ce8725927e5657c7"
+      },
+      {
+        "id": "ACT-INFRASTRUCTURE-OWNER",
+        "file": "docs/product/model/actors/act-infrastructure-owner.md",
+        "kind": "added",
+        "digest": "sha256:0997931fecc054da8e8414b8864d37c6c44c49840c6f55181654283978452f14"
+      },
+      {
+        "id": "ACT-SECURITY-ADMINISTRATOR",
+        "file": "docs/product/model/actors/act-security-administrator.md",
+        "kind": "added",
+        "digest": "sha256:0c953dd01c38dfd25e736e16fe55864d0b6fd04d18f650eaa57dc180ad021ca6"
+      },
+      {
+        "id": "ACT-SPECIALIZED-AGENT",
+        "file": "docs/product/model/actors/act-specialized-agent.md",
+        "kind": "added",
+        "digest": "sha256:f98118762b093a03f724a4941890bdcfc41e08f0be063f86bfd2fa0b11ab5a9d"
+      },
+      {
+        "id": "SB-DENY-UNGRANTED-READ",
+        "file": "docs/product/model/behaviours/sb-deny-ungranted-read.md",
+        "kind": "added",
+        "digest": "sha256:953cb0a5b4eb708f60fa418a5d5fe48f541a503400bd02a955f401ff77c02d22"
+      },
+      {
+        "id": "BR-BOUNDED-EXECUTION",
+        "file": "docs/product/model/business-rules/br-bounded-execution.md",
+        "kind": "added",
+        "digest": "sha256:396fefadab6ad5d5b4e12c0746db5cfa60fc2043d270d5ab90beb49457684c5d"
+      },
+      {
+        "id": "BR-DEFINITION-NO-GRANTS",
+        "file": "docs/product/model/business-rules/br-definition-no-grants.md",
+        "kind": "added",
+        "digest": "sha256:199793379371b12ab40612025350cb5a44c2817ecba78a9b456647909e884059"
+      },
+      {
+        "id": "BR-EVIDENCE-PROVENANCE",
+        "file": "docs/product/model/business-rules/br-evidence-provenance.md",
+        "kind": "added",
+        "digest": "sha256:6a6fbbebe59411ccde57935fa845b6fb2bfe96b642be8da9b50c312ec1774342"
+      },
+      {
+        "id": "BR-EXACT-GRANTS",
+        "file": "docs/product/model/business-rules/br-exact-grants.md",
+        "kind": "added",
+        "digest": "sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8"
+      },
+      {
+        "id": "BR-INFERENCE-ADMISSION",
+        "file": "docs/product/model/business-rules/br-inference-admission.md",
+        "kind": "added",
+        "digest": "sha256:329effd18bccd4239d284eaf4b0e03a39105586517cc8d744d3895f4ae66d383"
+      },
+      {
+        "id": "BR-KERNEL-IDENTITY",
+        "file": "docs/product/model/business-rules/br-kernel-identity.md",
+        "kind": "added",
+        "digest": "sha256:401c53202b45395785dd533a7d3a5a309b9b439efe8b5e5cba16abbd27fa86bc"
+      },
+      {
+        "id": "BC-AGENT-MANAGEMENT",
+        "file": "docs/product/model/domain/bounded-contexts/bc-agent-management.md",
+        "kind": "added",
+        "digest": "sha256:9673db2964a00b97a489013b41bce1cc04df9a2b954cc10511c508a0a0a7b020"
+      },
+      {
+        "id": "BC-EXECUTION",
+        "file": "docs/product/model/domain/bounded-contexts/bc-execution.md",
+        "kind": "added",
+        "digest": "sha256:7cb08bdb1a5d8781948369deb817c47c87b53d63ba8002b9e48e1b425994d4b2"
+      },
+      {
+        "id": "BC-INFERENCE-MANAGEMENT",
+        "file": "docs/product/model/domain/bounded-contexts/bc-inference-management.md",
+        "kind": "added",
+        "digest": "sha256:24a54135ee02ed502e89a4a160ce7aec4c3539ce1ab9467eee69d1425a7ef554"
+      },
+      {
+        "id": "BC-INFRASTRUCTURE-OBSERVABILITY",
+        "file": "docs/product/model/domain/bounded-contexts/bc-infrastructure-observability.md",
+        "kind": "added",
+        "digest": "sha256:0ed04a9d33bf882e44a8c19914e50b9bb15d61c5760e4e61ec77059d365a63e3"
+      },
+      {
+        "id": "BC-OPERATOR-EXPERIENCE",
+        "file": "docs/product/model/domain/bounded-contexts/bc-operator-experience.md",
+        "kind": "added",
+        "digest": "sha256:25b969123da1633c9021afe73d48c4831e769d7e6dc661bfde8003316b9107b3"
+      },
+      {
+        "id": "BC-POLICY-ENFORCEMENT",
+        "file": "docs/product/model/domain/bounded-contexts/bc-policy-enforcement.md",
+        "kind": "added",
+        "digest": "sha256:d1e8e2a1d6490c7d1cc862bc041b8c098398d2414e52a9b830e9e1dd7db6e314"
+      },
+      {
+        "id": "TERM-AGENT-INSTANCE",
+        "file": "docs/product/model/domain/terms/term-agent-instance.md",
+        "kind": "added",
+        "digest": "sha256:cb38761cdae7f74cf23ecab80286b6f29dc4f9dfbb376ec47c85059e583ce430"
+      },
+      {
+        "id": "TERM-AGENT-TYPE",
+        "file": "docs/product/model/domain/terms/term-agent-type.md",
+        "kind": "added",
+        "digest": "sha256:b82df5e1512a12a651519a8513731697126c187e062f029a1de47c839fcba79b"
+      },
+      {
+        "id": "TERM-CAPABILITY-GRANT",
+        "file": "docs/product/model/domain/terms/term-capability-grant.md",
+        "kind": "added",
+        "digest": "sha256:cccd44cdebd1cd62678668b5aade154b277ba91f027e6f6f79214fc40a319364"
+      },
+      {
+        "id": "TERM-EXECUTION",
+        "file": "docs/product/model/domain/terms/term-execution.md",
+        "kind": "added",
+        "digest": "sha256:06e4fdec29b741bc920251a30ff552267964a743034f0987ce87c29d0dd914eb"
+      },
+      {
+        "id": "TERM-OBSERVATION",
+        "file": "docs/product/model/domain/terms/term-observation.md",
+        "kind": "added",
+        "digest": "sha256:35f82b09445f55683391cb9dcbd5561409c04adc4e798d4b5833c304826058d2"
+      },
+      {
+        "id": "TERM-VERIFIED-RESULT",
+        "file": "docs/product/model/domain/terms/term-verified-result.md",
+        "kind": "added",
+        "digest": "sha256:cd9a327c1bacceb3c9811559a31d719c5a31302a012f9c8583c5dcf7ebb70b71"
+      },
+      {
+        "id": "JRN-ASSESS-INFRASTRUCTURE",
+        "file": "docs/product/model/journeys/jrn-assess-infrastructure.md",
+        "kind": "added",
+        "digest": "sha256:a4fe5373f48e80a959468e0b69724c1f7ec7fb5b5b3a2e779b4a61e91a0f622c"
+      },
+      {
+        "id": "JRN-EVOLVE-AGENT-DEFINITION",
+        "file": "docs/product/model/journeys/jrn-evolve-agent-definition.md",
+        "kind": "added",
+        "digest": "sha256:bc9a687f4eb2c4ac3126d92f1093d9257fc64579b4078d8ce933620a47f53f91"
+      },
+      {
+        "id": "CON-INFRASTRUCTURE-INDEPENDENCE",
+        "file": "docs/product/model/requirements/constraints/con-infrastructure-independence.md",
+        "kind": "added",
+        "digest": "sha256:ff69f3f7c95a39b0623a28368de9e4da8d3c3baa1260315327bbbbeda432608d"
+      },
+      {
+        "id": "CON-NO-REAL-MUTATION",
+        "file": "docs/product/model/requirements/constraints/con-no-real-mutation.md",
+        "kind": "added",
+        "digest": "sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55"
+      },
+      {
+        "id": "CON-TRUSTED-LAN-BASELINE",
+        "file": "docs/product/model/requirements/constraints/con-trusted-lan-baseline.md",
+        "kind": "added",
+        "digest": "sha256:ae421f6e31b55f441012cb43451862d43e583eedc0e6c2ad1debf0efa7e1c068"
+      },
+      {
+        "id": "FR-BOUNDED-ASSESSMENT",
+        "file": "docs/product/model/requirements/functional/fr-bounded-assessment.md",
+        "kind": "added",
+        "digest": "sha256:d069f6151acff8e1b38ea6a0608c0f6f7674a3a1be844be60ab37733e6cf4da7"
+      },
+      {
+        "id": "FR-PRIVATE-DEFINITIONS",
+        "file": "docs/product/model/requirements/functional/fr-private-definitions.md",
+        "kind": "added",
+        "digest": "sha256:a1cc4321882f4f01cf29f059c3f89e2a229cd49c6e46003c8d123a75fd1f3c9a"
+      },
+      {
+        "id": "FR-PRIVATE-TELEMETRY",
+        "file": "docs/product/model/requirements/functional/fr-private-telemetry.md",
+        "kind": "added",
+        "digest": "sha256:3f0201094c2d404e0af639180191a372fba2375b6f7795285af3f6bcee33ee51"
+      },
+      {
+        "id": "QR-AGENT-ISOLATION",
+        "file": "docs/product/model/requirements/quality/qr-agent-isolation.md",
+        "kind": "added",
+        "digest": "sha256:ddefada830b71519b4ffe91c352e36b9fd74f750f677c26e11add53784cc00c2"
+      },
+      {
+        "id": "UC-CONSULT-AGENT",
+        "file": "docs/product/model/use-cases/uc-consult-agent.md",
+        "kind": "added",
+        "digest": "sha256:71a51658bc4d77f928935852b79772587341e8ff660cca566bbe85adf3cc5dcb"
+      },
+      {
+        "id": "UC-EDIT-AGENT-DEFINITION",
+        "file": "docs/product/model/use-cases/uc-edit-agent-definition.md",
+        "kind": "added",
+        "digest": "sha256:6e94add99222c7d6d1891404146d01e0e56292d77e6bee38dc5930d2fb8cdc21"
+      },
+      {
+        "id": "UC-INSPECT-EXECUTION",
+        "file": "docs/product/model/use-cases/uc-inspect-execution.md",
+        "kind": "added",
+        "digest": "sha256:d26a361755fb4e972ec3ec6be01c57b3a6930c7b774fdd56524f1a2a7a4c1f77"
+      },
+      {
+        "id": "UC-READ-OBSERVATIONS",
+        "file": "docs/product/model/use-cases/uc-read-observations.md",
+        "kind": "added",
+        "digest": "sha256:6c33016475febf1180da49d34febd4b7efae9ceaa7e949ec71ecd9687b7f1ea6"
+      }
+    ],
+    "modified": [],
+    "removed": []
+  },
+  "affectedCitations": []
+}

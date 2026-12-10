@@ -1,0 +1,50 @@
+Capability adoption: adopted
+Capability: labels@5 (github)
+Repository: juangcarmona/herd
+Remote writes: none
+Authorization: e5333c2542f9887e536298029da8552b049bf66c2293dec05834ca1f1222430f
+  preserved accessibility
+  unchanged agent-working
+  unchanged blast-radius-high
+  unchanged blast-radius-low
+  unchanged blast-radius-medium
+  preserved bug
+  preserved documentation
+  preserved duplicate
+  preserved enhancement
+  unchanged execution-failed
+  unchanged future
+  preserved good first issue
+  preserved help wanted
+  unchanged human-working
+  unchanged impact-high
+  unchanged impact-low
+  unchanged impact-medium
+  unchanged implement
+  unchanged integrate
+  preserved invalid
+  unchanged lighthouse:budget-exceeded
+  unchanged needs-info
+  unchanged pr-draft
+  unchanged pr-ready
+  unchanged propose
+  preserved question
+  unchanged ready
+  unchanged refine
+  unchanged review
+  unchanged risk-high
+  unchanged risk-low
+  unchanged risk-medium
+  unchanged size-l
+  unchanged size-m
+  unchanged size-s
+  unchanged size-xl
+  unchanged triage
+  unchanged triaged
+  unchanged urgency-asap
+  unchanged urgency-normal
+  unchanged urgency-now
+  unchanged waiting-review
+  unchanged wip
+  preserved wontfix
+Next: lighthouse capabilities apply --plan-file .lighthouse/reconciliation/labels.plan.json --authorize <plan-hash>

@@ -1,0 +1,182 @@
+
+> verify:foundation
+> lighthouse verify
+
+Lighthouse manifest, repository boundaries and managed projection are valid.
+
+> verify:product
+> prodshape validate && prodshape change validate && prodshape citations verify --provider openspec
+
+warning PRODUCT105 docs/product/changes/active/chg-collaborative-herd/proposed/business-rules/br-no-circular-automation.md [BR-NO-CIRCULAR-AUTOMATION]: Business rule 'BR-NO-CIRCULAR-AUTOMATION' has no consumers
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-directory.md [BC-DIRECTORY]: No domain term is defined in bounded context 'BC-DIRECTORY'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-evaluation.md [BC-EVALUATION]: No domain term is defined in bounded context 'BC-EVALUATION'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-incidents.md [BC-INCIDENTS]: No domain term is defined in bounded context 'BC-INCIDENTS'
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-conversation.md [TERM-CONVERSATION]: Domain term 'TERM-CONVERSATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-council.md [TERM-COUNCIL]: Domain term 'TERM-COUNCIL' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-hypothesis.md [TERM-HYPOTHESIS]: Domain term 'TERM-HYPOTHESIS' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-message.md [TERM-MESSAGE]: Domain term 'TERM-MESSAGE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-mission.md [TERM-MISSION]: Domain term 'TERM-MISSION' has no incoming uses-terms relationship
+warning PRODUCT107 docs/product/model/domain/bounded-contexts/bc-inference-management.md [BC-INFERENCE-MANAGEMENT]: No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'
+warning PRODUCT107 docs/product/model/domain/bounded-contexts/bc-operator-experience.md [BC-OPERATOR-EXPERIENCE]: No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'
+warning PRODUCT106 docs/product/model/domain/terms/term-agent-instance.md [TERM-AGENT-INSTANCE]: Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-agent-type.md [TERM-AGENT-TYPE]: Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-capability-grant.md [TERM-CAPABILITY-GRANT]: Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-execution.md [TERM-EXECUTION]: Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-observation.md [TERM-OBSERVATION]: Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-verified-result.md [TERM-VERIFIED-RESULT]: Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship
+0 error(s), 17 warning(s) across 40 artifact(s)
+warning PRODUCT105 docs/product/changes/active/chg-collaborative-herd/proposed/business-rules/br-no-circular-automation.md [BR-NO-CIRCULAR-AUTOMATION]: Business rule 'BR-NO-CIRCULAR-AUTOMATION' has no consumers
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-directory.md [BC-DIRECTORY]: No domain term is defined in bounded context 'BC-DIRECTORY'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-evaluation.md [BC-EVALUATION]: No domain term is defined in bounded context 'BC-EVALUATION'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-incidents.md [BC-INCIDENTS]: No domain term is defined in bounded context 'BC-INCIDENTS'
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-conversation.md [TERM-CONVERSATION]: Domain term 'TERM-CONVERSATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-council.md [TERM-COUNCIL]: Domain term 'TERM-COUNCIL' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-hypothesis.md [TERM-HYPOTHESIS]: Domain term 'TERM-HYPOTHESIS' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-message.md [TERM-MESSAGE]: Domain term 'TERM-MESSAGE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-mission.md [TERM-MISSION]: Domain term 'TERM-MISSION' has no incoming uses-terms relationship
+warning PRODUCT107 docs/product/model/domain/bounded-contexts/bc-inference-management.md [BC-INFERENCE-MANAGEMENT]: No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'
+warning PRODUCT107 docs/product/model/domain/bounded-contexts/bc-operator-experience.md [BC-OPERATOR-EXPERIENCE]: No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'
+warning PRODUCT106 docs/product/model/domain/terms/term-agent-instance.md [TERM-AGENT-INSTANCE]: Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-agent-type.md [TERM-AGENT-TYPE]: Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-capability-grant.md [TERM-CAPABILITY-GRANT]: Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-execution.md [TERM-EXECUTION]: Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-observation.md [TERM-OBSERVATION]: Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-verified-result.md [TERM-VERIFIED-RESULT]: Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship
+0 error(s), 17 warning(s) across 40 accepted artifact(s) and 1 live change(s)
+provider openspec 0.26.1, root openspec
+bound	openspec/changes/trusted-lan-investigation/proposal.md [trusted-lan-investigation]	6 citation(s)
+bound	openspec/changes/trusted-lan-investigation/design.md [trusted-lan-investigation]	6 citation(s)
+bound	openspec/changes/trusted-lan-investigation/tasks.md [trusted-lan-investigation]	6 citation(s)
+bound	openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md [trusted-lan-investigation]	6 citation(s)
+bound	openspec/changes/living-product-foundation/proposal.md [living-product-foundation]	4 citation(s)
+bound	openspec/changes/living-product-foundation/design.md [living-product-foundation]	5 citation(s)
+bound	openspec/changes/living-product-foundation/tasks.md [living-product-foundation]	3 citation(s)
+bound	openspec/changes/living-product-foundation/specs/engineering-foundation/spec.md [living-product-foundation]	3 citation(s)
+current	BR-KERNEL-IDENTITY	openspec/changes/trusted-lan-investigation/proposal.md:29
+current	BR-EXACT-GRANTS	openspec/changes/trusted-lan-investigation/proposal.md:30
+current	BR-BOUNDED-EXECUTION	openspec/changes/trusted-lan-investigation/proposal.md:31
+current	BR-INFERENCE-ADMISSION	openspec/changes/trusted-lan-investigation/proposal.md:32
+current	CON-NO-REAL-MUTATION	openspec/changes/trusted-lan-investigation/proposal.md:33
+current	CON-TRUSTED-LAN-BASELINE	openspec/changes/trusted-lan-investigation/proposal.md:34
+current	BR-KERNEL-IDENTITY	openspec/changes/trusted-lan-investigation/design.md:29
+current	BR-EXACT-GRANTS	openspec/changes/trusted-lan-investigation/design.md:30
+current	BR-BOUNDED-EXECUTION	openspec/changes/trusted-lan-investigation/design.md:31
+current	BR-INFERENCE-ADMISSION	openspec/changes/trusted-lan-investigation/design.md:32
+current	CON-NO-REAL-MUTATION	openspec/changes/trusted-lan-investigation/design.md:33
+current	CON-TRUSTED-LAN-BASELINE	openspec/changes/trusted-lan-investigation/design.md:34
+current	BR-KERNEL-IDENTITY	openspec/changes/trusted-lan-investigation/tasks.md:21
+current	BR-EXACT-GRANTS	openspec/changes/trusted-lan-investigation/tasks.md:22
+current	BR-BOUNDED-EXECUTION	openspec/changes/trusted-lan-investigation/tasks.md:23
+current	BR-INFERENCE-ADMISSION	openspec/changes/trusted-lan-investigation/tasks.md:24
+current	CON-NO-REAL-MUTATION	openspec/changes/trusted-lan-investigation/tasks.md:25
+current	CON-TRUSTED-LAN-BASELINE	openspec/changes/trusted-lan-investigation/tasks.md:26
+current	BR-KERNEL-IDENTITY	openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md:38
+current	BR-EXACT-GRANTS	openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md:39
+current	BR-BOUNDED-EXECUTION	openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md:40
+current	BR-INFERENCE-ADMISSION	openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md:41
+current	CON-NO-REAL-MUTATION	openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md:42
+current	CON-TRUSTED-LAN-BASELINE	openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md:43
+current	CON-INFRASTRUCTURE-INDEPENDENCE	openspec/changes/living-product-foundation/proposal.md:32
+current	CON-NO-REAL-MUTATION	openspec/changes/living-product-foundation/proposal.md:33
+current	BR-EXACT-GRANTS	openspec/changes/living-product-foundation/proposal.md:34
+current	FR-BOUNDED-ASSESSMENT	openspec/changes/living-product-foundation/proposal.md:35
+current	BR-KERNEL-IDENTITY	openspec/changes/living-product-foundation/design.md:34
+current	BR-EXACT-GRANTS	openspec/changes/living-product-foundation/design.md:35
+current	BR-DEFINITION-NO-GRANTS	openspec/changes/living-product-foundation/design.md:36
+current	BR-INFERENCE-ADMISSION	openspec/changes/living-product-foundation/design.md:37
+current	CON-TRUSTED-LAN-BASELINE	openspec/changes/living-product-foundation/design.md:38
+current	CON-INFRASTRUCTURE-INDEPENDENCE	openspec/changes/living-product-foundation/tasks.md:29
+current	CON-NO-REAL-MUTATION	openspec/changes/living-product-foundation/tasks.md:30
+current	FR-BOUNDED-ASSESSMENT	openspec/changes/living-product-foundation/tasks.md:31
+current	CON-INFRASTRUCTURE-INDEPENDENCE	openspec/changes/living-product-foundation/specs/engineering-foundation/spec.md:38
+current	CON-NO-REAL-MUTATION	openspec/changes/living-product-foundation/specs/engineering-foundation/spec.md:39
+current	BR-DEFINITION-NO-GRANTS	openspec/changes/living-product-foundation/specs/engineering-foundation/spec.md:40
+warning PRODUCT105 docs/product/changes/active/chg-collaborative-herd/proposed/business-rules/br-no-circular-automation.md [BR-NO-CIRCULAR-AUTOMATION]: Business rule 'BR-NO-CIRCULAR-AUTOMATION' has no consumers
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-directory.md [BC-DIRECTORY]: No domain term is defined in bounded context 'BC-DIRECTORY'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-evaluation.md [BC-EVALUATION]: No domain term is defined in bounded context 'BC-EVALUATION'
+warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-incidents.md [BC-INCIDENTS]: No domain term is defined in bounded context 'BC-INCIDENTS'
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-conversation.md [TERM-CONVERSATION]: Domain term 'TERM-CONVERSATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-council.md [TERM-COUNCIL]: Domain term 'TERM-COUNCIL' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-hypothesis.md [TERM-HYPOTHESIS]: Domain term 'TERM-HYPOTHESIS' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-message.md [TERM-MESSAGE]: Domain term 'TERM-MESSAGE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-mission.md [TERM-MISSION]: Domain term 'TERM-MISSION' has no incoming uses-terms relationship
+warning PRODUCT107 docs/product/model/domain/bounded-contexts/bc-inference-management.md [BC-INFERENCE-MANAGEMENT]: No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'
+warning PRODUCT107 docs/product/model/domain/bounded-contexts/bc-operator-experience.md [BC-OPERATOR-EXPERIENCE]: No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'
+warning PRODUCT106 docs/product/model/domain/terms/term-agent-instance.md [TERM-AGENT-INSTANCE]: Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-agent-type.md [TERM-AGENT-TYPE]: Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-capability-grant.md [TERM-CAPABILITY-GRANT]: Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-execution.md [TERM-EXECUTION]: Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-observation.md [TERM-OBSERVATION]: Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship
+warning PRODUCT106 docs/product/model/domain/terms/term-verified-result.md [TERM-VERIFIED-RESULT]: Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship
+8 document(s), 8 current: 8 bound, 0 exempt, 0 unclassified
+39 citation(s): 39 current, 0 stale, 0 tampered, 0 unresolved
+
+> verify:architecture
+> arcshape validate --links --citations
+
+Valid arc42 documentation: 12 sections (/home/juan/.codex/worktrees/herd-living-product/herd/docs/architecture)
+ProductShape citations verified: 6 citation(s)
+  - warning PRODUCT105 docs/product/changes/active/chg-collaborative-herd/proposed/business-rules/br-no-circular-automation.md: Business rule 'BR-NO-CIRCULAR-AUTOMATION' has no consumers
+  - warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-directory.md: No domain term is defined in bounded context 'BC-DIRECTORY'
+  - warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-evaluation.md: No domain term is defined in bounded context 'BC-EVALUATION'
+  - warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-incidents.md: No domain term is defined in bounded context 'BC-INCIDENTS'
+  - warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-conversation.md: Domain term 'TERM-CONVERSATION' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-council.md: Domain term 'TERM-COUNCIL' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-hypothesis.md: Domain term 'TERM-HYPOTHESIS' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-message.md: Domain term 'TERM-MESSAGE' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-mission.md: Domain term 'TERM-MISSION' has no incoming uses-terms relationship
+  - warning PRODUCT107 docs/product/model/domain/bounded-contexts/bc-inference-management.md: No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'
+  - warning PRODUCT107 docs/product/model/domain/bounded-contexts/bc-operator-experience.md: No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'
+  - warning PRODUCT106 docs/product/model/domain/terms/term-agent-instance.md: Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/model/domain/terms/term-agent-type.md: Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/model/domain/terms/term-capability-grant.md: Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/model/domain/terms/term-execution.md: Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/model/domain/terms/term-observation.md: Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/model/domain/terms/term-verified-result.md: Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship
+
+> verify:specs
+> openspec validate --all --strict --no-interactive
+
+✓ change/living-product-foundation
+✓ change/trusted-lan-investigation
+Totals: 2 passed, 0 failed (2 items)
+
+> verify:secrets
+> node scripts/check-secrets.mjs
+
+Secretlint passed for 466 candidate source files; ignored state and history were not inspected.
+
+> verify:runtime
+> ./run/check_runtime.sh
+
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Herd.Contracts -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.Contracts/bin/Debug/net10.0/Herd.Contracts.dll
+  Herd.Core -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.Core/bin/Debug/net10.0/Herd.Core.dll
+  AppHost -> /home/juan/.codex/worktrees/herd-living-product/herd/src/AppHost/bin/Debug/net10.0/Herd.AppHost.dll
+  Herd.AgentHost -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.AgentHost/bin/Debug/net10.0/Herd.AgentHost.dll
+  Herd.ControlPlane -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll
+  Herd.EdgeRuntime -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.EdgeRuntime/bin/Debug/net10.0/Herd.EdgeRuntime.dll
+  Suricata -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Suricata/bin/Debug/net10.0/Suricata.dll
+  Herd.Tests -> /home/juan/.codex/worktrees/herd-living-product/herd/src/Herd.Tests/bin/Debug/net10.0/Herd.Tests.dll
+  Herd.Platform.Tests -> /home/juan/.codex/worktrees/herd-living-product/herd/tests/Herd.Platform.Tests/bin/Debug/net10.0/Herd.Platform.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.82
+PASS: 156 identity, scope, inventory and native skill contract checks.
+PASS: 78 platform assertions (configuration, policy, budget, replay, simulation, edge and admission).
+........................................................
+----------------------------------------------------------------------
+Ran 56 tests in 0.109s
+
+OK
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 25.681s
+
+OK
+PASS: 18 pinned operational skills, 70 files; v0.2.1 at a759761f1ce17328a7b46e1836cfe2cec3510365; 6 owned engineering files
+Valid arc42 documentation: 12 sections (/home/juan/.codex/worktrees/herd-living-product/herd/docs/architecture)

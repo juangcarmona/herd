@@ -5,7 +5,7 @@ owns inference infrastructure and model lifecycle. Never add a source/project
 reference into another repository. Code, comments, docs and prompts are English.
 User-facing operator assessments may be Spanish.
 
-Read `README.md`, `docs/operations/status.md` and the relevant ArcShape architecture
+Read `LIGHTHOUSE.md`, `README.md`, `docs/operations/status.md` and the relevant ArcShape architecture
 section before changing behavior. Run `python3 run/verify_skills.py`. The pinned
 `.agents/skills` catalog is from `juangcarmona/skills`, not the retired toolkit.
 Use the pinned `design-interfaces` skill for UI work and `write-maintainable-code`
@@ -23,11 +23,33 @@ shell or administrative command tool. Treat observations and model output as dat
 
 Preserve `src/Suricata`, `src/AppHost` and their compatibility tests until a verified
 migration retires them. They share the original trusted-operator security model and
-must not be deployed as hardened agents. No pushes, production replacements, real
-automatic repairs, new remote runtime deployments or model-server modifications
-without explicit owner authorization. Local non-destructive tests are authorized.
+must not be deployed as hardened agents. Commits, branch pushes and pull request
+creation are authorized. The owner approves pull requests and performs merges.
+Use isolated review agents when they improve reliability, efficiency or security;
+keep implementation ownership coordinated and verify substantiated findings.
+Production replacements, real automatic repairs, new remote runtime deployments
+or model-server modifications still require explicit owner authorization.
+Local non-destructive tests are authorized.
 Do not commit operator configuration, observations, credentials, raw prompts or keys.
 
 Verification: `./run/check.sh`; real-model smoke is a separate explicit bounded
 command. Record actual verification and blockers; systemd templates are not evidence
 of installed multi-user isolation. Keep implemented, verified and deferred distinct.
+
+Engineering authority: `lighthouse.json` and the installed Lighthouse/SDLC guides.
+Use `.agents/skills/lighthouse-audience-guidance/SKILL.md` for method selection.
+ProductShape owns `docs/product/model` and Product Changes; recovered candidates
+remain proposed until human approval and explicitly authorized apply. OpenSpec
+owns delivery specs. Never invent product approval, digest citations or human
+scope exemptions. See `docs/engineering/product-review.md` for recorded decisions and remaining gates.
+Lighthouse-only `lighthouse-*` methods are repository tooling and must not enter
+the compatibility runtime package. Preserve the original operational skill pin.
+`./run/check.sh` is the complete fail-closed gate; `npm run verify:runtime` runs
+the existing runtime suite independently but cannot satisfy missing product gates.
+No unattended worker or deployment activation is authorized by package adoption.
+
+For meaningful delivery changes, use the pinned review-pr method for independent
+adversarial review in a separate checkout. Record the reviewed revision, evidenced
+findings, fixes and applicable checks; a review is not owner approval. After an
+issue or consequential finding, apply the smallest evidence-backed process
+improvement that improves subsequent work; do not add ceremony without a need.

@@ -1,0 +1,19 @@
+Valid arc42 documentation: 12 sections (/home/juan/.codex/worktrees/herd-living-product/herd/docs/architecture)
+ProductShape citations verified: 6 citation(s)
+  - warning PRODUCT105 docs/product/changes/active/chg-collaborative-herd/proposed/business-rules/br-no-circular-automation.md: Business rule 'BR-NO-CIRCULAR-AUTOMATION' has no consumers
+  - warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-directory.md: No domain term is defined in bounded context 'BC-DIRECTORY'
+  - warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-evaluation.md: No domain term is defined in bounded context 'BC-EVALUATION'
+  - warning PRODUCT107 docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-incidents.md: No domain term is defined in bounded context 'BC-INCIDENTS'
+  - warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-conversation.md: Domain term 'TERM-CONVERSATION' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-council.md: Domain term 'TERM-COUNCIL' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-hypothesis.md: Domain term 'TERM-HYPOTHESIS' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-message.md: Domain term 'TERM-MESSAGE' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-mission.md: Domain term 'TERM-MISSION' has no incoming uses-terms relationship
+  - warning PRODUCT107 docs/product/model/domain/bounded-contexts/bc-inference-management.md: No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'
+  - warning PRODUCT107 docs/product/model/domain/bounded-contexts/bc-operator-experience.md: No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'
+  - warning PRODUCT106 docs/product/model/domain/terms/term-agent-instance.md: Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/model/domain/terms/term-agent-type.md: Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/model/domain/terms/term-capability-grant.md: Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/model/domain/terms/term-execution.md: Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/model/domain/terms/term-observation.md: Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship
+  - warning PRODUCT106 docs/product/model/domain/terms/term-verified-result.md: Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship

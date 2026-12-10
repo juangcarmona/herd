@@ -7,3 +7,7 @@ node_modules/
 *.pem
 *.key
 **/launchSettings.json
+
+# Product Definition as Code: regenerable outputs, never canonical.
+.product/generated/
+.product/cache/

@@ -1,0 +1,31 @@
+# Product review and recorded decisions
+
+The complete initial proposal is [CHG-INITIAL](../product/changes/completed/chg-initial/change.md), with forty typed proposed artifacts and source provenance. The owner approved CHG-INITIAL and authorized local apply on 2026-12-10; ProductShape has materialized its forty artifacts. Merge acceptance and runtime qualification remain separate. See [the decision record](product-decisions.md).
+
+## Decision 1: recovered baseline — approved and applied locally
+
+Review the proposed baseline as the starting product contract:
+
+- Independent specialized agents with kernel-authenticated identities, exact independent grants and finite execution/inference budgets.
+- Read-only scoped observations with provenance and explicit unknown or cached state.
+- Existing trusted-LAN specialist consoles and private validated definition editing; definitions cannot grant privileges.
+- Principal-scoped execution metadata; current browser conversation content is session-local.
+- Preserved compatibility application, synthetic actuation only, no claimed per-user login, distributed mTLS, remote command execution or real repair.
+
+The proposal includes eight actors, six candidate language boundaries, six terms, six rules, four use cases, two journeys, three constraints, three functional requirements, one isolation quality requirement and one structured denial example. These describe recovered candidate intent. Historical deployment receipts are provenance, not a new operational certification.
+
+The explicit owner decision covers this proposal and local apply. A later human merge accepts the baseline. It does not approve the entire broader evolution draft.
+
+## Decision 2: first collaboration operator identity — trusted-LAN prototype authorized
+
+The owner selected the existing trusted-LAN boundary for the first read-only prototype. Per-user OIDC follows later; the prototype must not claim per-user confidentiality.
+
+Future OIDC adoption must use an actual shared provider, application client and tested permissions. No issuer, credential or account is invented here.
+
+## Decision 3: communication authority
+
+The proposed first pair is Hawk requesting connectivity evidence from Spider. Approve the exact permitted intent, target nodes/resources, membership visibility and cancellation principal through independent operator policy. An agent definition cannot issue those grants. Existing infrastructure grants are not widened by this proposal.
+
+## Remaining scope boundaries
+
+The pinned [manage-product skill](../../.agents/skills/manage-product/SKILL.md) states: “Human product approval precedes explicitly authorized apply; apply materializes a branch result, and human merge accepts the resulting baseline.” This is also the installed ProductShape initial-change route. That approval and local apply have now been recorded. The [first-slice readiness](first-collaboration-readiness.md) document prepares the journey and tests, and the foundation OpenSpec citations now resolve to the applied canonical artifacts. Broad future-product approval, live grant expansion, merge, push and deployment are separate.

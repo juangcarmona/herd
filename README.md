@@ -117,3 +117,14 @@ future roles, not implemented agents.
 The pinned `.agents/skills` catalog is retained from `juangcarmona/skills` v0.2.1.
 Run `python3 run/verify_skills.py` to verify its 18 skills and 70 file hashes.
 No code or workflow from the retired agent-toolkit is used.
+
+## Living product foundation
+
+The local engineering candidate adopts Lighthouse and retains the existing runtime.
+See [authority adoption and evidence](docs/engineering/adoption.md), the
+[proposed roadmap](docs/engineering/roadmap.md) and the
+[required product decisions](docs/engineering/product-review.md). The owner-approved initial ProductShape baseline is applied locally, with
+canonical citations. Collaborative execution is not yet implemented. The complete
+verification gate checks product citations, authority ownership, source secrets
+and the non-destructive runtime suite. See the recorded product decisions before
+expanding the prototype or operational scope.

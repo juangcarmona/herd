@@ -1,0 +1,129 @@
+{
+  "schema": "product-definition-as-code/diagnostics/v1alpha1",
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "PRODUCT105",
+      "message": "Business rule 'BR-NO-CIRCULAR-AUTOMATION' has no consumers",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/business-rules/br-no-circular-automation.md",
+      "artifact": "BR-NO-CIRCULAR-AUTOMATION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-DIRECTORY'",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-directory.md",
+      "artifact": "BC-DIRECTORY"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-EVALUATION'",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-evaluation.md",
+      "artifact": "BC-EVALUATION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-INCIDENTS'",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/bounded-contexts/bc-incidents.md",
+      "artifact": "BC-INCIDENTS"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-CONVERSATION' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-conversation.md",
+      "artifact": "TERM-CONVERSATION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-COUNCIL' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-council.md",
+      "artifact": "TERM-COUNCIL"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-HYPOTHESIS' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-hypothesis.md",
+      "artifact": "TERM-HYPOTHESIS"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-MESSAGE' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-message.md",
+      "artifact": "TERM-MESSAGE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-MISSION' has no incoming uses-terms relationship",
+      "file": "docs/product/changes/active/chg-collaborative-herd/proposed/domain/terms/term-mission.md",
+      "artifact": "TERM-MISSION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-INFERENCE-MANAGEMENT'",
+      "file": "docs/product/model/domain/bounded-contexts/bc-inference-management.md",
+      "artifact": "BC-INFERENCE-MANAGEMENT"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT107",
+      "message": "No domain term is defined in bounded context 'BC-OPERATOR-EXPERIENCE'",
+      "file": "docs/product/model/domain/bounded-contexts/bc-operator-experience.md",
+      "artifact": "BC-OPERATOR-EXPERIENCE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-AGENT-INSTANCE' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-agent-instance.md",
+      "artifact": "TERM-AGENT-INSTANCE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-AGENT-TYPE' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-agent-type.md",
+      "artifact": "TERM-AGENT-TYPE"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-CAPABILITY-GRANT' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-capability-grant.md",
+      "artifact": "TERM-CAPABILITY-GRANT"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-EXECUTION' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-execution.md",
+      "artifact": "TERM-EXECUTION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-OBSERVATION' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-observation.md",
+      "artifact": "TERM-OBSERVATION"
+    },
+    {
+      "severity": "warning",
+      "code": "PRODUCT106",
+      "message": "Domain term 'TERM-VERIFIED-RESULT' has no incoming uses-terms relationship",
+      "file": "docs/product/model/domain/terms/term-verified-result.md",
+      "artifact": "TERM-VERIFIED-RESULT"
+    }
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 17,
+    "changes": 1
+  }
+}

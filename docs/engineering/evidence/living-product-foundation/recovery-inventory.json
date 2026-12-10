@@ -1,0 +1,433 @@
+{
+  "schema": "product-definition-as-code/recovery-inventory/v1alpha1",
+  "sessionId": "herd-baseline",
+  "items": [
+    {
+      "id": "E-0001",
+      "kind": "repo-file",
+      "path": "AGENTS.md",
+      "digest": "sha256:aee683c8a664ba089d618ce8ab1ad30955be524aa298c7d0b67f499a6692101e",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:18:16.866Z",
+          "artifacts": [
+            "BR-EXACT-GRANTS",
+            "BR-KERNEL-IDENTITY",
+            "CON-INFRASTRUCTURE-INDEPENDENCE",
+            "CON-NO-REAL-MUTATION"
+          ],
+          "note": "Owner security invariants plus local engineering authority guidance; no product acceptance."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:18:16.866Z"
+    },
+    {
+      "id": "E-0002",
+      "kind": "repo-file",
+      "path": "README.md",
+      "digest": "sha256:c75a834e71c97b77ccaad915e85fa1827718c5fe7f2aba0042f48f294c4ccbc9",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:18:17.380Z",
+          "artifacts": [
+            "JRN-ASSESS-INFRASTRUCTURE",
+            "UC-CONSULT-AGENT",
+            "UC-EDIT-AGENT-DEFINITION"
+          ],
+          "note": "Existing runtime description and local foundation links; new collaboration remains proposed."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:18:17.380Z"
+    },
+    {
+      "id": "E-0003",
+      "kind": "repo-file",
+      "path": "docs/operations/status.md",
+      "digest": "sha256:a9e91b1282bf50722fefbce7df9fdbfd355d9825a55f84615b9cc60ba0011050",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:14:37.323Z",
+          "artifacts": [
+            "ACT-HUMAN-OPERATOR",
+            "CON-TRUSTED-LAN-BASELINE",
+            "QR-AGENT-ISOLATION"
+          ],
+          "note": "Bounded current-contract recovery; source behavior and historical documentation do not establish human product approval."
+        },
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:35.459Z",
+          "artifacts": [
+            "ACT-EDGE-RUNTIME",
+            "ACT-ENGINEERING-MAINTAINER",
+            "ACT-HUMAN-OPERATOR",
+            "ACT-INFERENCE-PROVIDER",
+            "ACT-INFRASTRUCTURE-OBSERVER",
+            "ACT-INFRASTRUCTURE-OWNER",
+            "ACT-SECURITY-ADMINISTRATOR",
+            "ACT-SPECIALIZED-AGENT",
+            "CON-INFRASTRUCTURE-INDEPENDENCE",
+            "CON-NO-REAL-MUTATION",
+            "CON-TRUSTED-LAN-BASELINE",
+            "JRN-ASSESS-INFRASTRUCTURE",
+            "JRN-EVOLVE-AGENT-DEFINITION"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:35.460Z"
+    },
+    {
+      "id": "E-0004",
+      "kind": "repo-file",
+      "path": "src/Herd.AgentHost/Program.cs",
+      "digest": "sha256:d1baf212d5ae6c698848b54260a772c6047fb1bcab02f9174f83b9a19a62c0b0",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:14:42.514Z",
+          "artifacts": [
+            "FR-BOUNDED-ASSESSMENT",
+            "UC-CONSULT-AGENT"
+          ],
+          "note": "Bounded current-contract recovery; source behavior and historical documentation do not establish human product approval."
+        },
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:34.330Z",
+          "artifacts": [
+            "UC-CONSULT-AGENT"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:34.331Z"
+    },
+    {
+      "id": "E-0005",
+      "kind": "repo-file",
+      "path": "src/Herd.Contracts/Contracts.cs",
+      "digest": "sha256:fb2b8f3a169df37df90d2f4631f153a2aec0b16ab851aff71e4afa1e40bfd413",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:14:37.824Z",
+          "artifacts": [
+            "TERM-AGENT-INSTANCE",
+            "TERM-CAPABILITY-GRANT",
+            "TERM-EXECUTION",
+            "TERM-OBSERVATION"
+          ],
+          "note": "Bounded current-contract recovery; source behavior and historical documentation do not establish human product approval."
+        },
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:38.813Z",
+          "artifacts": [
+            "TERM-AGENT-INSTANCE",
+            "TERM-AGENT-TYPE",
+            "TERM-CAPABILITY-GRANT",
+            "TERM-EXECUTION",
+            "TERM-OBSERVATION",
+            "TERM-VERIFIED-RESULT"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:38.813Z"
+    },
+    {
+      "id": "E-0006",
+      "kind": "repo-file",
+      "path": "src/Herd.Core/Adapters.cs",
+      "digest": "sha256:cb8e939ecaa0b39e9af637ec44ff41ed308d9bb672719bd1a1067973ecd15f31",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:14:40.707Z",
+          "artifacts": [
+            "BR-EVIDENCE-PROVENANCE",
+            "UC-READ-OBSERVATIONS"
+          ],
+          "note": "Bounded current-contract recovery; source behavior and historical documentation do not establish human product approval."
+        },
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:35.978Z",
+          "artifacts": [
+            "BR-EVIDENCE-PROVENANCE"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:35.978Z"
+    },
+    {
+      "id": "E-0007",
+      "kind": "repo-file",
+      "path": "src/Herd.Core/Admission.cs",
+      "digest": "sha256:d7859e4f2c68dd5e494ae24698faa3cb0229c2147a9d6362cd522fa70bf7a7a8",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:14:39.021Z",
+          "artifacts": [
+            "BR-INFERENCE-ADMISSION"
+          ],
+          "note": "Bounded current-contract recovery; source behavior and historical documentation do not establish human product approval."
+        },
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:37.216Z",
+          "artifacts": [
+            "BR-INFERENCE-ADMISSION"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:37.216Z"
+    },
+    {
+      "id": "E-0008",
+      "kind": "repo-file",
+      "path": "src/Herd.Core/AgentCatalog.cs",
+      "digest": "sha256:13216df5c1d095a5f744d155c82e21b81a2cf7e708bedc53b69803aa69b65995",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:14:41.383Z",
+          "artifacts": [
+            "BR-DEFINITION-NO-GRANTS",
+            "FR-PRIVATE-DEFINITIONS",
+            "UC-EDIT-AGENT-DEFINITION"
+          ],
+          "note": "Bounded current-contract recovery; source behavior and historical documentation do not establish human product approval."
+        },
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:33.200Z",
+          "artifacts": [
+            "BR-DEFINITION-NO-GRANTS",
+            "UC-EDIT-AGENT-DEFINITION"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:33.201Z"
+    },
+    {
+      "id": "E-0009",
+      "kind": "repo-file",
+      "path": "src/Herd.Core/Gateway.cs",
+      "digest": "sha256:e513d8333802c84a37e311f09cffa39cf9eb4379ce513251d0e84e94356e9a19",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:14:38.375Z",
+          "artifacts": [
+            "BR-EXACT-GRANTS",
+            "SB-DENY-UNGRANTED-READ",
+            "UC-READ-OBSERVATIONS"
+          ],
+          "note": "Bounded current-contract recovery; source behavior and historical documentation do not establish human product approval."
+        },
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:34.862Z",
+          "artifacts": [
+            "BR-EXACT-GRANTS",
+            "UC-READ-OBSERVATIONS"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:34.862Z"
+    },
+    {
+      "id": "E-0010",
+      "kind": "repo-file",
+      "path": "src/Herd.Core/State.cs",
+      "digest": "sha256:c625bd1e689510b39ebc2eecdbf3b0558e46d150b6b8a64692879939f53da676",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:14:40.132Z",
+          "artifacts": [
+            "BR-BOUNDED-EXECUTION",
+            "FR-BOUNDED-ASSESSMENT"
+          ],
+          "note": "Bounded current-contract recovery; source behavior and historical documentation do not establish human product approval."
+        },
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:37.798Z",
+          "artifacts": [
+            "BR-BOUNDED-EXECUTION"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:37.799Z"
+    },
+    {
+      "id": "E-0011",
+      "kind": "repo-file",
+      "path": "src/Herd.Core/Telemetry.cs",
+      "digest": "sha256:4b9c0b48520105691a76b9259d1e9f07fb02a776501971cdc9a6040168e18fe3",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:14:41.941Z",
+          "artifacts": [
+            "FR-PRIVATE-TELEMETRY",
+            "UC-INSPECT-EXECUTION"
+          ],
+          "note": "Bounded current-contract recovery; source behavior and historical documentation do not establish human product approval."
+        },
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:33.738Z",
+          "artifacts": [
+            "UC-INSPECT-EXECUTION"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:33.739Z"
+    },
+    {
+      "id": "E-0012",
+      "kind": "repo-file",
+      "path": "src/Herd.Core/Transport.cs",
+      "digest": "sha256:cc5bc07897b0f88c322f6d91e69b9cb5e12c22c02a44c358da0dccd7e388531d",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:14:39.574Z",
+          "artifacts": [
+            "BR-KERNEL-IDENTITY"
+          ],
+          "note": "Bounded current-contract recovery; source behavior and historical documentation do not establish human product approval."
+        },
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:36.672Z",
+          "artifacts": [
+            "BR-KERNEL-IDENTITY"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:36.672Z"
+    },
+    {
+      "id": "E-0013",
+      "kind": "repo-file",
+      "path": "tests/Herd.Platform.Tests/Program.cs",
+      "digest": "sha256:878133de34b1fae2349df30fa84cef85fb2f679ae83db80e9b31b2c947f4a7c0",
+      "authorization": "brief",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:38.340Z",
+          "artifacts": [
+            "FR-BOUNDED-ASSESSMENT",
+            "FR-PRIVATE-DEFINITIONS",
+            "FR-PRIVATE-TELEMETRY",
+            "SB-DENY-UNGRANTED-READ"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:10:42.900Z",
+      "processedAt": "2026-12-10T14:17:38.341Z"
+    },
+    {
+      "id": "E-0014",
+      "kind": "external-file",
+      "title": "Existing architecture building blocks",
+      "authorization": "user",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:39.415Z",
+          "artifacts": [
+            "BC-AGENT-MANAGEMENT",
+            "BC-EXECUTION",
+            "BC-INFERENCE-MANAGEMENT",
+            "BC-INFRASTRUCTURE-OBSERVABILITY",
+            "BC-OPERATOR-EXPERIENCE",
+            "BC-POLICY-ENFORCEMENT"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:17:31.885Z",
+      "path": "docs/architecture/05-building-block-view/README.md",
+      "digest": "sha256:6bfcbce0fa8e130e9f64700e0cfb033556815576780be09264cb6f8507b1525e",
+      "processedAt": "2026-12-10T14:17:39.416Z"
+    },
+    {
+      "id": "E-0015",
+      "kind": "external-file",
+      "title": "Historical container qualification receipt",
+      "authorization": "user",
+      "status": "processed",
+      "findings": [
+        {
+          "classification": "represented",
+          "recordedAt": "2026-12-10T14:17:39.936Z",
+          "artifacts": [
+            "QR-AGENT-ISOLATION"
+          ],
+          "note": "Recovered contract candidates, not accepted intent. Historical receipts do not certify current deployment."
+        }
+      ],
+      "addedAt": "2026-12-10T14:17:32.547Z",
+      "path": "docs/operations/aspire-container-verification.json",
+      "digest": "sha256:d7263a1574a4a633d35770bd81bb47f4a8e5c151a27236c7f0c7b7312774b6e8",
+      "processedAt": "2026-12-10T14:17:39.936Z"
+    }
+  ]
+}
