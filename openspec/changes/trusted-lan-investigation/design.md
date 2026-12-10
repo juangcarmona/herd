@@ -89,9 +89,9 @@ A conversation is an ordered retained container. Each investigation task moves
 from accepted to running/waiting-child, then completed, denied, failed, cancelled,
 expired, budget-exceeded or uncertain. Terminal states do not reopen. One
 transaction resolves a result/cancel race: a committed terminal result is retained;
-an earlier cancellation denies late completion and records the late observation
-without turning cancellation into success. Same-content duplicate commands return
-the original state; conflicting content under the key fails without a new attempt.
+an earlier cancellation denies late completion without turning cancellation into
+success. Same-content create/delegate retries return the retained state; conflicting
+content under the key fails without a new attempt.
 
 Before every model or infrastructure effect, reserve parent allowance durably,
 then pass the existing per-agent ledger/policy check. No refund occurs merely

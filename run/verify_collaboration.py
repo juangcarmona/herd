@@ -23,7 +23,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests'))
-from test_process_integration import DOTNET, uds
+from test_process_integration import DOTNET
 
 URL = 'http://127.0.0.1:17640'
 TERMINAL = {'completed', 'denied', 'failed', 'cancelled', 'expired', 'budget-exceeded', 'uncertain'}
@@ -321,7 +321,7 @@ def verify(fixture, browser):
     fixture.start_gateway()
     recovered = http('/operator/conversations/' + interrupted['id'])[1]
     assert recovered['status'] == 'uncertain', recovered
-    ready = json.loads(uds(fixture.socket, '/health/ready')[1])
+    ready = json.loads(fixture.agent_request('hawk', '/health/ready')[1])
     assert ready['inference'] == 'quarantined', ready
     status, refused = http('/operator/conversations', dict(question='No replay while upstream outcome is uncertain.', idempotencyKey=uuid.uuid4().hex))
     assert status in (200, 202)
@@ -329,7 +329,7 @@ def verify(fixture, browser):
     assert SyntheticModel.calls == calls, 'Restart quarantine must deny another actual upstream effect.'
     SyntheticModel.release_slow.set()
     wait_for(lambda: SyntheticModel.active, lambda active: active == 0, 10)
-    assert json.loads(uds(fixture.socket, '/health/ready')[1])['inference'] == 'quarantined'
+    assert json.loads(fixture.agent_request('hawk', '/health/ready')[1])['inference'] == 'quarantined'
     return dict(actualContainers=2, distinctKernelIdentities=True, fakeInference=True, syntheticGatewayEvidence=True,
         modelCallsForJourney=4, toolCallsForJourney=1, sharedInferencePeak=SyntheticModel.peak,
         duplicateContentBound=True, strictBodies=True, forgedIdentityIgnored=True, unknownUidDenied=True,

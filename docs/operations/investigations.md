@@ -59,8 +59,9 @@ HTTP cancellation cannot establish that upstream computation stopped.
 Back up a stopped gateway's complete state directory or use SQLite's consistent
 backup interface for the database; copying a live database file alone is not a
 backup procedure. Preserve the prior application and state backup before an
-owner-authorized promotion. An older gateway ignores the new field and does not
-serve this history; it must not be used to retry uncertain investigations.
+owner-authorized promotion. An older gateway rejects the new runtime field under strict configuration parsing.
+Rollback therefore also restores its compatible private runtime document. The
+older application does not serve this history and must not retry uncertain investigations.
 
 ## Synthetic qualification
 
