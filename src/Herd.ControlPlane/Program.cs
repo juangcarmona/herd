@@ -37,6 +37,7 @@ if (args is ["--render-timers", var output])
 using var store = new StateStore(config.StateDirectory);
 await GatewaySocket.RemoveStaleAsync(config.SocketPath);
 var ledger = new ExecutionLedger(store);
+using var collaboration = config.Collaboration?.Enabled == true ? new CollaborationCoordinator(config, store, ledger) : null;
 var telemetry = new InferenceTelemetry(store);
 var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config));
 var edges = new EdgeRegistry(store);
@@ -57,7 +58,7 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = 429;
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, uint>(context =>
         RateLimitPartition.GetFixedWindowLimiter(context.Features.Get<PeerIdentity>()?.Uid ?? uint.MaxValue,
-            key => new FixedWindowRateLimiterOptions { PermitLimit = key == uint.MaxValue ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            key => new FixedWindowRateLimiterOptions { PermitLimit = key == uint.MaxValue || collaboration is not null ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 builder.WebHost.ConfigureKestrel(k =>
 {
@@ -112,6 +113,7 @@ OperatorConsole.Map(app, catalog, baseline, ledger, admission);
 Principal Principal(HttpContext c) => (Principal)c.Items["principal"]!;
 AgentDefinition Agent(HttpContext c) => manifests.TryGetValue(Principal(c).Name, out var a) ? a : throw new InvalidDataException("Agent identity required.");
 async Task<T> Read<T>(HttpContext c) => Wire.Parse<T>(await new StreamReader(c.Request.Body).ReadToEndAsync(c.RequestAborted));
+CollaborationEndpoints.Map(app, collaboration, Principal, Agent);
 app.MapGet("/health/live", () => new { status = "alive" });
 app.MapGet("/health/ready", () => new { policy = "loaded", inference = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured-not-probed", nodes = edges.Health() });
 app.MapGet("/telemetry", (HttpContext c) =>
@@ -124,9 +126,21 @@ app.MapGet("/telemetry", (HttpContext c) =>
 });
 app.MapGet("/agent", (HttpContext c) => Results.Json(new { definition = Agent(c), instructions = catalog.Running(Principal(c).Name).Instructions }, Wire.Json));
 app.MapGet("/roster", () => Results.Json(catalog.Deployments.Select(e => new { e.Name, e.Port }), Wire.Json));
-app.MapPost("/runs", async Task<IResult> (HttpContext c) => Results.Json(ledger.Begin(Principal(c), Agent(c), (await Read<BeginRun>(c)).EventId), Wire.Json));
+app.MapPost("/runs", async Task<IResult> (HttpContext c) =>
+{
+    var principal = Principal(c);
+    if (collaboration?.BlocksStandalone(principal.Name) == true) return Results.StatusCode(409);
+    return Results.Json(ledger.Begin(principal, Agent(c), (await Read<BeginRun>(c)).EventId), Wire.Json);
+});
 app.MapPost("/runs/{id}/close", (string id, HttpContext c) => { ledger.Close(id, Principal(c).Name); return Results.NoContent(); });
-app.MapPost("/capabilities", async Task<IResult> (HttpContext c) => Results.Json(await gateway.Invoke(Principal(c), Agent(c), await Read<CapabilityRequest>(c), c.RequestAborted), Wire.Json));
+app.MapPost("/capabilities", async Task<IResult> (HttpContext c) =>
+{
+    var principal = Principal(c); var request = await Read<CapabilityRequest>(c);
+    if (collaboration?.BeforeTool(principal, request) == false) return Results.StatusCode(403);
+    var result = await gateway.Invoke(principal, Agent(c), request, c.RequestAborted);
+    collaboration?.ToolCompleted(principal, request, result);
+    return Results.Json(result, Wire.Json);
+});
 app.MapPost("/edge/register", async Task<IResult> (HttpContext c) => edges.Register(Principal(c), await Read<EdgeRegistration>(c)) ? Results.Ok() : Results.StatusCode(403));
 app.MapPost("/edge/heartbeat", (HttpContext c) => edges.Heartbeat(Principal(c)) ? Results.Ok() : Results.StatusCode(403));
 app.MapPost("/edge/observations", async Task<IResult> (HttpContext c) => edges.Ingest(Principal(c), await Read<EdgeBatch>(c)) ? Results.Ok() : Results.StatusCode(403));
@@ -144,7 +158,9 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
     if (body.Any(x => !allowed.Contains(x.Key)) || body["model"]?.GetValue<string>() != a.InferenceProfile ||
         body["messages"] is not JsonArray || body["stream"]?.GetValue<bool>() == true || Encoding.UTF8.GetByteCount(text) > a.Budgets.MaxInputBytes)
         return Results.BadRequest("invalid-inference-request");
-    if (!ledger.Charge(runId, p, a, model: true, tokens: Encoding.UTF8.GetByteCount(text) + a.Budgets.MaxOutputTokens)) return Results.StatusCode(429);
+    long reservation = Encoding.UTF8.GetByteCount(text) + a.Budgets.MaxOutputTokens;
+    if (collaboration?.BeforeModel(runId, p.Name, reservation) == false ||
+        !ledger.Charge(runId, p, a, model: true, tokens: reservation)) return Results.StatusCode(429);
     var profile = config.InferenceProfiles[a.InferenceProfile];
     body["model"] = profile.Model; body.Remove("max_completion_tokens"); body["max_tokens"] = a.Budgets.MaxOutputTokens;
     body["temperature"] = 0.1; body["stream"] = false;
@@ -175,6 +191,9 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(profile.TimeoutSeconds));
             for (int attempt = 0; ; attempt++)
             {
+                if (attempt > 0 && (collaboration?.BeforeModel(runId, p.Name, reservation) == false ||
+                    !ledger.Charge(runId, p, a, model: true, tokens: reservation)))
+                    throw new InvalidOperationException("Inference retry budget exhausted.");
                 using var req = new HttpRequestMessage(HttpMethod.Post, profile.Endpoint.TrimEnd('/') + "/chat/completions") { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
                 if (profile.ApiKeyEnvironment is not null)
                 {
@@ -203,6 +222,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                     usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty(key, out var value) &&
                     value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) && number >= 0 ? number : null;
                 var total = Count("total_tokens");
+                collaboration?.RecordUsage(runId, p.Name, total);
                 if (total.HasValue) { ledger.RecordUsage(runId, total.Value); Admission.Tokens.Add(total.Value, new KeyValuePair<string, object?>("agent", p.Name)); }
                 Measure("completed", Count("prompt_tokens"), Count("completion_tokens"), total);
                 failures = 0; store.Audit(p.Name, runId, "inference", Decision.Executed, "response-completed", "inference"); return output;

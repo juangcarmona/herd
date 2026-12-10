@@ -81,6 +81,10 @@ public sealed class ExecutionLedger
     private readonly Dictionary<string, DateTimeOffset> finishes;
     private readonly Dictionary<string, CancellationTokenSource> cancellation = [];
     private DateTimeOffset drainUntil;
+    public bool IsBusy(string principal)
+    {
+        lock (gate) return runs.Values.Any(r => r.Principal == principal && !r.Closed && r.Deadline > DateTimeOffset.UtcNow);
+    }
     public bool TryDrain()
     {
         lock (gate)

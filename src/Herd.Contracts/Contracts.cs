@@ -41,7 +41,7 @@ public sealed record Grant(string Capability, string Node, string Resource, bool
 public sealed record Principal(uint Uid, string Name, string Kind, Grant[] Grants, string[] Nodes);
 public sealed record RuntimeConfig(string SocketPath, string StateDirectory, string AgentsDirectory,
     Dictionary<string, InferenceProfile> InferenceProfiles, Principal[] Principals,
-    string CollectorDirectory, string? ObservationFile = null, int InferenceConcurrency = 1, int QueueCapacity = 8, string? DiscoveryConfig = null);
+    string CollectorDirectory, string? ObservationFile = null, int InferenceConcurrency = 1, int QueueCapacity = 8, string? DiscoveryConfig = null, CollaborationConfig? Collaboration = null);
 public sealed record BeginRun(string EventId);
 public sealed record RunTicket(string ExecutionId, DateTimeOffset Deadline);
 public sealed record CapabilityRequest(string ExecutionId, string Capability, string Node, string Resource,

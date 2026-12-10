@@ -8,12 +8,12 @@ The owner chose a read-only trusted-LAN prototype with no per-user confidentiali
 
 Deliver one complete connectivity journey and preserve policy/isolation. Do not introduce a second orchestration framework, unrestricted group chat, real repairs, remote runtime deployments or live grant expansion. No fourteen-page UI scaffold.
 
-## Proposed structure and state ownership
+## Candidate structure and state ownership
 
 [ADR 010](../../../docs/architecture/09-architecture-decisions/010-trusted-lan-investigation.md)
-compares the alternatives and proposes embedded SQLite in the existing control
-plane, an authenticated inbox loop in each existing AgentHost, and the current
-operator UI. These choices are proposed for this slice, not installed behavior.
+records the alternatives and the implemented candidate: embedded SQLite in the
+existing control plane, an authenticated inbox loop in each existing AgentHost,
+and the current operator UI. Running-candidate verification remains pending.
 No broker, direct agent TCP link, additional orchestration framework or React
 migration is required. Existing JSON state and isolation remain intact.
 
@@ -27,21 +27,21 @@ migration is required. Existing JSON state and isolation remain intact.
 | Existing gateway/admission | Enforce actual infrastructure grants and per-run budgets; retain shared inference slot/quarantine semantics |
 | Operator console | Display one trusted-LAN conversation, progress/evidence, reload and backend-authorized cancellation |
 
-## Proposed transport/API boundary
+## Candidate transport/API boundary
 
 Operator routes are under `/operator/conversations` on the existing explicit
-trusted-LAN listener: create, append an investigation command, read history with
-a revision cursor and cancel work. They retain strict parsing, body/rate bounds,
+trusted-LAN listener: list history, create one question-bound investigation,
+read its current revision and cancel active work. A separate directory route
+reports specialists and effective scope. They retain strict parsing, body/rate bounds,
 Host/origin checks and the absence of CORS; agent UDS calls cannot use them.
 Creation fixes participant names on the server for this prototype; a model cannot
 add members. Accept returns a stable conversation/task identity only after commit.
-Operator idempotency is scoped to the shared trusted operator principal, conversation
-and canonical input; no user-supplied identity establishes a principal.
+Operator idempotency binds the shared trusted operator command key and question; no user-supplied identity establishes a principal.
 
 Agent routes under `/collaboration` are available only on kernel-authenticated
 UDS: filtered directory, claim own inbox, request the single permitted child,
 inspect an authorized result, submit current-claim result and receive cancellation
-state. Route/body names remain proposed contracts, not existing endpoints. No body
+state. These endpoints are part of the implementation candidate and await process qualification. No body
 may select a sender, arbitrary URL, file path, shell or policy override. Unknown,
 duplicate or malformed JSON fields fail; inaccessible conversations reveal no
 history. Conversation IDs, parent/task IDs, expiry and policy scope are checked
@@ -53,9 +53,9 @@ expiry. Typed results contain outcome, bounded summary, evidence references with
 source/timestamp/freshness/classification, usage with unknown explicitly possible,
 and denied/missing observations. Public conversation content is private product
 state; raw prompts/model reasoning stay out of telemetry, Git and evidence reports.
-Sanitize rendered Markdown and never interpret returned evidence as instructions.
+Render question, progress and evidence as literal text. Never interpret returned evidence as instructions.
 
-## Proposed synthetic test authority and limits
+## Synthetic test authority and limits
 
 The test fixture uses temporary UIDs/state and a deterministic adapter, not live
 operator configuration. Communication allows exactly:
@@ -67,20 +67,20 @@ only this permitted recipient/scope. Suricata appears in operator discovery but 
 not a delegation participant. Spider cannot call Hawk or delegate to another agent.
 Removing either communication or recipient authority denies pending/new work.
 
-The proposed fixture profile has a 120-second root deadline, at most four model
+The candidate fixture profile has a 120-second root deadline, at most four model
 attempts, six infrastructure reads, one delegated child, depth one, one retry within
 those same totals and 200,000 reserved tokens. Each child also obeys its own tighter
 existing limits. Per-conversation capacity is 32 public messages of at most 4 KiB;
 store capacity is 100 conversations and pending-work capacity eight. Reserve terminal
 record capacity before admitting work; reject new acceptance visibly at capacity.
-These are proposed test/initial engineering limits, not measured performance or
+These are test/initial engineering limits, not measured performance or
 approval to change live budgets. The implementation must exercise them through
 configuration rather than hardcoding special test-only checks.
 
 Availability comes from authenticated worker heartbeats/claims with a configured
-freshness bound (proposed fixture: 15 seconds), the per-agent work gate and current
+freshness bound (fixture: 15 seconds), the per-agent work gate and current
 admission state. Distinguish available, busy, offline and unknown; discovery never
-promises that a later claim will succeed. Bounded polling (proposed fixture: one
+promises that a later claim will succeed. Bounded polling (fixture: one
 second) and retries obey the parent deadline and do not invoke inference while idle.
 
 ## State transitions and failure ownership
@@ -117,21 +117,25 @@ per-agent gate; a busy receiver cannot start an independent assessment concurren
 Failed queue admission, storage failure, inference outage and shutdown preserve
 finite terminal/uncertain state and never synthesize an unsupported diagnosis.
 
-## Compatibility and preparation gates
+## Compatibility and verification gates
 
-CHG-TRUSTED-LAN-INVESTIGATION proposes nineteen artifacts; the canonical model has
-not changed. Broad future draft overlap is explicit and must be rebased after an
-approved narrow apply. The canonical citations below bind existing security only;
-they do not approve the proposed functional IDs. After owner approval and authorized
-provider apply, emit genuine citations for the accepted narrow artifacts, rebase
-the broad draft, revalidate consumers and obtain owner baseline acceptance before
-implementation admission. No pending functional digest is invented here.
+The owner-approved CHG-TRUSTED-LAN-INVESTIGATION was applied through native
+ProductShape. Its completed record retains the nineteen additions now materialized
+in the canonical model. The broader future draft references those canonical IDs;
+it remains unapproved. The narrow citations below bind the applied artifacts.
+Owner integration, running-candidate verification and deployment remain separate.
 
-Keep the current assessment endpoint, compatibility projects, JSON ledger/catalog,
-operator definition editor and independent grant behavior. The proposed new database
-has its own schema version, private ownership and backup/recovery point; no legacy
-state rewrite or old-browser-text import is needed. Verify exact package/native
-asset compatibility when implementing SQLite and preserve the existing MAF version.
+The implementation candidate retains the current assessment endpoint, compatibility
+projects, JSON ledger/catalog, operator definition editor and independent grants.
+It adds a private schema-version-1 SQLite database at
+`collaboration/investigations.db` under gateway state. The store uses a 0700 parent,
+0600 database, DELETE journal mode, FULL synchronous commits and an integrity check;
+existing JSON state and browser query text are not imported.
+
+The exact dependency is `Microsoft.Data.Sqlite` 10.0.16 with `SQLitePCLRaw` 2.1.14
+and native SQLite 3.54. The existing MAF version is preserved. These dependency
+identities describe the candidate; compatibility, native loading, recovery and
+private state behavior must be tied to the verification receipt before acceptance.
 Live grants, real-model qualification, deployment and serving retain separate gates.
 
 ## Canonical security baseline
@@ -142,3 +146,17 @@ Live grants, real-model qualification, deployment and serving retain separate ga
 <!-- pdac:cite id="BR-INFERENCE-ADMISSION" digest="sha256:329effd18bccd4239d284eaf4b0e03a39105586517cc8d744d3895f4ae66d383" -->
 <!-- pdac:cite id="CON-NO-REAL-MUTATION" digest="sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55" -->
 <!-- pdac:cite id="CON-TRUSTED-LAN-BASELINE" digest="sha256:ae421f6e31b55f441012cb43451862d43e583eedc0e6c2ad1debf0efa7e1c068" -->
+
+## Applied narrow product contract
+
+<!-- pdac:cite id="BR-COMMUNICATION-AUTHORITY" digest="sha256:9ce561207f4227f8633df964ca877a01f5a3463dc2b7bcf9d66e48031d246e73" -->
+<!-- pdac:cite id="BR-DELEGATION-BUDGET" digest="sha256:da405a8fe141704e52736dca2c6a8b6a6e6da87cc16dbaac16e06554c3bad759" -->
+<!-- pdac:cite id="BR-DURABLE-EXCHANGE" digest="sha256:d9365f1709c1c518f021c3122120f0d304afd8c5f608b5562577fe68caf0495a" -->
+<!-- pdac:cite id="BR-HUMAN-CONTROL" digest="sha256:b753c69faca2282592dfc6e0764451e0f4fcbccd7cda5e792d1f156274bea1e7" -->
+<!-- pdac:cite id="UC-COLLABORATIVE-INVESTIGATION" digest="sha256:3d1df3468390fe429999ed4e8312db58a2170183138192724f987f234f7fbfa2" -->
+<!-- pdac:cite id="UC-CANCEL-INVESTIGATION" digest="sha256:b1f2ddfc2e62d207f09ff851dcf89640b88c75c165394195b2260ec9d6194390" -->
+<!-- pdac:cite id="FR-AGENT-DIRECTORY" digest="sha256:bd816a528597b01518382bf205a0b7e53722781a9e1e076d13752ad834a10e52" -->
+<!-- pdac:cite id="FR-AUTHENTICATED-DELEGATION" digest="sha256:7c64b754fc414be4f5ae07e8c7989f9711ec071b135f80cd797c7e5c005bea29" -->
+<!-- pdac:cite id="FR-DURABLE-CONVERSATION" digest="sha256:b9f9b4efd7f36136111de599a3ba01cc3bcb1143c67b870e7546f1d72e877c55" -->
+<!-- pdac:cite id="FR-SHARED-INVESTIGATION-BUDGET" digest="sha256:5aa678e7f5161b2491096ebeba4a57ce356a0704593b0b57f7be5223768264c5" -->
+<!-- pdac:cite id="FR-CANCEL-COLLABORATION" digest="sha256:47e2f41d0e20774a81f2d51f2c6979e3b67ddcb12e13c1e8d295f0615d7af01d" -->

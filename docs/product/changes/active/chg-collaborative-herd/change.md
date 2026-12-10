@@ -3,7 +3,7 @@ id: CHG-COLLABORATIVE-HERD
 type: product-change
 title: A society of specialized agents under shared governance
 status: draft
-base-revision: 24264cee047e35f0d99185f7a5811440e5601414
+base-revision: 6aba44b7f0af9718e7388dcfddafbd3d752e6ee9
 operations:
   add:
   - ACT-MISSION-COORDINATOR
@@ -68,3 +68,5 @@ Removed the nineteen overlapping add operations and proposed copies after native
 apply, preserving their canonical IDs and references. TERM-MESSAGE remains owned
 by Commons as approved for the narrow slice; a later language-boundary change
 requires an explicit modify operation rather than a duplicate definition.
+
+The base revision is the committed native-apply checkpoint `6aba44b7f0af9718e7388dcfddafbd3d752e6ee9`, containing the fifty-nine canonical artifacts. Native validation passes with no errors; existing modeling warnings remain visible.
