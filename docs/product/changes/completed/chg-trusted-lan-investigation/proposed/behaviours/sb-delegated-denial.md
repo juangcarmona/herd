@@ -5,7 +5,7 @@ title: Delegation cannot bypass policy
 status: draft
 illustrates:
 - UC-COLLABORATIVE-INVESTIGATION
-- BR-DELEGATION-BUDGET
+- BR-COMMUNICATION-AUTHORITY
 given:
 - Hawk may communicate with Spider
 - Spider has no grant for the requested resource

@@ -9,8 +9,14 @@ governed-by:
 - BR-COMMUNICATION-AUTHORITY
 - BR-DELEGATION-BUDGET
 - BR-DURABLE-EXCHANGE
-- BR-KNOWLEDGE-CLASSIFICATION
+- BR-EVIDENCE-PROVENANCE
 - BR-HUMAN-CONTROL
+- BR-KERNEL-IDENTITY
+- BR-EXACT-GRANTS
+- BR-INFERENCE-ADMISSION
+uses-terms:
+- TERM-CONVERSATION
+- TERM-MESSAGE
 ---
 
 ## Goal
@@ -23,7 +29,7 @@ The operator explicitly requests the bounded journey.
 
 ## Preconditions
 
-An accepted product baseline and independently authorized participants exist.
+The owner-approved baseline is integrated before implementation. The trusted-LAN operator starts an explicitly bounded read-only investigation. Communication policy and each recipient infrastructure grant are independent. Synthetic fixtures are visibly labeled; no live grants are expanded.
 
 ## Main Flow
 
@@ -46,4 +52,4 @@ Denied authority, expired work, unavailable inference, child failure or exhauste
 
 ## Postconditions
 
-Messages, evidence references, actual usage and termination remain inspectable; no real infrastructure mutation occurs.
+Accepted public messages, typed evidence references, observed usage or explicitly unknown usage, and termination remain inspectable after browser reload or service restart. Durable history is product data, not raw telemetry or model reasoning. No real infrastructure mutation occurs.

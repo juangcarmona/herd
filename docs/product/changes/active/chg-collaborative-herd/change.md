@@ -11,36 +11,17 @@ operations:
   - ACT-EXTERNAL-AGENT
   - BC-DIRECTORY
   - BC-COMMUNICATION
-  - BC-COMMONS
   - BC-MISSIONS
   - BC-KNOWLEDGE
   - BC-INCIDENTS
   - BC-EVALUATION
-  - TERM-CONVERSATION
-  - TERM-MESSAGE
   - TERM-MISSION
   - TERM-COUNCIL
   - TERM-HYPOTHESIS
-  - BR-COMMUNICATION-AUTHORITY
-  - BR-DELEGATION-BUDGET
-  - BR-DURABLE-EXCHANGE
   - BR-KNOWLEDGE-CLASSIFICATION
-  - BR-HUMAN-CONTROL
   - BR-NO-CIRCULAR-AUTOMATION
-  - UC-COLLABORATIVE-INVESTIGATION
-  - UC-CANCEL-INVESTIGATION
   - UC-BOUNDED-COUNCIL
-  - JRN-COLLABORATIVE-CONNECTIVITY
-  - FR-AGENT-DIRECTORY
-  - FR-AUTHENTICATED-DELEGATION
-  - FR-DURABLE-CONVERSATION
-  - FR-SHARED-INVESTIGATION-BUDGET
-  - FR-CANCEL-COLLABORATION
   - FR-FIRST-COUNCIL
-  - SB-DELEGATED-DENIAL
-  - SB-RELOAD-HISTORY
-  - SB-PARENT-BUDGET
-  - SB-CANCEL-CHILD
   modify: []
   remove: []
 ---
@@ -63,23 +44,27 @@ See the explicit artifact operations above. The owner direction is summarized in
 
 ## Open Questions
 
-The owner selected a read-only trusted-LAN first prototype on 2026-12-10, without a per-user confidentiality claim. Existing canonical Human Operator and Specialized Agent actors are reused. The broader mission/Council/knowledge evolution remains draft and unapproved. Exact communication grants for live operation require separate authorization; transient synthetic test grants may exercise the prototype. Rebased against local foundation checkpoint 24264cee047e35f0d99185f7a5811440e5601414 after inspecting the materialized model: all thirty-five operations add unique IDs and reuse canonical Human Operator/Specialized Agent references. This metadata rebase does not approve the future change or claim merge acceptance.
+The owner authorized implementing the narrow read-only trusted-LAN contract in #4.
+CHG-TRUSTED-LAN-INVESTIGATION was applied through ProductShape; its nineteen IDs
+are canonical on this candidate. This future change now adds only the remaining
+sixteen artifacts. Existing operator/specialist identities and accepted narrow
+rules are reused. Broader mission/Council/knowledge intent remains draft and
+unapproved, with separate live grants and operational qualification.
 
 ## Product Acceptance
 
-The owner reviews the complete proposed artifacts, provenance and limitations. The narrow trusted-LAN prototype direction is authorized; the complete broader evolution is not approved. Validate this overlay before asking for approval; approval, apply, merge, implementation and deployment remain separate.
+Review the remaining complete future-state artifacts against the applied narrow
+baseline before a future approval/apply. This draft grants no implementation,
+Council, deployment or infrastructure authority.
 
 ## Out of Scope
 
-No product approval, baseline apply, merge, deployment, live model qualification, remote installation or real mutation. The collaboration draft is not implementation authority.
+The narrow contract is not re-added or re-approved here. No merge, deployment,
+real-model qualification, remote installation or mutation is authorized by this draft.
 
-## Narrow prototype proposal relationship
+## Narrow baseline rebase
 
-CHG-TRUSTED-LAN-INVESTIGATION is the sole current proposed approval unit for #4.
-It preserves nineteen prospective IDs from this draft and elaborates the smaller
-trusted-LAN journey. This complete broader draft remains an unapproved future
-alternative/envelope; its validation is not authorization to apply both overlays.
-After approved narrow apply, rebase this draft against the actual resulting model,
-remove overlapping add operations/proposed copies and resolve references through
-canonical artifacts before any future approval/apply. Review the narrow change's
-source-hash table and term ownership decision; no broader behavior is approved here.
+Removed the nineteen overlapping add operations and proposed copies after native
+apply, preserving their canonical IDs and references. TERM-MESSAGE remains owned
+by Commons as approved for the narrow slice; a later language-boundary change
+requires an explicit modify operation rather than a duplicate definition.
