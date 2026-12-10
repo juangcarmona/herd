@@ -7,6 +7,9 @@ Status: proposed target; no collaborative runtime is implemented by this foundat
 Keep MAF intelligence inside independent AgentHosts. The existing trusted control plane is the first place to evaluate directory queries, communication authorization, durable conversation/mission storage and budget reconciliation. These are domain responsibilities, not a mandate for separate microservices. Infrastructure tools continue through exact independent gateway policy; communication permission cannot issue infrastructure grants. Evaluate relational persistence and an existing broker against actual delivery requirements before introducing either dependency.
 
 ```mermaid
+---
+title: Proposed collaboration responsibilities
+---
 flowchart LR
   O[Authorized operator - identity decision pending] --> W[Proposed Herd Web journey]
   W --> C[Existing control plane - proposed conversation APIs]
@@ -19,6 +22,9 @@ flowchart LR
 ```
 
 ```mermaid
+---
+title: Proposed bounded Hawk to Spider exchange
+---
 sequenceDiagram
   participant O as Operator
   participant C as Proposed conversation service

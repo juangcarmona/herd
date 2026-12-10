@@ -43,7 +43,7 @@ The OpenSpec foundation change passes strict syntax validation. Its four product
 
 ## Verification and operational boundaries
 
-See the revision/input-bound [evidence index](evidence/living-product-foundation/README.md) for actual commands, exit states and remaining limits. Runtime checks are separately available through npm run verify:runtime and retain all prior suites. CI source now invokes the full gate on candidate/main pushes and PRs, but no remote CI has executed and no required hosting check was enabled. No independent reviewer was invoked; self-review is not independent review.
+See the revision/input-bound [evidence index](evidence/living-product-foundation/README.md) for actual commands, exit states and remaining limits. Runtime checks are separately available through npm run verify:runtime and retain all prior suites. CI invokes the full gate on candidate/main pushes and PRs. Native CI and an isolated adversarial review exposed reproducibility and verification defects; their corrections and regression evidence are recorded in [the review receipt](evidence/living-product-foundation/adversarial-review.md). Final hosted results remain revision-bound on PR #6; no required hosting check was enabled.
 
 No new runtime collaboration, conversations, directory authorization, missions, Councils, user authentication or real approvals are implemented. The existing trusted-LAN human model, trusted host gateway, and absence of separately isolated privileged adapters remain security limitations. Real topology/WireGuard termination, current serving details and remote-node acceptance were not refreshed in this foundation slice. Historical operational receipts do not certify current deployment.
 

@@ -7,7 +7,7 @@ const paths = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--
   .split('\0').filter(path => path && existsSync(path));
 if (!paths.length) throw new Error('No candidate source files to scan.');
 for (let offset = 0; offset < paths.length; offset += 100) {
-  const result = spawnSync('node_modules/.bin/secretlint', ['--no-glob', '--', ...paths.slice(offset, offset + 100)], { stdio: 'inherit' });
+  const result = spawnSync('node_modules/.bin/secretlint', ['--no-gitignore', '--no-glob', '--', ...paths.slice(offset, offset + 100)], { stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
