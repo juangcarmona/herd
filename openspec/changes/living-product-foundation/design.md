@@ -20,11 +20,11 @@ Foundation verification cannot certify the .NET profile's full application archi
 
 ## Migration Plan
 
-Review and integrate this local candidate under owner policy; accept and apply CHG-INITIAL separately. Rebase CHG-COLLABORATIVE-HERD onto that baseline, resolve operator identity and exact communication scopes, then issue a bound collaboration specification with current product digests.
+CHG-INITIAL approval/apply and the initial trusted-LAN operator decision are complete. The broad evolution draft is rebased but remains unapproved. The owner reviews and integrates the published foundation candidate, followed by exact merge-SHA completion. Prepare the narrow prototype Product Change and delivery elaboration in #4, including exact communication scopes and current product digests; worker qualification remains separate in #7.
 
 ## Open Questions
 
-Human product acceptance; initial operator identity boundary; communication grant policy; independently provisioned worker environment. These are explicit prerequisites, not default approvals.
+Remaining decisions concern owner foundation integration, the narrow prototype functional delta, exact communication grant policy and persistence/recovery. Independently provisioned worker qualification is carried forward to #7 before activation, not required for foundation integration. Completed initial product approval/apply and trusted-LAN identity are not reopened.
 
 
 ## Product authority
