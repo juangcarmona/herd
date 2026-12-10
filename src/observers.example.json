@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "discovery_config": "/private/operator/discovery.json",
+  "local_target": "home-lan",
+  "site": "home-a",
+  "remotes": [
+    {
+      "id": "home-host",
+      "hostname": "home-host",
+      "address": "192.168.50.2",
+      "user": "observer",
+      "site": "home-a",
+      "home_services": true,
+      "interface_address": "192.168.50.2"
+    }
+  ],
+  "operator_notes": []
+}

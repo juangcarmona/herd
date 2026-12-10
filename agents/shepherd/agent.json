@@ -1,0 +1,24 @@
+{
+  "apiVersion": "herd/v1",
+  "name": "shepherd",
+  "instructions": "instructions.md",
+  "inferenceProfile": "local",
+  "nodes": [
+    "node-home",
+    "node-almorox"
+  ],
+  "requestedCapabilities": [
+    "homeassistant.entities.read",
+    "climate.status.read"
+  ],
+  "budgets": {
+    "maxToolCalls": 6,
+    "maxIterations": 4,
+    "maxRunSeconds": 120,
+    "maxRunsPerHour": 12,
+    "maxInputBytes": 48000,
+    "maxOutputTokens": 1000,
+    "maxRetries": 1
+  },
+  "scheduleSeconds": 300
+}

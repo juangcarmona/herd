@@ -1,0 +1,120 @@
+{
+  "verifiedAtUtc": "2026-12-10T11:16:44.560574+00:00",
+  "repository": "juangcarmona/herd",
+  "repositoryId": 1491140602,
+  "pushed": false,
+  "productionCutover": false,
+  "runtimeSourceSnapshotSha256": "8cc9be3576a1dc6dcfbf2028d93cf56fccdaab32d805c8493af1cd3d38722716",
+  "runtimeSourceFilesHashed": 53,
+  "build": {
+    "solution": "Herd.slnx",
+    "sdk": "10.0.115",
+    "framework": "net10.0",
+    "maf": "1.28.0",
+    "warnings": 0,
+    "errors": 0
+  },
+  "checks": {
+    "legacyDotnetAssertions": 156,
+    "platformDotnetAssertions": 52,
+    "legacyPythonTests": 56,
+    "platformPythonTests": 16,
+    "skillFiles": 70,
+    "skills": 18,
+    "arc42Sections": 12,
+    "systemdAnalyzeVerifyExitCode": 0,
+    "nugetVulnerablePackagesReported": 0,
+    "secretPatternMatches": 0,
+    "originalSourceFilesUnchanged": 110
+  },
+  "commands": [
+    "./run/check.sh",
+    "python3 run/smoke_real.py",
+    "python3 run/verify_package.py",
+    "dotnet list Herd.slnx package --vulnerable --include-transitive --format json",
+    "systemd-analyze verify deployments/systemd/herd-control-plane.service deployments/systemd/herd@.service deployments/systemd/herd@.timer"
+  ],
+  "inferenceSmoke": {
+    "endpoint": "http://127.0.0.1:12415/v1",
+    "model": "qwen4-ninfer",
+    "protocol": "OpenAI Chat Completions",
+    "serverVersion": "2026-12-06.4+a7482e7",
+    "isolatedMafProcess": true,
+    "requests": 1,
+    "actualTokens": 522,
+    "maxOutputTokensPerRequest": 512,
+    "confirmationReceived": true,
+    "modelServerModified": false
+  },
+  "existingSourceReads": {
+    "hawkLocalSiteElements": 30,
+    "shepherdZigbeeDevices": 7,
+    "spiderLocalRoutesRead": true,
+    "spiderRemoteCachedRoutes": {
+      "node-home": {
+        "decision": "Executed",
+        "sourceStatus": "cached",
+        "projectedRoutes": 7,
+        "vpnPeerHealth": "unknown"
+      },
+      "node-almorox": {
+        "decision": "Executed",
+        "sourceStatus": "cached",
+        "projectedRoutes": 6,
+        "vpnPeerHealth": "unknown"
+      }
+    },
+    "freshScanExecuted": false,
+    "remoteInfrastructureModified": false
+  },
+  "securityVerified": [
+    "SO_PEERCRED caller mapping",
+    "unique UID configuration enforcement",
+    "identity spoof denial",
+    "manifest/grant/scope intersection",
+    "malicious arguments denied",
+    "expired requests denied",
+    "persistent replay reservations",
+    "duplicate event denial",
+    "independent client process admission peak one",
+    "second broker state owner denied",
+    "tool iteration/retry bounds",
+    "aggregate token reservation",
+    "active cancellation quarantine",
+    "ambiguous transport disconnect quarantine",
+    "local edge scope and observation provenance",
+    "edge offline and authenticated reconnect",
+    "Landlock peer-read and policy-write denial",
+    "seccomp Docker/IP socket denial",
+    "isolated MAF native tool round trip",
+    "synthetic MAPE-K precondition/execution/verification",
+    "implicit TCP endpoint configuration ignored",
+    "invalid audit fields sanitized"
+  ],
+  "publishedAssemblies": {
+    "agent": {
+      "assembly": "Herd.AgentHost.dll",
+      "sha256": "2b1c6ddcdbee491969b1e09d4c7a1b11d5372acca6a8b0a311266be79e0ea954"
+    },
+    "control": {
+      "assembly": "Herd.ControlPlane.dll",
+      "sha256": "ee9624804b26c7420135068d027311b5e062384b766bd72d15b89c65354fbf7c"
+    },
+    "edge": {
+      "assembly": "Herd.EdgeRuntime.dll",
+      "sha256": "80c4443371696ab17ce4f60ec3fd180cd208ac806e3911b20390a3787ba8bfb2"
+    }
+  },
+  "publishedPackageFakeModelRoundTripVerified": true,
+  "notVerifiedOrDeferred": [
+    "simultaneous installed dedicated agent UIDs",
+    "installed systemd cgroups and runtime network policy",
+    "distributed HTTPS/mTLS enrollment and transport",
+    "remote edge runtime deployment",
+    "remote command transport and acknowledgments",
+    "new live HA API authentication",
+    "authoritative VPN peer handshake health",
+    "real infrastructure remediation",
+    "semantic long-term memory and full inventory lifecycle CRUD"
+  ]
+}

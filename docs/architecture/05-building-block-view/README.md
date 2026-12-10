@@ -1,0 +1,50 @@
+---
+title: Building block view
+arc42-section: "05"
+description: The static decomposition of the system into building blocks.
+---
+
+# Building blocks
+
+```mermaid
+flowchart LR
+  subgraph Agents[Untrusted independent agent processes]
+    A[Generic AgentHost: MAF, manifest, own state]
+  end
+  subgraph TCB[Trusted capability boundary: separate process]
+    G[UDS kernel identity and rate limits]
+    P[Default-deny policy and execution ledger]
+    D[Typed deterministic adapters]
+    Q[Shared bounded inference admission]
+    S[Private receipts and audit]
+  end
+  A -->|Inherited authenticated UDS connection| G
+  G --> P
+  P --> D
+  P --> Q
+  P --> S
+  Q -->|Configured profile only| I[Existing local inference API]
+  D --> R[Approved infrastructure observations]
+```
+
+Physical projects are Contracts, Core, ControlPlane, AgentHost and EdgeRuntime.
+Contracts have no MAF dependency. Core implements validation, authorization,
+ledgers, admission, adapters, edge registry and simulation. ControlPlane is the
+small trusted server; the inference client has no public proxy API. AgentHost
+owns MAF orchestration and calls typed gateway tools. EdgeRuntime runs no LLM.
+
+Legacy Suricata/AppHost/Herd.Tests remain separate compatibility projects in the
+same solution. They retain the old trusted-operator security model and must not
+be confused with the isolated runtime.
+
+The AgentHost console proxies only its own kernel-authenticated metadata endpoint.
+The control plane owns bounded inference measurements, execution finish metadata
+and audit projections. These contain no raw prompts, responses or credentials.
+The browser keeps recent query content only in its own session storage. UI polling
+never invokes a model or collector, and cannot select another agent principal.
+
+The trusted gateway also owns an optional LAN operator console for agent
+definitions. Its TCP routes cannot call agent/inference APIs, and its Unix
+routes cannot access administration. The shared private catalog supplies the
+gateway identities and Aspire resource definitions at startup. See
+[ADR 008](../09-architecture-decisions/008-operator-agent-definitions.md).

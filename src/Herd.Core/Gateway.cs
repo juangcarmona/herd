@@ -1,0 +1,84 @@
+using Herd.Contracts;
+using System.Text.Json;
+
+namespace Herd.Core;
+
+public sealed record Receipt(string Fingerprint, CapabilityResult Result);
+public sealed class Gateway
+{
+    private readonly StateStore store;
+    private readonly ExecutionLedger ledger;
+    private readonly ICapabilityAdapter adapter;
+    private readonly ICapabilityAdapter simulation;
+    private readonly Dictionary<string, Receipt> receipts;
+    private readonly SemaphoreSlim gate = new(1);
+    public Gateway(StateStore store, ExecutionLedger ledger, ICapabilityAdapter adapter)
+    {
+        this.store = store; this.ledger = ledger; this.adapter = adapter;
+        simulation = new SimulatedAdapter(store);
+        receipts = store.Read("receipts.json", new Dictionary<string, Receipt>());
+    }
+    public async Task<CapabilityResult> Invoke(Principal p, AgentDefinition a, CapabilityRequest r, CancellationToken ct)
+    {
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        await gate.WaitAsync(ct);
+        try
+        {
+            using var trace = Admission.Traces.StartActivity("capability");
+            CapabilityResult End(Decision status, string code, JsonElement? data = null)
+            {
+                store.Audit(p.Name, r.ExecutionId, r.Capability, status, code, r.CorrelationId, elapsed.Elapsed.TotalMilliseconds);
+                if (status is Decision.ExecutionFailed or Decision.VerificationFailed) Admission.Failures.Add(1);
+                Admission.Decisions.Add(1, new KeyValuePair<string, object?>("decision", status.ToString()));
+                return new(status, code, data);
+            }
+            if (p.Kind != "agent" || p.Name != a.Name || !Configuration.IsId(r.Capability) || !Configuration.IsId(r.Node) ||
+                !Configuration.IsId(r.Resource) || !Guid.TryParseExact(r.ExecutionId, "N", out _) ||
+                !Configuration.IsId(r.IdempotencyKey) || !Configuration.IsId(r.CorrelationId) ||
+                r.Evidence is null || r.Evidence.Length > 16 || r.Evidence.Any(x => !Configuration.IsId(x)) ||
+                r.Arguments.ValueKind != JsonValueKind.Object)
+                return End(Decision.InvalidRequest, "invalid-contract");
+            if (r.Deadline <= DateTimeOffset.UtcNow || r.Deadline > DateTimeOffset.UtcNow.AddMinutes(5))
+                return End(Decision.InvalidRequest, "expired-or-invalid-deadline");
+            trace?.SetTag("herd.agent", p.Name); trace?.SetTag("herd.execution", r.ExecutionId); trace?.SetTag("herd.capability", r.Capability);
+            var grant = p.Grants.SingleOrDefault(g => g.Capability == r.Capability && g.Node == r.Node && g.Resource == r.Resource);
+            if (!Configuration.Capabilities.Contains(r.Capability) || !a.RequestedCapabilities.Contains(r.Capability) ||
+                !a.Nodes.Contains(r.Node) || grant is null)
+                return End(Decision.Denied, "scope-or-capability-denied");
+            if (grant.ApprovalRequired) return End(Decision.ApprovalRequired, "approval-not-implemented");
+            if (r.Capability == "simulation.incident.resolve")
+            {
+                if (r.Arguments.EnumerateObject().Any(x => x.Name != "expectedState") ||
+                    !r.Arguments.TryGetProperty("expectedState", out var state) || state.GetString() != "open")
+                    return End(Decision.InvalidRequest, "invalid-simulation-arguments");
+            }
+            else if (r.Arguments.EnumerateObject().Any()) return End(Decision.InvalidRequest, "arguments-not-supported");
+            var key = p.Name + ":" + r.IdempotencyKey;
+            var fingerprint = StateStore.Digest(JsonSerializer.Serialize(r, Wire.Json));
+            if (receipts.TryGetValue(key, out var previous))
+                return previous.Fingerprint == fingerprint ? End(previous.Result.Status, "idempotent-replay", previous.Result.Data)
+                    : End(Decision.Denied, "idempotency-conflict");
+            if (receipts.Count >= 8192) return End(Decision.BudgetExceeded, "receipt-capacity-requires-operator-rotation");
+            var run = ledger.Get(r.ExecutionId, p.Name);
+            if (run is null || r.Deadline > run.Deadline || !ledger.Charge(r.ExecutionId, p, a))
+                return End(Decision.BudgetExceeded, "execution-budget");
+            // Persist reservation first: after a crash, never blindly repeat a possibly executed operation.
+            receipts[key] = new(fingerprint, new(Decision.ExecutionFailed, "indeterminate-reserved-operation"));
+            store.Write("receipts.json", receipts);
+            CapabilityResult result;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct, ledger.Cancellation(r.ExecutionId, p.Name));
+            timeout.CancelAfter(r.Deadline - DateTimeOffset.UtcNow);
+            try
+            {
+                var data = await (r.Capability == "simulation.incident.resolve" ? simulation : adapter).Invoke(r, timeout.Token);
+                result = End(Decision.Executed, "adapter-completed", data);
+            }
+            catch (InvalidDataException) { result = End(Decision.PreconditionFailed, "preconditions-or-data-invalid"); }
+            catch (OperationCanceledException) { result = End(Decision.ExecutionFailed, "cancelled"); }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or JsonException)
+            { result = End(Decision.ExecutionFailed, "adapter-unavailable"); }
+            receipts[key] = new(fingerprint, result); store.Write("receipts.json", receipts); return result;
+        }
+        finally { gate.Release(); }
+    }
+}

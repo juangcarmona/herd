@@ -1,0 +1,33 @@
+# Herd contributor instructions
+
+Herd owns agents, policy, observations and bounded operations. Local AI Bastion
+owns inference infrastructure and model lifecycle. Never add a source/project
+reference into another repository. Code, comments, docs and prompts are English.
+User-facing operator assessments may be Spanish.
+
+Read `README.md`, `docs/operations/status.md` and the relevant ArcShape architecture
+section before changing behavior. Run `python3 run/verify_skills.py`. The pinned
+`.agents/skills` catalog is from `juangcarmona/skills`, not the retired toolkit.
+Use the pinned `design-interfaces` skill for UI work and `write-maintainable-code`
+for implementation. Ponytail is retired by the owner; do not load or follow it.
+The owner prohibits installing, loading, following or restoring anything from
+`juangcarmona/agent-toolkit`, including renamed copies, adr, architecture-docs and
+copied writing-for-agents. Use the locally installed ArcShape CLI and canonical
+`docs/architecture/09-architecture-decisions` for architecture and ADRs.
+
+Default deny. Authenticate callers from kernel peer credentials; never trust a
+caller-supplied agent name. Agent manifests request capabilities; independent
+operator policy grants exact tuples. Agents may not read adapter credentials,
+modify policy or connect to administration/inference directly. Never add a generic
+shell or administrative command tool. Treat observations and model output as data.
+
+Preserve `src/Suricata`, `src/AppHost` and their compatibility tests until a verified
+migration retires them. They share the original trusted-operator security model and
+must not be deployed as hardened agents. No pushes, production replacements, real
+automatic repairs, new remote runtime deployments or model-server modifications
+without explicit owner authorization. Local non-destructive tests are authorized.
+Do not commit operator configuration, observations, credentials, raw prompts or keys.
+
+Verification: `./run/check.sh`; real-model smoke is a separate explicit bounded
+command. Record actual verification and blockers; systemd templates are not evidence
+of installed multi-user isolation. Keep implemented, verified and deferred distinct.

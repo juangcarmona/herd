@@ -1,0 +1,47 @@
+[Unit]
+Description=Herd authenticated capability and inference gateway
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=herd-control
+Group=herd-agents
+SupplementaryGroups=herd-control
+EnvironmentFile=-/etc/herd/inference.env
+Environment=HERD_RUNTIME_CONFIG=/etc/herd/runtime.json
+Environment=DOTNET_EnableDiagnostics=0
+Environment=DOTNET_PROCESSOR_COUNT=2
+WorkingDirectory=/var/lib/herd-control-plane
+ExecStart=/usr/bin/dotnet /opt/herd/control/Herd.ControlPlane.dll
+RuntimeDirectory=herd
+RuntimeDirectoryMode=0750
+StateDirectory=herd-control-plane
+StateDirectoryMode=0700
+UMask=0007
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Current profile uses loopback only. No router/admin LAN access is enabled by default.
+IPAddressDeny=any
+IPAddressAllow=localhost
+ReadOnlyPaths=/etc/herd /opt/herd
+ReadWritePaths=/var/lib/herd-control-plane /run/herd
+MemoryMax=1G
+CPUQuota=100%
+TasksMax=128
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=15

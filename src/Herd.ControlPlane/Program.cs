@@ -1,0 +1,237 @@
+using Herd.Contracts;
+using Herd.Core;
+using Microsoft.AspNetCore.Connections.Features;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using OpenTelemetry.Metrics;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+
+var path = Environment.GetEnvironmentVariable("HERD_RUNTIME_CONFIG") ?? throw new InvalidOperationException("HERD_RUNTIME_CONFIG required.");
+var baseline = Wire.Parse<RuntimeConfig>(File.ReadAllText(path)); Configuration.Validate(baseline);
+var catalog = new AgentCatalog(baseline, Environment.GetEnvironmentVariable("HERD_AGENT_CATALOG"));
+var config = catalog.Runtime();
+var operatorHost = Environment.GetEnvironmentVariable("HERD_OPERATOR_HOST");
+if (operatorHost is not null && (!System.Net.IPAddress.TryParse(operatorHost, out var managementAddress) ||
+    !(System.Net.IPAddress.IsLoopback(managementAddress) || managementAddress.GetAddressBytes().Take(2).SequenceEqual(new byte[] { 192, 168 }))))
+    throw new InvalidDataException("Explicit private operator listener required.");
+var manifests = config.Principals.Where(p => p.Kind == "agent").ToDictionary(p => p.Name,
+    p => Wire.Parse<AgentDefinition>(catalog.Running(p.Name).Manifest));
+foreach (var manifest in manifests.Values) Configuration.ValidateAgent(manifest, config);
+if (manifests.Any(k => k.Key != k.Value.Name)) throw new InvalidDataException("Manifest identity mismatch.");
+if (args is ["--render-timers", var output])
+{
+    if (!Path.IsPathFullyQualified(output)) throw new ArgumentException("Absolute timer output directory required.");
+    foreach (var manifest in manifests.Values)
+    {
+        var directory = Path.Combine(output, $"herd@{manifest.Name}.timer.d"); Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "schedule.conf"), $"[Timer]\nOnUnitInactiveSec=\nOnUnitInactiveSec={manifest.ScheduleSeconds}s\n");
+    }
+    Console.WriteLine("Rendered timer drop-ins; nothing installed or started."); return;
+}
+using var store = new StateStore(config.StateDirectory);
+await GatewaySocket.RemoveStaleAsync(config.SocketPath);
+var ledger = new ExecutionLedger(store);
+var telemetry = new InferenceTelemetry(store);
+var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config));
+var edges = new EdgeRegistry(store);
+await using var admission = new Admission(config.InferenceConcurrency, config.QueueCapacity);
+using var upstream = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
+bool quarantined = store.Read("inference-quarantine.json", false);
+int failures = 0;
+DateTimeOffset circuitUntil = DateTimeOffset.MinValue;
+var builder = WebApplication.CreateBuilder(Array.Empty<string>());
+// The only server configuration is the validated operator document; no implicit TCP endpoints from appsettings/environment.
+builder.Configuration.Sources.Clear();
+builder.Logging.ClearProviders(); builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
+builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("herd-control-plane"))
+    .WithTracing(t => t.AddSource("Herd.Platform").AddAspNetCoreInstrumentation().AddOtlpExporter())
+    .WithMetrics(m => m.AddMeter("Herd.Platform").AddOtlpExporter());
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, uint>(context =>
+        RateLimitPartition.GetFixedWindowLimiter(context.Features.Get<PeerIdentity>()?.Uid ?? uint.MaxValue,
+            key => new FixedWindowRateLimiterOptions { PermitLimit = key == uint.MaxValue ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
+builder.WebHost.ConfigureKestrel(k =>
+{
+    k.Limits.MaxRequestBodySize = 262144; k.Limits.MaxConcurrentConnections = 32;
+    k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
+    if (operatorHost is not null) k.Listen(System.Net.IPAddress.Parse(operatorHost), 17640);
+    k.ListenUnixSocket(config.SocketPath, listen =>
+    {
+        listen.Protocols = HttpProtocols.Http1;
+        listen.Use(next => async connection =>
+        {
+            var socket = connection.Features.Get<IConnectionSocketFeature>()?.Socket ?? throw new UnauthorizedAccessException();
+            connection.Features.Set(new PeerIdentity(KernelIdentity.PeerUid(socket)));
+            await next(connection);
+        });
+    });
+});
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var peer = context.Features.Get<PeerIdentity>();
+    // The operator listener is an explicitly enabled trusted-LAN control surface.
+    // Agent UIDs can never use these endpoints through their Unix transport.
+    bool managementPath = context.Request.Path.StartsWithSegments("/operator");
+    if (peer is null)
+    {
+        if (operatorHost is null || context.Connection.LocalPort != 17640 ||
+            context.Request.Host.Value != operatorHost + ":17640" ||
+            (!managementPath && context.Request.Path != "/" && context.Request.Path != "/console.js" && context.Request.Path != "/console.css" && context.Request.Path != "/console-licenses.txt"))
+        { context.Response.StatusCode = 403; return; }
+        bool navigation = context.Request.Method == "GET" && context.Request.Path == "/" && context.Request.Headers["Sec-Fetch-Mode"] == "navigate";
+        if ((context.Request.Headers["Sec-Fetch-Site"] == "cross-site" && !navigation) ||
+            (context.Request.Method != "GET" && context.Request.Headers.Origin != "http://" + operatorHost + ":17640"))
+        { context.Response.StatusCode = 403; return; }
+        try { await next(context); }
+        catch (JsonException) { context.Response.StatusCode = 400; }
+        return;
+    }
+    var p = config.Principals.SingleOrDefault(p => p.Uid == peer?.Uid);
+    if (p is null) { context.Response.StatusCode = 403; return; }
+    if (managementPath || context.Request.Path == "/console.js" || context.Request.Path == "/console.css" || context.Request.Path == "/console-licenses.txt" || context.Request.Path == "/")
+    { context.Response.StatusCode = 403; return; }
+    context.Items["principal"] = p;
+    try { await next(context); }
+    catch (Exception ex) when (ex is JsonException or InvalidDataException or ArgumentException)
+    { if (!context.Response.HasStarted) { context.Response.StatusCode = 400; await context.Response.WriteAsync("invalid-request"); } }
+    catch (OperationCanceledException) { if (!context.Response.HasStarted) context.Response.StatusCode = 408; }
+    catch (InvalidOperationException) { if (!context.Response.HasStarted) context.Response.StatusCode = 429; }
+});
+app.UseRateLimiter();
+OperatorConsole.Map(app, catalog, baseline, ledger, admission);
+Principal Principal(HttpContext c) => (Principal)c.Items["principal"]!;
+AgentDefinition Agent(HttpContext c) => manifests.TryGetValue(Principal(c).Name, out var a) ? a : throw new InvalidDataException("Agent identity required.");
+async Task<T> Read<T>(HttpContext c) => Wire.Parse<T>(await new StreamReader(c.Request.Body).ReadToEndAsync(c.RequestAborted));
+app.MapGet("/health/live", () => new { status = "alive" });
+app.MapGet("/health/ready", () => new { policy = "loaded", inference = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured-not-probed", nodes = edges.Health() });
+app.MapGet("/telemetry", (HttpContext c) =>
+{
+    var p = Principal(c); var a = Agent(c);
+    return Results.Json(new { agent = p.Name, generatedAt = DateTimeOffset.UtcNow, windowHours = 24,
+        model = config.InferenceProfiles[a.InferenceProfile].Model,
+        inferenceStatus = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured",
+        admission = admission.Snapshot(p.Name), runs = ledger.Snapshot(p.Name), samples = telemetry.Read(p.Name), events = store.AuditTail(p.Name) }, Wire.Json);
+});
+app.MapGet("/agent", (HttpContext c) => Results.Json(new { definition = Agent(c), instructions = catalog.Running(Principal(c).Name).Instructions }, Wire.Json));
+app.MapGet("/roster", () => Results.Json(catalog.Deployments.Select(e => new { e.Name, e.Port }), Wire.Json));
+app.MapPost("/runs", async Task<IResult> (HttpContext c) => Results.Json(ledger.Begin(Principal(c), Agent(c), (await Read<BeginRun>(c)).EventId), Wire.Json));
+app.MapPost("/runs/{id}/close", (string id, HttpContext c) => { ledger.Close(id, Principal(c).Name); return Results.NoContent(); });
+app.MapPost("/capabilities", async Task<IResult> (HttpContext c) => Results.Json(await gateway.Invoke(Principal(c), Agent(c), await Read<CapabilityRequest>(c), c.RequestAborted), Wire.Json));
+app.MapPost("/edge/register", async Task<IResult> (HttpContext c) => edges.Register(Principal(c), await Read<EdgeRegistration>(c)) ? Results.Ok() : Results.StatusCode(403));
+app.MapPost("/edge/heartbeat", (HttpContext c) => edges.Heartbeat(Principal(c)) ? Results.Ok() : Results.StatusCode(403));
+app.MapPost("/edge/observations", async Task<IResult> (HttpContext c) => edges.Ingest(Principal(c), await Read<EdgeBatch>(c)) ? Results.Ok() : Results.StatusCode(403));
+app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
+{
+    var p = Principal(c); var a = Agent(c);
+    var runId = c.Request.Headers["X-Herd-Execution"].ToString();
+    var run = ledger.Get(runId, p.Name);
+    if (run is null) return Results.StatusCode(403);
+    var text = await new StreamReader(c.Request.Body).ReadToEndAsync(c.RequestAborted);
+    // Reject duplicate fields before using the flexible OpenAI protocol document.
+    Wire.Parse<JsonElement>(text);
+    var body = JsonNode.Parse(text)?.AsObject() ?? throw new InvalidDataException();
+    string[] allowed = ["model", "messages", "tools", "tool_choice", "max_tokens", "max_completion_tokens", "temperature", "stream", "parallel_tool_calls"];
+    if (body.Any(x => !allowed.Contains(x.Key)) || body["model"]?.GetValue<string>() != a.InferenceProfile ||
+        body["messages"] is not JsonArray || body["stream"]?.GetValue<bool>() == true || Encoding.UTF8.GetByteCount(text) > a.Budgets.MaxInputBytes)
+        return Results.BadRequest("invalid-inference-request");
+    if (!ledger.Charge(runId, p, a, model: true, tokens: Encoding.UTF8.GetByteCount(text) + a.Budgets.MaxOutputTokens)) return Results.StatusCode(429);
+    var profile = config.InferenceProfiles[a.InferenceProfile];
+    body["model"] = profile.Model; body.Remove("max_completion_tokens"); body["max_tokens"] = a.Budgets.MaxOutputTokens;
+    body["temperature"] = 0.1; body["stream"] = false;
+    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted, ledger.Cancellation(runId, p.Name));
+    deadline.CancelAfter(run.Deadline - DateTimeOffset.UtcNow);
+    var enqueued = DateTimeOffset.UtcNow;
+    var result = await admission.Enqueue(p.Name, p.Name == "suricata" ? 0 : 1, async ct =>
+    {
+        if (quarantined || circuitUntil > DateTimeOffset.UtcNow) throw new InvalidOperationException("Inference circuit open.");
+        using var trace = Admission.Traces.StartActivity("inference");
+        trace?.SetTag("herd.agent", p.Name); trace?.SetTag("herd.execution", runId);
+        var started = DateTimeOffset.UtcNow;
+        var start = System.Diagnostics.Stopwatch.StartNew();
+        int attempts = 0;
+        void Measure(string status, long? input = null, long? output = null, long? total = null)
+        {
+            try
+            {
+                telemetry.Record(new(Guid.NewGuid().ToString("N"), p.Name, runId, started,
+                    (started - enqueued).TotalMilliseconds, start.Elapsed.TotalMilliseconds,
+                    input, output, total, attempts, status, trace?.TraceId.ToString()));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { app.Logger.LogWarning("Inference telemetry could not be persisted."); }
+        }
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(profile.TimeoutSeconds));
+            for (int attempt = 0; ; attempt++)
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post, profile.Endpoint.TrimEnd('/') + "/chat/completions") { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
+                if (profile.ApiKeyEnvironment is not null)
+                {
+                    var key = Environment.GetEnvironmentVariable(profile.ApiKeyEnvironment) ?? throw new InvalidDataException("Inference credential unavailable.");
+                    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+                }
+                attempts++; Admission.ModelRequests.Add(1);
+                using var response = await upstream.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+                if ((int)response.StatusCode is 429 or 503 && attempt < a.Budgets.MaxRetries)
+                {
+                    store.Audit(p.Name, runId, "inference", Decision.Denied, "bounded-retry", "inference");
+                    await Task.Delay(TimeSpan.FromMilliseconds(250 * Math.Pow(2, attempt)), timeout.Token); continue;
+                }
+                response.EnsureSuccessStatusCode();
+                await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
+                using var bounded = new MemoryStream(); byte[] buffer = new byte[8192];
+                while (true)
+                {
+                    int n = await stream.ReadAsync(buffer, timeout.Token); if (n == 0) break;
+                    if (bounded.Length + n > 262144) throw new InvalidDataException("Inference response too large.");
+                    bounded.Write(buffer, 0, n);
+                }
+                var output = Encoding.UTF8.GetString(bounded.ToArray());
+                using var doc = JsonDocument.Parse(output);
+                long? Count(string key) => doc.RootElement.TryGetProperty("usage", out var usage) &&
+                    usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty(key, out var value) &&
+                    value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) && number >= 0 ? number : null;
+                var total = Count("total_tokens");
+                if (total.HasValue) { ledger.RecordUsage(runId, total.Value); Admission.Tokens.Add(total.Value, new KeyValuePair<string, object?>("agent", p.Name)); }
+                Measure("completed", Count("prompt_tokens"), Count("completion_tokens"), total);
+                failures = 0; store.Audit(p.Name, runId, "inference", Decision.Executed, "response-completed", "inference"); return output;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Measure("cancelled");
+            // HTTP cancellation does not prove upstream GPU work stopped. Fail closed until an operator verifies quiescence.
+            quarantined = true; store.Write("inference-quarantine.json", true); Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "cancelled-quarantined", "inference"); throw;
+        }
+        catch (HttpRequestException ex)
+        {
+            Measure("failed");
+            if (ex.StatusCode is null)
+            {
+                // A transport failure after transmission can leave upstream GPU work running.
+                quarantined = true; store.Write("inference-quarantine.json", true);
+            }
+            Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "upstream-unavailable", "inference");
+            if (Interlocked.Increment(ref failures) >= 3) circuitUntil = DateTimeOffset.UtcNow.AddSeconds(30);
+            throw new InvalidOperationException("Inference unavailable.");
+        }
+        finally { Admission.Latency.Record(start.Elapsed.TotalSeconds); }
+    }, deadline.Token);
+    return Results.Text(result, "application/json");
+});
+await app.StartAsync();
+if (app.Urls.Any(url => !url.StartsWith("http://unix:", StringComparison.Ordinal) && url != "http://" + operatorHost + ":17640")) throw new InvalidOperationException("Unexpected listener.");
+if (OperatingSystem.IsLinux()) File.SetUnixFileMode(config.SocketPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite);
+await app.WaitForShutdownAsync();
+sealed record PeerIdentity(uint Uid);
