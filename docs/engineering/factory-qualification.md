@@ -22,7 +22,8 @@ approval for **all external fork contributors** before their workflows can run.
 No external PR is admitted merely because its author contributed before.
 
 The [Herd-only admission hook](../../deploy/factory/herd-pilot-admission.mjs)
-provides a one-run exception on the new Herd runner. It requires the exact owner,
+uses a shell entry point, as required by GitHub runner job hooks, and provides a
+one-run exception on the new Herd runner. It requires the exact owner,
 repository ID, manual native unattended workflow on main, job, first attempt,
 run ID, source SHA and an operator-owned mode-0600 permit expiring within one hour.
 Every other request delegates to the existing shared hook, which retains the
@@ -62,7 +63,7 @@ remain supplemental review.
 `npm run verify:factory` uses the installed provider validators and exercises its
 disabled-policy rejection without starting an engine. The complete repository
 gate now includes this check. Repository execution variables remain unset and the
-unattended policy remains `enabled:false`, `merge:false`.
+unattended policy is staged as `enabled:true`, `merge:false`.
 
 ## Deterministic host qualification
 
