@@ -26,7 +26,8 @@
     "verify:architecture": "arcshape validate --links --citations",
     "verify:specs": "openspec validate --all --strict --no-interactive",
     "verify:runtime": "./run/check_runtime.sh",
-    "verify:secrets": "node scripts/check-secrets.mjs"
+    "verify:secrets": "node scripts/check-secrets.mjs",
+    "verify:factory": "node run/verify_factory.mjs"
   },
   "overrides": {
     "@fission-ai/openspec": {

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "enabled": false,
+  "routes": [
+    "ff"
+  ],
+  "paths": [
+    "docs/operations/investigations.md"
+  ],
+  "reviewerProfile": "plan",
+  "allowFivePoint": false,
+  "merge": false,
+  "maxCorrections": 1,
+  "timeoutSeconds": 1200
+}

@@ -3,8 +3,12 @@ name: Herd verification
 on:
   pull_request:
   push:
-    branches: [main, 'codex/**', 'lighthouse/**']
+    branches: [main, 'lighthouse/verification-*']
   workflow_dispatch:
+
+concurrency:
+  group: herd-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

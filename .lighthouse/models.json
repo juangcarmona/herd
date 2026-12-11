@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "defaultProfile": "build",
+  "workers": {
+    "triage": "plan",
+    "refine": "plan",
+    "propose": "plan",
+    "implement": "build",
+    "review": "plan",
+    "apply-review": "build"
+  },
+  "profiles": {
+    "plan": {
+      "model": "openai/gpt-6-luna",
+      "reasoningEffort": "high"
+    },
+    "build": {
+      "model": "openai/gpt-6.1-sol",
+      "reasoningEffort": "medium"
+    }
+  }
+}

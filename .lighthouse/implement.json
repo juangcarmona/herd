@@ -1,0 +1,45 @@
+{
+  "defaults": {
+    "reviewRequired": false,
+    "scope": "Pilot only: improve the existing investigation operator runbook for the admitted issue. Preserve product behavior, grants, code and all verification inputs. No deployment, policy expansion or repair.",
+    "paths": [
+      "docs/operations/investigations.md"
+    ],
+    "checks": [
+      [
+        "bash",
+        "-lc",
+        "npm ci --ignore-scripts --no-audit --no-fund && ./run/check.sh"
+      ]
+    ],
+    "verification": {
+      "paths": [
+        "run/",
+        "tests/",
+        "scripts/",
+        "src/",
+        "ui/",
+        "agents/",
+        ".github/",
+        ".lighthouse/",
+        ".agents/",
+        ".product/",
+        "openspec/",
+        "docs/product/",
+        "docs/architecture/",
+        "docs/profiles/",
+        "docs/design/",
+        "package.json",
+        "package-lock.json",
+        "Herd.slnx",
+        "global.json",
+        "lighthouse.json",
+        "LIGHTHOUSE.md",
+        "AGENTS.md",
+        ".secretlintrc.json",
+        ".gitignore"
+      ],
+      "corrections": {}
+    }
+  }
+}
