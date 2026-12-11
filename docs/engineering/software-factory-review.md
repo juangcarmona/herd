@@ -14,6 +14,16 @@ another orchestrator. Product runtime agents and factory workers are separate
 trust domains: Herd's kernel gateway, inference budgets and deployed containers
 do not establish delivery-worker isolation, costs or publication authority.
 
+## Current checkpoint — 2026-12-11
+
+This document retains the original review below. The supervised handoffs have
+since completed through PR #11, and the owner explicitly authorized agent merges
+after independent review and current-head checks. PRs are ready for review by
+default. The [native factory qualification](factory-qualification.md) records the
+subsequent disabled workflow adoption, installed hosting protection and zero-call
+host checks. The real unattended pilot remains incomplete; no paid usage is
+admitted today and the shared operator pause remains active.
+
 ## Observed control state
 
 GitHub observations are a point-in-time read, not a change to configuration.

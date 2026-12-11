@@ -79,10 +79,14 @@ and size remained unchanged. No shared runner was repurposed or reconfigured.
 The declared GitHub profile requires a PR, current `verify` checks from GitHub
 Actions App 15368, resolved review threads and no force-push/deletion bypass on
 main. The evidence branch has separate deletion/non-fast-forward protection.
-A native preview identified only those two rulesets as changes; unrelated
-repository settings are explicitly preserved. A declared profile is not installed
-enforcement: actual application, readback and rejection evidence must be recorded
-before claiming protection.
+On 2026-12-11 the native profile adapter applied only those two rulesets to
+verified repository ID 1491140602. Its final readback returned `passed`, with
+no bypass actors. Unrelated repository settings were preserved. This establishes
+installed rules and readback. A temporary qualification branch with an exact copy
+of main rules rejected an unchecked direct update, a force rewind and deletion
+(HTTP 422 each); the branch and temporary ruleset were then removed. Main was
+not mutated by these probes. A subsequent protected merge remains separate evidence. The evidence branch is reserved and has no published
+receipts yet.
 
 Formal GitHub review count is zero because current PRs use the owner's account,
 which cannot approve its own PR, and the owner explicitly delegated merging.
