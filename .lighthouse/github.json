@@ -61,10 +61,6 @@
       "value": null,
       "reason": "Preserve existing repository settings; this adoption changes integration protection only."
     },
-    "actions.forkApproval": {
-      "value": null,
-      "reason": "Outside the bounded factory-protection adoption; preserve the observed setting."
-    },
     "security.alerts": {
       "value": null,
       "reason": "Outside the bounded factory-protection adoption; preserve the observed setting."
@@ -84,6 +80,10 @@
     "releases.immutable": {
       "value": null,
       "reason": "Outside the bounded factory-protection adoption; preserve the observed setting."
+    },
+    "actions.workflow": {
+      "value": null,
+      "reason": "The bounded native pilot explicitly needs Actions PR creation. Preserve its separately reviewed publisher setting with read-only default token permissions; the native profile adapter cannot project that combined GitHub permission."
     }
   },
   "completion": {

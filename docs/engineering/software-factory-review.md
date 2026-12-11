@@ -21,8 +21,9 @@ since completed through PR #11, and the owner explicitly authorized agent merges
 after independent review and current-head checks. PRs are ready for review by
 default. The [native factory qualification](factory-qualification.md) records the
 subsequent disabled workflow adoption, installed hosting protection and zero-call
-host checks. The real unattended pilot remains incomplete; no paid usage is
-admitted today and the shared operator pause remains active.
+host checks. The real unattended pilot remains incomplete. The owner subsequently clarified
+that today has no spending limit; a fresh Herd-only pilot admission is being
+prepared while the shared operator pause remains active.
 
 ## Observed control state
 
