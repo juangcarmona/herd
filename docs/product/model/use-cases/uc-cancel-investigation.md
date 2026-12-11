@@ -4,7 +4,7 @@ type: use-case
 title: Cancel an active collaborative investigation
 status: draft
 primary-actor: ACT-HUMAN-OPERATOR
-bounded-context: BC-MISSIONS
+bounded-context: BC-COMMONS
 governed-by:
 - BR-HUMAN-CONTROL
 - BR-DELEGATION-BUDGET
@@ -16,7 +16,7 @@ Cancel an active collaborative investigation
 
 ## Trigger
 
-The operator explicitly requests the bounded journey.
+The operator requests cancellation of an existing eligible investigation.
 
 ## Preconditions
 
@@ -31,7 +31,7 @@ An accepted product baseline and independently authorized participants exist.
 
 ## Alternative Flows
 
-Unavailable real observations may be replaced by explicitly marked synthetic fixtures for evaluation.
+Cancelling an already terminal task returns its retained terminal state. An inaccessible or unknown task does not reveal conversation content.
 
 ## Failure Conditions
 

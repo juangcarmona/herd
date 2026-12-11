@@ -13,6 +13,8 @@ gateway under Aspire from this repository. The original DevUI is stopped; its
 source is retained for compatibility tests. [Current status](docs/operations/status.md) distinguishes
 verified behavior, deployment prerequisites and deferred work.
 
+The candidate also implements [bounded Hawk–Spider investigations](docs/operations/investigations.md), including durable operator history and cancellation. This opt-in feature has no live runtime grant by default.
+
 ## Active Aspire deployment
 
 Open [Aspire](https://192.168.0.3:18888/) from the home LAN/VPN. Its application

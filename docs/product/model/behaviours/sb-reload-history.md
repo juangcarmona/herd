@@ -5,7 +5,7 @@ title: Retain public history after reload
 status: draft
 illustrates:
 - UC-COLLABORATIVE-INVESTIGATION
-- BR-DELEGATION-BUDGET
+- BR-DURABLE-EXCHANGE
 given:
 - A bounded investigation has completed
 when: The operator reloads the conversation

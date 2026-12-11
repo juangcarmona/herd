@@ -23,6 +23,16 @@ for (int attempt = 0; attempt < 50; attempt++)
 var agent = description!.Definition;
 if (requested != agent.Name) throw new UnauthorizedAccessException("Requested identity differs from kernel-authenticated policy.");
 if (args.Contains("--validate")) { Console.WriteLine($"ready:{agent.Name}"); return; }
+if (args.Contains("--collaboration-worker"))
+{
+    using var stopping = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; stopping.Cancel(); };
+    using var terminate = System.Runtime.InteropServices.PosixSignalRegistration.Create(
+        System.Runtime.InteropServices.PosixSignal.SIGTERM, context => { context.Cancel = true; stopping.Cancel(); });
+    using var gate = new SemaphoreSlim(1);
+    await new CollaborationWorker(startup, agent, description.Instructions, state, gate).RunAsync(stopping.Token);
+    return;
+}
 if (args.Contains("--serve"))
 {
     var builder = WebApplication.CreateBuilder(Array.Empty<string>());
@@ -92,7 +102,15 @@ if (args.Contains("--serve"))
         finally { busy.Release(); }
     });
     Console.WriteLine($"Herd agent {agent.Name} ready; kernel-authenticated identity; read-only capabilities.");
-    await web.RunAsync(); return;
+    var worker = new CollaborationWorker(startup, agent, description.Instructions, state, busy)
+        .RunAsync(web.Lifetime.ApplicationStopping);
+    try { await web.RunAsync(); }
+    finally
+    {
+        web.Lifetime.StopApplication();
+        await worker;
+    }
+    return;
 }
 Console.WriteLine((await Run(Value("--prompt") ?? "Read your authorized observations and provide one concise evidence-based assessment. State unavailable data explicitly.", Value("--event"), CancellationToken.None)).Answer);
 async Task<Assessment> Run(string prompt, string? eventOverride, CancellationToken requestCancellation)

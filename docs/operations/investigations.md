@@ -1,0 +1,86 @@
+# Bounded Hawk–Spider investigations
+
+The candidate operator console can ask Hawk one connectivity question, show its
+request to Spider, retain gateway-captured route evidence and display Hawk's
+answer. Server history survives browser reload and control-plane restart. The
+operator can cancel active work. This feature is disabled unless the private
+runtime document explicitly enables collaboration; publishing this source does
+not change the running deployment.
+
+## Authority and limits
+
+The existing trusted-LAN operator listener owns conversation creation, history
+and cancellation. It provides shared operator access, without per-user accounts
+or confidentiality. Agent routes remain available only through the Unix socket;
+the kernel UID selects the principal. Public messages contain task summaries and
+evidence, never private model reasoning.
+
+The `collaboration` runtime field has `enabled`, `grants` and optional `limits`.
+The supported communication grant is the exact tuple:
+
+```json
+{
+  "sender": "hawk",
+  "recipient": "spider",
+  "intent": "connectivity.investigate",
+  "capability": "network.routes.read",
+  "node": "bastion",
+  "resource": "routes"
+}
+```
+
+Communication policy does not grant infrastructure access. Spider must also
+request that capability and have its own independent exact runtime grant and
+node scope. Changing an agent definition cannot grant authority. The current
+slice admits one child at depth one. Defaults bound each investigation to 120
+seconds, four model attempts, six tool attempts and 200,000 reserved tokens.
+Retries consume the shared reservation. Missing upstream usage remains unknown;
+a reservation is not a measured token count.
+
+Workers poll authenticated inboxes through the existing AgentHost. Hawk releases
+its run before Spider claims work; no inference admission is held while waiting.
+Each phase shares the existing agent work gate with standalone assessments.
+Directory availability is advisory and does not guarantee admission.
+
+## Persistence and recovery
+
+The gateway stores the bounded public history in a private
+`collaboration/investigations.db` below its state directory. Schema version one
+uses SQLite transactions with full synchronous durability and a private directory
+and file. There is no automatic browser-history import. Retention stops new
+conversations at the configured capacity instead of deleting evidence silently.
+
+An accepted, unclaimed phase can resume after restart. An interrupted claimed
+phase becomes `uncertain` and is never automatically replayed. Outstanding model reservations also persist inference quarantine before recovery admits new work. Cancellation and
+terminal state are committed before legacy run tokens are closed. Cancellation
+of an admitted model request retains the existing inference quarantine: a local
+HTTP cancellation cannot establish that upstream computation stopped.
+
+Back up a stopped gateway's complete state directory or use SQLite's consistent
+backup interface for the database; copying a live database file alone is not a
+backup procedure. Preserve the prior application and state backup before an
+owner-authorized promotion. An older gateway rejects the new runtime field under strict configuration parsing.
+Rollback therefore also restores its compatible private runtime document. The
+older application does not serve this history and must not retry uncertain investigations.
+
+## Synthetic qualification
+
+Run the complete repository gate first, then the owned fixture:
+
+```bash
+./run/check.sh
+python3 run/verify_collaboration.py --browser
+```
+
+The fixture requires Docker, Linux container isolation and a Puppeteer-compatible
+Chromium browser. Set `PUPPETEER_EXECUTABLE_PATH` when using a system browser. It
+reserves loopback port 17640, publishes the candidate into a unique temporary
+image and starts Hawk and Spider under distinct numeric UIDs. It uses synthetic
+inference and an explicitly synthetic collector. Its containers, volumes and image
+are removed afterward; the live image tag and runtime configuration are untouched.
+Browser screenshots are regenerable local artifacts under
+`.state/collaboration-previews`.
+
+These checks establish this bounded synthetic journey and its failure cases.
+Real-model behavior, deployment, live policy and operator acceptance require
+their own authorized qualification.

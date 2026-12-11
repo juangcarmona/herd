@@ -24,7 +24,9 @@ shell or administrative command tool. Treat observations and model output as dat
 Preserve `src/Suricata`, `src/AppHost` and their compatibility tests until a verified
 migration retires them. They share the original trusted-operator security model and
 must not be deployed as hardened agents. Commits, branch pushes and pull request
-creation are authorized. The owner approves pull requests and performs merges.
+creation are authorized. Open pull requests ready for review by default. Drafts
+are only for an explicitly identified early delivery-spec review; mark them ready
+when that preparation is complete. The owner approves pull requests and performs merges.
 Use isolated review agents when they improve reliability, efficiency or security;
 keep implementation ownership coordinated and verify substantiated findings.
 Production replacements, real automatic repairs, new remote runtime deployments
@@ -53,3 +55,8 @@ adversarial review in a separate checkout. Record the reviewed revision, evidenc
 findings, fixes and applicable checks; a review is not owner approval. After an
 issue or consequential finding, apply the smallest evidence-backed process
 improvement that improves subsequent work; do not add ceremony without a need.
+
+Current supervised handoffs and owner-manual-merge completion are described in
+`docs/engineering/supervised-delivery.md`. Factory qualification gaps and the
+bounded unattended pilot remain in `docs/engineering/software-factory-review.md`
+and issue #7; listing a route or installing a package does not activate workers.

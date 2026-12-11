@@ -1,14 +1,14 @@
 ---
-id: TERM-MESSAGE
+id: TERM-CONVERSATION
 type: domain-term
-title: Message
+title: Conversation
 status: draft
-defined-in: BC-COMMUNICATION
+defined-in: BC-COMMONS
 ---
 
 ## Definition
 
-A typed communication record with authenticated sender, audience, intent, correlation, expiry, idempotency and processing state.
+A durable, access-controlled exchange with explicit participants, bounded work and inspectable public messages.
 
 ## Distinguish From
 
