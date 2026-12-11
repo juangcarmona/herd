@@ -15,6 +15,7 @@
     "verification": {
       "paths": [
         "run/",
+        "deploy/",
         "tests/",
         "scripts/",
         "src/",

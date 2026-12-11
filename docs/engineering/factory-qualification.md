@@ -1,11 +1,36 @@
 # Native factory adoption and qualification
 
-As of 2026-12-11, the native workflow sources and compiled locks are installed
-from the exact published Lighthouse SDLC 0.33.0 package. Execution and native
-merging remain disabled. The owner authorized working through the backlog and
-merging reviewed PRs, then set **no budget today** for the real unattended pilot;
-this qualification uses zero provider calls. The shared operator admission pause
-was preserved.
+As of 2026-12-11, exact Lighthouse SDLC 0.33.0 workflows are installed. The lane
+is staged as enabled, with native merging disabled; actual worker admission is
+not yet qualified. Deterministic preparation used zero provider calls and
+preserved the shared operator pause.
+
+## Pilot admission update — 2026-12-11
+
+The owner clarified that “no budget today” meant no spending limit, authorizing
+continued real-pilot qualification. This supersedes the earlier zero-paid-use
+interpretation.
+PR #12 merged at `54b2fad81abd198fa0e7b8dd0d0d00f329e59f63`; both exact-main
+workflows passed, including the process/browser journey under protected integration.
+
+The lane policy is now staged as enabled, with native merge still false. Actual
+worker dispatch remains gated by repository activation, private runner admission
+and exact-run operator authority. The publisher needs Actions PR creation with
+read-only default permissions; GitHub combines that setting with approval
+permission. The native profile records this explicit exception, while requiring
+approval for **all external fork contributors** before their workflows can run.
+No external PR is admitted merely because its author contributed before.
+
+The [Herd-only admission hook](../../deploy/factory/herd-pilot-admission.mjs)
+uses a shell entry point, as required by GitHub runner job hooks, and provides a
+one-run exception on the new Herd runner. It requires the exact owner,
+repository ID, manual native unattended workflow on main, job, first attempt,
+run ID, source SHA and an operator-owned mode-0600 permit expiring within one hour.
+Every other request delegates to the existing shared hook, which retains the
+Bastion pause. Existing runners and hooks are unchanged. The producer receives
+neither the permit nor Docker access. Remove the permit after the run. A staged
+hook is not evidence that the runner, model access or pilot has succeeded.
+
 
 ## What is prepared
 
@@ -38,7 +63,7 @@ remain supplemental review.
 `npm run verify:factory` uses the installed provider validators and exercises its
 disabled-policy rejection without starting an engine. The complete repository
 gate now includes this check. Repository execution variables remain unset and the
-unattended policy remains `enabled:false`, `merge:false`.
+unattended policy is staged as `enabled:true`, `merge:false`.
 
 ## Deterministic host qualification
 
