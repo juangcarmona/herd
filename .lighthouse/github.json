@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "profileVersion": 1,
+  "repository": "juangcarmona/herd",
+  "intake": "preserve",
+  "requiredChecks": [
+    {
+      "context": "verify",
+      "integrationId": 15368
+    }
+  ],
+  "requiredApprovals": 0,
+  "evidenceBranch": "lighthouse-evidence",
+  "releaseWorkflowReady": false,
+  "overrides": {
+    "repository.has_issues": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.has_discussions": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.is_template": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.allow_squash_merge": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.allow_merge_commit": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.allow_rebase_merge": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.squash_merge_commit_title": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.squash_merge_commit_message": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.allow_auto_merge": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.allow_update_branch": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.delete_branch_on_merge": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "repository.web_commit_signoff_required": {
+      "value": null,
+      "reason": "Preserve existing repository settings; this adoption changes integration protection only."
+    },
+    "actions.forkApproval": {
+      "value": null,
+      "reason": "Outside the bounded factory-protection adoption; preserve the observed setting."
+    },
+    "security.alerts": {
+      "value": null,
+      "reason": "Outside the bounded factory-protection adoption; preserve the observed setting."
+    },
+    "security.updates": {
+      "value": null,
+      "reason": "Outside the bounded factory-protection adoption; preserve the observed setting."
+    },
+    "security.secret_scanning": {
+      "value": null,
+      "reason": "Outside the bounded factory-protection adoption; preserve the observed setting."
+    },
+    "security.secret_scanning_push_protection": {
+      "value": null,
+      "reason": "Outside the bounded factory-protection adoption; preserve the observed setting."
+    },
+    "releases.immutable": {
+      "value": null,
+      "reason": "Outside the bounded factory-protection adoption; preserve the observed setting."
+    }
+  },
+  "completion": {
+    "publishEvidence": false,
+    "postMergeWorkflows": [
+      "herd.yml"
+    ]
+  }
+}
