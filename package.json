@@ -11,7 +11,7 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.2",
     "@fission-ai/openspec": "1.11.0",
-    "@juangcarmona/lighthouse": "0.15.1",
+    "@juangcarmona/lighthouse": "0.15.2",
     "@lezer/highlight": "1.2.5",
     "@prodshape/integration-openspec": "0.6.6",
     "esbuild": "0.28.2",

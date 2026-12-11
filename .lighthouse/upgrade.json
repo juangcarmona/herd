@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "package": {
     "name": "@juangcarmona/lighthouse",
-    "version": "0.15.1"
+    "version": "0.15.2"
   },
   "baseline": "0.1.0",
   "capabilities": {
@@ -35,10 +35,10 @@
     "harness": "1",
     "sdlc": "1"
   },
-  "lastAppliedMigration": "foundation-init-1",
+  "lastAppliedMigration": "upgrade-0.15.2",
   "files": {
     "LIGHTHOUSE.md": {
-      "hash": "a9749eb1b8009463a2b16e5eefc9e84d2d608cd494b6c5e9ea15d62c3971dbdd",
+      "hash": "cb9f20b058aedd98bb60c9d8ff950502b1dcb14980843769623aad5a001d0a56",
       "scope": "harness"
     },
     "scripts/lighthouse-guard.mjs": {
@@ -398,11 +398,11 @@
       "scope": "sdlc"
     },
     ".lighthouse/sdlc.json": {
-      "hash": "7aa64584992b845a602b1eeb6421ae12d1b37a53ff610a65311c15edb070f8ec",
+      "hash": "03f93d8a3b562b751dd1245ee1c37fbf30c39c27f8e4095e1f59157cc7b8112b",
       "scope": "sdlc"
     },
     ".github/workflows/lighthouse-worker-maintenance.yml": {
-      "hash": "5146b5015d05c269467f0ffc384363ae8e8c0238f2ae5c955c696ec03282bee9",
+      "hash": "c0df13a17004e60e3e8b79ebec1439940cd17c13be72e8efafc2f1cb4f61e0a9",
       "scope": "sdlc"
     },
     ".lighthouse/housekeeping.json": {
@@ -410,7 +410,7 @@
       "scope": "sdlc"
     },
     ".lighthouse/commands.json": {
-      "hash": "d44314e605e6113bcc0f603137a6a1379bf1f0504492f3be46510541122841ef",
+      "hash": "b754228c08d8bacfeb799be532546f4d2c5a796bdb4e4a6a512a4fed32eca06a",
       "scope": "sdlc"
     }
   }
