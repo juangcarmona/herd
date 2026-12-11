@@ -2,7 +2,7 @@
 
 - Status: implementation candidate; narrow product approval/apply complete; verification and owner integration pending
 - Date: 2026-12-10
-- Delivery: [trusted-LAN investigation](../../../openspec/changes/trusted-lan-investigation/design.md)
+- Delivery: [trusted-LAN investigation](../../../openspec/changes/archive/2026-12-11-trusted-lan-investigation/design.md)
 - Applied product change: [CHG-TRUSTED-LAN-INVESTIGATION](../../product/changes/completed/chg-trusted-lan-investigation/change.md)
 
 ## Context

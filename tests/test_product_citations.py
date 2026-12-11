@@ -17,7 +17,7 @@ class ProductCitationTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         for name in ('docs/product', '.product', 'openspec'):
             shutil.copytree(ROOT / name, self.root / name)
-        self.proposal = self.root / 'openspec/changes/living-product-foundation/proposal.md'
+        self.spec = self.root / 'openspec/specs/engineering-foundation/spec.md'
 
     def verify(self, strict=True):
         command = (['python3', str(ROOT / 'run/verify_product_citations.py')]
@@ -32,20 +32,20 @@ class ProductCitationTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def test_stale_digest_fails_even_when_provider_exits_zero(self):
-        text = self.proposal.read_text()
+        text = self.spec.read_text()
         text, count = re.subn(r'sha256:[a-f0-9]{64}', 'sha256:' + '0' * 64, text, count=1)
         self.assertEqual(1, count)
-        self.proposal.write_text(text)
+        self.spec.write_text(text)
         self.assertEqual(0, self.verify(strict=False).returncode)
         result = self.verify()
         self.assertNotEqual(0, result.returncode)
         self.assertIn('must be classified and current', result.stderr)
 
     def test_unknown_product_reference_fails(self):
-        self.proposal.write_text(self.proposal.read_text().replace(
+        self.spec.write_text(self.spec.read_text().replace(
             'CON-INFRASTRUCTURE-INDEPENDENCE', 'CON-NONEXISTENT-REVIEW-FIXTURE'))
         self.assertNotEqual(0, self.verify().returncode)
 
     def test_unclassified_document_fails(self):
-        self.proposal.write_text('# Proposal without product grounding\n')
+        self.spec.write_text('# Specification without product grounding\n')
         self.assertNotEqual(0, self.verify().returncode)

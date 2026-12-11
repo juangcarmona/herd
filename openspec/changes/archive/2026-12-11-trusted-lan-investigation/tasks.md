@@ -7,7 +7,7 @@
 - [x] 1.3 Prepare and validate CHG-TRUSTED-LAN-INVESTIGATION's nineteen complete proposed artifacts with source-ID overlap/rebase handoff.
 - [x] 1.4 Record owner approval of CHG-TRUSTED-LAN-INVESTIGATION and explicit native provider apply authorization.
 - [x] 1.5 Apply through native ProductShape, retain the completed change, materialize nineteen canonical additions, remove overlapping future-draft additions and emit genuine narrow citations.
-- [ ] 1.6 Complete owner integration of the foundation/process PRs and acceptance of the resulting narrow baseline, separately from candidate implementation.
+- [x] 1.6 Confirm owner integration of foundation/process PRs #6/#8 and narrow contract/implementation #9/#10 into main; see docs/engineering/delivery-completion.md for the actual branch lineage and bounded acceptance.
 - [x] 1.7 Verify all consumers and record the candidate revision-bound results.
 
 ## 2. Delivery preparation
@@ -28,7 +28,7 @@ and the independent review are recorded in docs/engineering/investigation-verifi
 - [x] 3.4 Prove forgery, confusion-of-authority/unparented-run denial, revoked scope, membership projection, duplicate/conflicting replay, root depth/deadline/shared-budget limits, outage and process interruption with fake inference and fixture adapters.
 - [x] 3.5 Capture the running candidate browser journey across desktop/mobile light/dark, keyboard/focus and failure/recovery, with labeled fixtures and real source-bound trace/usage evidence.
 - [x] 3.6 Complete the final full gate after independent implementation review and prepare the PR ready for owner review; publication and hosted CI are recorded on the issue.
-- [ ] 3.7 Observe owner integration, exact merge-SHA CI and operator acceptance through the supervised delivery runbook. No live grant, real-model call, deployment or infrastructure mutation is implied.
+- [x] 3.7 Observe owner integration and exact merge-SHA CI at main 924db49; record the owner's acceptance of the synthetic source candidate after E2E review in docs/engineering/delivery-completion.md. This is not a witnessed live operator session, live grant, real-model qualification, deployment or infrastructure mutation.
 
 ## Canonical security baseline
 

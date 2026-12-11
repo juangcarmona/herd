@@ -18,11 +18,11 @@
 
 - [x] 3.1 Obtain human review of CHG-INITIAL and explicit apply authorization; materialize through ProductShape and retain unchanged-byte proof.
 - [x] 3.2 Complete independent candidate review, fix reproduced findings and verify the current published head through native CI; see the dated checkpoint in docs/engineering/supervised-delivery.md.
-- [ ] 3.3 Owner integrates the candidate; record exact merge-SHA native CI, acceptance, learning and closure/archive disposition through docs/engineering/supervised-delivery.md.
+- [x] 3.3 Owner integrated PR #6 as c2b58ba; exact merge-SHA push checks passed. Acceptance, learning and native archive disposition are recorded in docs/engineering/delivery-completion.md.
 
 ## Carried-forward work (not completed by this foundation)
 
-- Prototype Product Change/delivery elaboration remains unfinished in [#4](https://github.com/juangcarmona/herd/issues/4). Trusted-LAN identity is authorized; broad evolution and live communication grants remain independently governed.
+- The completed narrow prototype Product Change/delivery and its separate acceptance are recorded in [#4](https://github.com/juangcarmona/herd/issues/4). Trusted-LAN identity is authorized; broad evolution and live communication grants remain independently governed.
 - Worker provisioning/native qualification remains unfinished in [#7](https://github.com/juangcarmona/herd/issues/7), before any explicitly authorized activation. It is not a foundation integration prerequisite.
 
 
