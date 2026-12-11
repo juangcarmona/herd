@@ -1,5 +1,9 @@
 # Living-product foundation adoption
 
+For the later CLI 0.15.2 / SDLC 0.34.0 update, see
+[Lighthouse upgrade](lighthouse-upgrade.md). The versions and evidence below
+describe the original foundation adoption.
+
 Candidate branch: `codex/living-product-foundation`, published as [PR #6](https://github.com/juangcarmona/herd/pull/6). Base: `6861b65ec0f5f57394411abfb03f099e7f44384d`. Initial product approval/apply, independent review and native CI are complete; owner integration remains pending. See the dated [current checkpoint](supervised-delivery.md#current-checkpoint-foundation). No application deployment, real model call, remote installation or serving change is included.
 
 ## Authority and package decisions

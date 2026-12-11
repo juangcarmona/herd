@@ -5,7 +5,7 @@
 - Baseline: `0.1.0`
 - Product: `Herd`
 - Profiles: `dotnet-backend`, `visual-theme`
-- SDLC package: `@juangcarmona/lighthouse-sdlc@0.33.0`
+- SDLC package: `@juangcarmona/lighthouse-sdlc@0.34.0`
 - UI package: `@juangcarmona/lighthouse-ui@0.2.2`
 - ProductShape: 0.26.1
 - Required PDaC serialization: `v1alpha2`
