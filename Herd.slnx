@@ -10,6 +10,7 @@
     <Project Path="src/Suricata/Suricata.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Herd.Collaboration.Tests/Herd.Collaboration.Tests.csproj" />
     <Project Path="tests/Herd.Platform.Tests/Herd.Platform.Tests.csproj" />
   </Folder>
 </Solution>

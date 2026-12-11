@@ -1,9 +1,9 @@
 # ADR 010: Durable bounded Hawk-to-Spider investigation
 
-- Status: proposed; product approval/apply and owner foundation integration pending
+- Status: implementation candidate; narrow product approval/apply complete; verification and owner integration pending
 - Date: 2026-12-10
 - Delivery: [trusted-LAN investigation](../../../openspec/changes/trusted-lan-investigation/design.md)
-- Product proposal: [CHG-TRUSTED-LAN-INVESTIGATION](../../product/changes/active/chg-trusted-lan-investigation/change.md)
+- Applied product change: [CHG-TRUSTED-LAN-INVESTIGATION](../../product/changes/completed/chg-trusted-lan-investigation/change.md)
 
 ## Context
 
@@ -15,14 +15,15 @@ on restart. These mechanisms do not atomically accept a conversation/message,
 reserve a parent budget and retain dispatch intent, or reconstruct a conversation.
 They remain valid for existing independent assessments.
 
-## Proposed decision
+## Candidate decision
 
 Extend the existing host control plane with a private embedded SQLite store for
 conversations, accepted public messages, tasks, budget reservations and dispatch
 intent. One control-plane writer owns a transaction boundary; no database, broker
-or administrative network service is added. A future implementation must verify
-an exact compatible .NET SQLite package, license and native assets before adopting
-it. No dependency is installed or runtime code changed by this ADR.
+or administrative network service is added. The candidate references `Microsoft.Data.Sqlite` 10.0.16 with `SQLitePCLRaw` 2.1.14
+and native SQLite 3.54. Dependency/native compatibility and licenses require
+revision-bound verification before implementation acceptance; the ADR alone does
+not establish that result.
 
 Reuse existing UDS authentication, independent infrastructure grants, inference
 admission and MAF `AIFunctionFactory`/function invocation. Add an authenticated
@@ -81,9 +82,10 @@ instructions or an authorization source.
 
 ## Storage evolution and rollback
 
-Create a separate versioned database in the gateway's private operator state,
-0600 with a 0700 parent, never mounted into agents or committed. Use transactions,
-foreign keys, a checked schema version and durable journal settings; corruption,
+The candidate creates `collaboration/investigations.db` in the gateway's private
+operator state, 0600 with a 0700 parent, never mounted into agents or committed.
+Schema version 1 uses transactions, foreign keys, DELETE journal mode, FULL
+synchronous commits and an integrity check; corruption,
 unsupported schema, full storage or inability to persist refuses new admissions.
 Keep existing JSON runs, receipts, catalog and quarantine files readable and intact.
 No automatic import of browser session content or old raw query text is proposed.
@@ -97,7 +99,13 @@ and reconciles in-flight effects; rollback never replays uncertain tasks or clea
 quarantine. The previous application can ignore the new store, but cannot provide
 conversation functionality or safely resume its work.
 
-## Verification and consequences
+## Product status and verification
+
+The owner approved the narrow CHG-TRUSTED-LAN-INVESTIGATION and authorized native
+ProductShape apply. The completed change retains nineteen additions now present in
+the canonical model. The broader collaboration draft remains unapproved. Runtime,
+worker and UI code are implemented candidates; no check is certified by this ADR.
+
 
 The delivery matrix covers transaction interruption, duplicate/conflicting keys,
 forged identity, policy revocation, recipient confused-deputy denial, parent limits,

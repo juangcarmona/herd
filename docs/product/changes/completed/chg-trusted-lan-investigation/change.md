@@ -2,7 +2,7 @@
 id: CHG-TRUSTED-LAN-INVESTIGATION
 type: product-change
 title: One durable read-only Hawk to Spider investigation
-status: proposed
+status: applied
 base-revision: ea8ae0075da78c506886d2f93eb22807bb354c16
 operations:
   add:

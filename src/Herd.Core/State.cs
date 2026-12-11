@@ -81,6 +81,10 @@ public sealed class ExecutionLedger
     private readonly Dictionary<string, DateTimeOffset> finishes;
     private readonly Dictionary<string, CancellationTokenSource> cancellation = [];
     private DateTimeOffset drainUntil;
+    public bool IsBusy(string principal)
+    {
+        lock (gate) return runs.Values.Any(r => r.Principal == principal && !r.Closed && r.Deadline > DateTimeOffset.UtcNow);
+    }
     public bool TryDrain()
     {
         lock (gate)
@@ -98,13 +102,16 @@ public sealed class ExecutionLedger
         finishes = store.Read("run-finishes.json", new Dictionary<string, DateTimeOffset>());
         foreach (var k in runs.Keys.ToArray()) runs[k] = runs[k] with { Closed = true };
     }
-    public RunTicket Begin(Principal p, AgentDefinition a, string eventId)
+    public RunTicket Begin(Principal p, AgentDefinition a, string eventId, DateTimeOffset? deadlineBound = null)
     {
         lock (gate)
         {
             if (drainUntil > DateTimeOffset.UtcNow) throw new InvalidOperationException("Operator deployment in progress.");
             if (!Configuration.IsId(eventId)) throw new InvalidDataException("Invalid event ID.");
             var now = DateTimeOffset.UtcNow;
+            var deadline = now.AddSeconds(a.Budgets.MaxRunSeconds);
+            if (deadlineBound is { } bound && bound < deadline) deadline = bound;
+            if (deadline <= now) throw new InvalidOperationException("Run deadline exceeded.");
             foreach (var k in cancellation.Where(k => !runs.TryGetValue(k.Key, out var r) || r.Deadline <= now).Select(k => k.Key).ToArray())
             { cancellation[k].Dispose(); cancellation.Remove(k); }
             foreach (var k in runs.Where(k => k.Value.Started < now.AddHours(-24)).Select(k => k.Key).ToArray()) runs.Remove(k);
@@ -114,9 +121,9 @@ public sealed class ExecutionLedger
             var recent = runs.Values.Where(r => r.Principal == p.Name && r.Started > now.AddHours(-1)).ToArray();
             if (recent.Length >= a.Budgets.MaxRunsPerHour || recent.Any(r => !r.Closed && r.Deadline > now) || runs.Count >= 8192)
                 throw new InvalidOperationException("Run budget exceeded.");
-            var r = new RunState(Guid.NewGuid().ToString("N"), p.Name, StateStore.Digest(eventId), now, now.AddSeconds(a.Budgets.MaxRunSeconds));
+            var r = new RunState(Guid.NewGuid().ToString("N"), p.Name, StateStore.Digest(eventId), now, deadline);
             store.Audit(p.Name, r.Id, "run", Decision.Allowed, "run-started", r.Id);
-            runs.Add(r.Id, r); cancellation.Add(r.Id, new CancellationTokenSource(TimeSpan.FromSeconds(a.Budgets.MaxRunSeconds)));
+            runs.Add(r.Id, r); cancellation.Add(r.Id, new CancellationTokenSource(deadline - now));
             Save(); return new(r.Id, r.Deadline);
         }
     }

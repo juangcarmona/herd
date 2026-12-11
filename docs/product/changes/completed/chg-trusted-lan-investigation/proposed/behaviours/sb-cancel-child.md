@@ -5,7 +5,7 @@ title: Cancel pending specialist work
 status: draft
 illustrates:
 - UC-COLLABORATIVE-INVESTIGATION
-- BR-DELEGATION-BUDGET
+- BR-HUMAN-CONTROL
 given:
 - An investigation is waiting for an eligible child execution
 when: The authorized operator cancels it

@@ -3,7 +3,7 @@ id: TERM-MESSAGE
 type: domain-term
 title: Message
 status: draft
-defined-in: BC-COMMUNICATION
+defined-in: BC-COMMONS
 ---
 
 ## Definition

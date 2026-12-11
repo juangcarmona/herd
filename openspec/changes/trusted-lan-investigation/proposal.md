@@ -2,7 +2,7 @@
 
 ## Why
 
-The owner explicitly authorized a first read-only Hawk-to-Spider prototype under the existing trusted-LAN human boundary. Existing isolated agents can run bounded assessments but cannot yet exchange durable correlated requests or recover conversation history. The initial security baseline is now applied locally through CHG-INITIAL.
+The owner explicitly authorized a first read-only Hawk-to-Spider prototype under the existing trusted-LAN human boundary. The delivery candidate extends existing isolated assessments with durable correlated requests and server-owned conversation history; end-to-end verification is pending. The initial security baseline is now applied locally through CHG-INITIAL.
 
 ## What Changes
 
@@ -14,7 +14,7 @@ Deliver the original thirteen-step discovery, connectivity investigation, authen
 - `trusted-lan-investigation`: one observable, durable, bounded Hawk-to-Spider read-only journey.
 
 ### Modified Capabilities
-None in this delivery preparation. Existing single-agent behavior is preserved.
+Existing single-agent behavior remains a compatibility requirement.
 
 ## Impact
 
@@ -22,7 +22,9 @@ Control-plane authorization, durable messages and parent budget ownership; isola
 
 ## Product definition drift
 
-The initial canonical model defines independent specialist assessments and security invariants, not the new durable collaborative outcomes. CHG-TRUSTED-LAN-INVESTIGATION now proposes nineteen complete artifacts for the narrow journey, reusing prospective IDs from the broader draft. The canonical model is unchanged; owner product approval and authorized apply remain pending. CHG-COLLABORATIVE-HERD retains the broader unapproved direction and an explicit overlapping-ID rebase handoff. This delivery proposal is prepared, not marked ready for implementation or claimed complete.
+The owner approved CHG-TRUSTED-LAN-INVESTIGATION and explicitly authorized its native ProductShape apply. The completed change is retained at `docs/product/changes/completed/chg-trusted-lan-investigation/change.md`; its nineteen additions are materialized in `docs/product/model`. CHG-COLLABORATIVE-HERD retains the broader unapproved direction and references the narrow canonical artifacts instead of adding duplicate IDs.
+
+The runtime, worker and operator UI changes are an implemented candidate. Source validation, process/container qualification, browser evidence and independent review remain separate checks. Product apply does not establish those outcomes or authorize a live deployment.
 
 ## Canonical security baseline
 
@@ -32,3 +34,17 @@ The initial canonical model defines independent specialist assessments and secur
 <!-- pdac:cite id="BR-INFERENCE-ADMISSION" digest="sha256:329effd18bccd4239d284eaf4b0e03a39105586517cc8d744d3895f4ae66d383" -->
 <!-- pdac:cite id="CON-NO-REAL-MUTATION" digest="sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55" -->
 <!-- pdac:cite id="CON-TRUSTED-LAN-BASELINE" digest="sha256:ae421f6e31b55f441012cb43451862d43e583eedc0e6c2ad1debf0efa7e1c068" -->
+
+## Applied narrow product contract
+
+<!-- pdac:cite id="BR-COMMUNICATION-AUTHORITY" digest="sha256:9ce561207f4227f8633df964ca877a01f5a3463dc2b7bcf9d66e48031d246e73" -->
+<!-- pdac:cite id="BR-DELEGATION-BUDGET" digest="sha256:da405a8fe141704e52736dca2c6a8b6a6e6da87cc16dbaac16e06554c3bad759" -->
+<!-- pdac:cite id="BR-DURABLE-EXCHANGE" digest="sha256:d9365f1709c1c518f021c3122120f0d304afd8c5f608b5562577fe68caf0495a" -->
+<!-- pdac:cite id="BR-HUMAN-CONTROL" digest="sha256:b753c69faca2282592dfc6e0764451e0f4fcbccd7cda5e792d1f156274bea1e7" -->
+<!-- pdac:cite id="UC-COLLABORATIVE-INVESTIGATION" digest="sha256:3d1df3468390fe429999ed4e8312db58a2170183138192724f987f234f7fbfa2" -->
+<!-- pdac:cite id="UC-CANCEL-INVESTIGATION" digest="sha256:b1f2ddfc2e62d207f09ff851dcf89640b88c75c165394195b2260ec9d6194390" -->
+<!-- pdac:cite id="FR-AGENT-DIRECTORY" digest="sha256:bd816a528597b01518382bf205a0b7e53722781a9e1e076d13752ad834a10e52" -->
+<!-- pdac:cite id="FR-AUTHENTICATED-DELEGATION" digest="sha256:7c64b754fc414be4f5ae07e8c7989f9711ec071b135f80cd797c7e5c005bea29" -->
+<!-- pdac:cite id="FR-DURABLE-CONVERSATION" digest="sha256:b9f9b4efd7f36136111de599a3ba01cc3bcb1143c67b870e7546f1d72e877c55" -->
+<!-- pdac:cite id="FR-SHARED-INVESTIGATION-BUDGET" digest="sha256:5aa678e7f5161b2491096ebeba4a57ce356a0704593b0b57f7be5223768264c5" -->
+<!-- pdac:cite id="FR-CANCEL-COLLABORATION" digest="sha256:47e2f41d0e20774a81f2d51f2c6979e3b67ddcb12e13c1e8d295f0615d7af01d" -->
