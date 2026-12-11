@@ -75,7 +75,7 @@ live operator grants, a deployment decision or measured collaboration efficacy.
 ## Product Acceptance
 
 Review all nineteen artifacts and the concrete acceptance matrix in
-openspec/changes/trusted-lan-investigation/specs/trusted-lan-investigation/spec.md.
+openspec/changes/archive/2026-12-11-trusted-lan-investigation/specs/trusted-lan-investigation/spec.md.
 The definition must express the complete journey, default-deny communication and
 recipient scope, finite shared allowance, durable reload/restart without replay,
 explicit uncertainty, private state and effective cancellation. The owner approves

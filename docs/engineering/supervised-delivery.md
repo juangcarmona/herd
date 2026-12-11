@@ -35,18 +35,23 @@ of opening duplicate implementations. Confirm eligible hosted CI on the current
 head. Make the actual user journey visible where behavior changes; passing tests
 and an older screenshot do not establish current operator acceptance.
 
-## Handoff to the owner
+## Review and authorized integration
 
-Give the owner the PR, independent review disposition, current native check links,
-remaining risks and any product/operational decisions. The owner approves and
-performs the merge. No agent or installed completion adapter receives merge
-permission from this runbook. Current owner-authored PRs cannot obtain a distinct
-self-approval on GitHub; preserve an explicit owner decision/manual merge while
-separate publisher identity and review protections are being designed in #7.
+Retain the PR, independent review disposition, current native check links and
+remaining risks. On 2026-12-11 the owner authorized working through the backlog
+and explicitly delegated PR merging. For this backlog the coordinating agent may
+merge after independent review and eligible checks pass on the current head.
+Recheck the target repository, default branch, scope, head and hosting controls
+immediately before integration. Stop uncertain publication effects for inspection.
+
+This authorization does not create a native GitHub owner-approval event. A worker
+whose installed contract requires such an event must retain that prerequisite;
+do not forge its receipt or silently weaken the provider. Keep unattended pilot
+merge policy false until the chosen integration path is actually qualified.
 
 ## Observe integration and complete the issue
 
-After the owner merges, confirm through GitHub the PR's actual `merge_commit_sha`
+After an authorized merge, confirm through GitHub the PR's actual `merge_commit_sha`
 and base/default branch. Observe native post-merge CI for that exact SHA and its
 actual workflow/event. If another change advances main, do not report the newer
 run as verification of the earlier merge. Missing, skipped, pending and failed
@@ -60,8 +65,7 @@ integration or delivery-acceptance receipts.
 
 Close the issue and archive the completed delivery specification through the
 installed OpenSpec route only when its own acceptance is satisfied. Keep any
-required archive/source update reviewable in a follow-up PR when necessary; do
-not bypass owner merge to tidy evidence. Transfer unfinished out-of-scope work
+required archive/source update reviewable in a follow-up PR when necessary; use the same reviewed integration path for evidence updates. Transfer unfinished out-of-scope work
 to linked items without marking it done. If merge-SHA CI or acceptance fails,
 retain the open completion problem and prepare a bounded correction PR; do not
 retry uncertain publication, mutate production or automatically revert main.
@@ -81,23 +85,23 @@ image tag or a green source build alone is insufficient release identity. Do not
 publish private configuration or credentials in the receipt. This handoff grants
 no deployment or model-operation permission.
 
-## Current checkpoint: foundation
+## Current checkpoint: foundation and investigation integrated
 
-As observed 2026-12-10, [PR #6](https://github.com/juangcarmona/herd/pull/6) at
-`4e206ac17cd7e0d00724c8b5a8bd7a51c2f3649c` was published and subsequently owner-merged to main as
-`c2b58ba3ab178b7ba21dc5c06836da9c221beaee`.
-CHG-INITIAL's forty artifacts are owner-approved and applied on the candidate;
-35 broader future artifacts remain draft. Independent review closed all three
-findings; the final two-line diagram change was checked separately. Native
-[full verification](https://github.com/juangcarmona/herd/actions/runs/48574610373)
-and [guardrails](https://github.com/juangcarmona/herd/actions/runs/48574610335)
-passed. The suite executed 234 .NET assertions and 88 Python tests. Owner merge is observed separately from the pre-merge checks above. No
-post-merge verification, deployment or new collaborative runtime is inferred.
+Observed 2026-12-11: the owner merged foundation PR #6 into main as
+`c2b58ba3ab178b7ba21dc5c06836da9c221beaee`. The later process/contract and
+Hawk–Spider implementation reached main through PR #9 as
+`924db49af1b7ecda2d4bb0e95e88bc725fd59def`; PR #10 first merged into #9's branch.
+Both exact merge SHAs have successful native push runs for Herd and Lighthouse
+guardrails. The latter Herd run includes the synthetic process/browser journey.
 
-Next foundation action: verify exact merge-SHA CI and complete the handoff above.
-PR #8 was owner-merged into the foundation feature branch, not main; PR #9 carries
-those reviewed process changes forward to main alongside the narrow proposal.
-Prototype product/delivery elaboration stays in [#4](https://github.com/juangcarmona/herd/issues/4);
-worker qualification stays in #7. The foundation is not held open until those
-later increments are implemented. Refresh this checkpoint from GitHub when acting
-on it; a dated observation is not permanent current state.
+[The completion receipt](delivery-completion.md) records the source/branch lineage,
+check links, independent reviews, bounded owner acceptance, native OpenSpec
+archives and the concrete archive-validation learning. Foundation #3 can close;
+investigation #4 is already closed by integration. This source acceptance does
+not establish a witnessed live operator session, collaborative deployment or
+real-model qualification. The feature remains opt-in without live grants.
+
+Factory qualification stays in [#7](https://github.com/juangcarmona/herd/issues/7).
+The broader collaborative Product Change remains draft. These completion records
+are supervised observations rather than authenticated worker receipts. Refresh
+this dated checkpoint from GitHub before acting on it.

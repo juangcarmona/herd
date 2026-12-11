@@ -9,8 +9,9 @@ observe Hawk discover authorized Spider availability; send one correlated reques
 execute Spider's independently granted read; return structured evidence; synthesize
 with Hawk; display public progress; terminate; reload retained history; and cancel
 eligible active work. The owner-approved CHG-TRUSTED-LAN-INVESTIGATION has been applied through native
-ProductShape, materializing nineteen canonical artifacts. Implementation evidence
-remains pending and SHALL be recorded separately from product approval. No Council, generalized mission or per-user confidentiality is claimed.
+ProductShape, materializing nineteen canonical artifacts. Implementation evidence SHALL be recorded separately from product approval;
+docs/engineering/investigation-verification.md records the synthetic qualification,
+and docs/engineering/delivery-completion.md records owner integration and acceptance. No Council, generalized mission or per-user confidentiality is claimed.
 
 #### Scenario: Complete the synthetic journey
 - **GIVEN** isolated Hawk and Spider with the exact temporary test grants and fake inference
