@@ -31,6 +31,8 @@
 .composer-footer{flex-wrap:wrap}
 @media(max-width:760px){.topbar{min-height:57px}.top-actions{gap:8px}.suggestions{grid-template-columns:1fr}.agent-heading-text{min-width:0}.agent-heading-text h1{overflow-wrap:anywhere}}
 .metric-label{white-space:normal;flex-wrap:wrap}
+.metric-value{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;overflow-wrap:anywhere}
+.metric-value small{margin-left:0}
 .workspace-label{white-space:normal;overflow-wrap:anywhere}
 :root[data-text-size="200"] .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 :root[data-text-size="200"] .brand{margin-left:0;margin-right:0;gap:8px}

@@ -29,7 +29,7 @@ export async function verifyTextSize(browser, operator, agentUrl) {
         await page.setViewport({width, height: 1000, deviceScaleFactor: 1});
         for (const theme of ['light', 'dark']) {
           await page.evaluate(value => {document.documentElement.dataset.theme = value;}, theme);
-          for (const size of ['125', '200']) {
+          for (const size of ['100', '125', '150', '200']) {
             await page.select('#text-size', size);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false,
               `${name} ${width}px ${theme} at ${size}% must reflow without page overflow.`);
@@ -49,6 +49,7 @@ export async function verifyTextSize(browser, operator, agentUrl) {
             await page.select('#text-size', '200');
             assert.equal(await page.$eval('.cm-content', element => parseFloat(getComputedStyle(element).fontSize)), normalEditor * 2);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+            await page.$eval('.cm-content', element => element.scrollIntoView({block: 'center'}));
             await page.screenshot({path: `.state/collaboration-previews/editor-${theme}-200.png`});
             await page.click('#tab-investigations');
           }
