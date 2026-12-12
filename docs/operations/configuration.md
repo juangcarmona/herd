@@ -63,8 +63,9 @@ dictionary supplies fixed node connections, broker-only credential environment
 references and explicit sensor entity sets; it does not grant capabilities.
 
 Capability requests contain execution/correlation IDs, exact target, typed JSON
-arguments, idempotency key, deadline and evidence references. Read operations accept
-no arguments. Simulation accepts only `expectedState: open`. Arguments with unknown
+arguments, idempotency key, deadline and evidence references. Legacy read operations
+accept no arguments. Focused Home Assistant reads accept only their typed room/property
+or entity-ID arguments. Simulation accepts only `expectedState: open`. Arguments with unknown
 fields are rejected. Request reservations persist before adapters run; ambiguous
 operations after a crash return an indeterminate failure and are not rerun.
 

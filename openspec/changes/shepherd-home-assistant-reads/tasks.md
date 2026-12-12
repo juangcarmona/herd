@@ -6,9 +6,9 @@
 - [x] Add strict focused-read contracts, node/entity authorization and broker-only API configuration.
 - [x] Implement registry joins, entity-area precedence and one-entity state retrieval.
 - [x] Expose typed tools and concise Shepherd instructions while preserving existing tools.
-- [ ] Complete synthetic source, gateway and MAF checks and the complete repository gate.
-- [ ] Obtain an independent adversarial review of the final implementation and resolve substantiated findings.
-- [ ] Verify all affected product citations are current before delivery.
+- [x] Complete synthetic source, gateway and MAF checks and the complete repository gate.
+- [x] Obtain an independent adversarial review of the final implementation and resolve substantiated findings.
+- [x] Verify all affected product citations are current before delivery.
 
 The lookup and state obligations govern these implementation and verification tasks.
 
