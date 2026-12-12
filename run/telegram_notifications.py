@@ -156,6 +156,12 @@ def pair(config_path, token, timeout=600):
 
 
 def send(config, client, text):
+    # A supergroup keeps its ID when made public: pairing alone is not enough.
+    chat = client.call('getChat', chat_id=config['chatId'])
+    if (not isinstance(chat, dict) or chat.get('id') != config['chatId']
+            or chat.get('type') not in ('group', 'supergroup')
+            or chat.get('username') or chat.get('active_usernames')):
+        raise NotificationError('The paired destination must still be a private group.')
     result = client.call('sendMessage', chat_id=config['chatId'], text=text,
                          link_preview_options={'is_disabled': True})
     if (not isinstance(result, dict) or type(result.get('message_id')) is not int

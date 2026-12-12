@@ -30,6 +30,8 @@ class SenderTests(unittest.TestCase):
         self.sent = []
 
         def call(method, **arguments):
+            if method == 'getChat':
+                return {'id': arguments['chat_id'], 'type': 'group'}
             self.assertEqual('sendMessage', method)
             self.sent.append(arguments)
             return {'message_id': len(self.sent), 'chat': {'id': arguments['chat_id']}}
@@ -125,10 +127,26 @@ class SenderTests(unittest.TestCase):
 
     def test_wrong_group_confirmation_is_not_recorded(self):
         self.assessment()
-        with patch.object(self.client, 'call', return_value={'message_id': 1, 'chat': {'id': -11}}):
+        def call(method, **arguments):
+            if method == 'getChat':
+                return {'id': -10, 'type': 'group'}
+            return {'message_id': 1, 'chat': {'id': -11}}
+        with patch.object(self.client, 'call', side_effect=call):
             with self.assertRaises(M.NotificationError):
                 self.deliver()
         self.assertFalse(self.state.exists())
+
+    def test_group_becoming_public_or_wrong_destination_cannot_receive_reports(self):
+        self.assessment()
+        for chat in [{'id': -10, 'type': 'supergroup', 'username': 'now_public'},
+                     {'id': -10, 'type': 'supergroup', 'active_usernames': ['public_alias']},
+                     {'id': -11, 'type': 'group'}, {'id': -10, 'type': 'channel'}]:
+            with self.subTest(chat=chat):
+                with patch.object(self.client, 'call', return_value=chat) as call:
+                    with self.assertRaises(M.NotificationError):
+                        self.deliver()
+                call.assert_called_once_with('getChat', chat_id=-10)
+                self.assertFalse(self.state.exists())
 
 
 class PairingTests(unittest.TestCase):
