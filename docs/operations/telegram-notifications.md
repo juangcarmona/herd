@@ -57,7 +57,9 @@ systemctl --user enable --now herd-telegram-notifications.timer
 
 Every five minutes the sender checks the private existing assessment file. It
 sends only reports written after pairing; reports already recorded as delivered
-are skipped. It does not rerun Suricata or read the infrastructure itself. A failed
+are skipped. Before every send it revalidates the exact destination as a private
+group; making the paired supergroup public stops delivery. It does not rerun
+Suricata or read the infrastructure itself. A failed
 send is retried on a later timer tick. Telegram may receive a duplicate if a send
 succeeds but its response or local receipt is lost; exactly-once delivery is not
 claimed. Only the latest report is retained by the existing assessment producer,
