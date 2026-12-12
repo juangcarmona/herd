@@ -87,7 +87,7 @@ app.Use(async (context, next) =>
     {
         if (operatorHost is null || context.Connection.LocalPort != 17640 ||
             context.Request.Host.Value != operatorHost + ":17640" ||
-            (!managementPath && context.Request.Path != "/" && context.Request.Path != "/console.js" && context.Request.Path != "/console.css" && context.Request.Path != "/console-licenses.txt"))
+            (!managementPath && context.Request.Path != "/" && context.Request.Path != "/console.js" && context.Request.Path != "/console.css" && context.Request.Path != "/console-licenses.txt" && context.Request.Path != "/text-size.js"))
         { context.Response.StatusCode = 403; return; }
         bool navigation = context.Request.Method == "GET" && context.Request.Path == "/" && context.Request.Headers["Sec-Fetch-Mode"] == "navigate";
         if ((context.Request.Headers["Sec-Fetch-Site"] == "cross-site" && !navigation) ||
@@ -99,7 +99,7 @@ app.Use(async (context, next) =>
     }
     var p = config.Principals.SingleOrDefault(p => p.Uid == peer?.Uid);
     if (p is null) { context.Response.StatusCode = 403; return; }
-    if (managementPath || context.Request.Path == "/console.js" || context.Request.Path == "/console.css" || context.Request.Path == "/console-licenses.txt" || context.Request.Path == "/")
+    if (managementPath || context.Request.Path == "/console.js" || context.Request.Path == "/console.css" || context.Request.Path == "/console-licenses.txt" || context.Request.Path == "/text-size.js" || context.Request.Path == "/")
     { context.Response.StatusCode = 403; return; }
     context.Items["principal"] = p;
     try { await next(context); }

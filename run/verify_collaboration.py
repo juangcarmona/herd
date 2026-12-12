@@ -122,7 +122,7 @@ class SyntheticModel(BaseHTTPRequestHandler):
 
 
 class CollaborationFixture:
-    def __init__(self):
+    def __init__(self, browser=False):
         # The live service can bind its LAN address; this fixture needs only loopback.
         with socket.socket() as probe:
             probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -134,6 +134,8 @@ class CollaborationFixture:
         self.dir = Path(self.temp.name)
         self.image = 'herd-collaboration-test:' + uuid.uuid4().hex
         self.owned = []
+        self.browser = browser
+        self.agent_ui_url = None
         self.process = None
         self.server = None
         self.log = (self.dir / 'fixture.log').open('w+')
@@ -187,9 +189,13 @@ class CollaborationFixture:
             name = 'herd-collaboration-' + role + '-' + uuid.uuid4().hex[:8]
             volume = name + '-state'
             self.owned.append((name, volume))
+            publish = ['-p', '127.0.0.1::8080'] if self.browser and role == 'hawk' else []
             docker('run', '-d', '--name', name, '--user', f'{uid}:1003', '--group-add', str(os.getgid()), '--read-only', '--cap-drop=ALL',
                 '--security-opt=no-new-privileges', '--memory=768m', '--memory-swap=768m', '--cpus=1', '--pids-limit=128',
-                '-v', f'{folder}:/run/herd:ro', '-v', f'{volume}:/state', self.image, role)
+                *publish, '-v', f'{folder}:/run/herd:ro', '-v', f'{volume}:/state', self.image, role)
+            if publish:
+                port = json.loads(docker('inspect', name))[0]['NetworkSettings']['Ports']['8080/tcp'][0]['HostPort']
+                self.agent_ui_url = 'http://127.0.0.1:' + port + '/'
         wait_for(lambda: http('/operator/conversations/directory'),
             lambda result: result[0] == 200 and all(a['availability'] == 'available' for a in result[1] if a['name'] in ('hawk', 'spider')), 30)
 
@@ -278,7 +284,7 @@ def verify(fixture, browser):
     assert SyntheticModel.calls == before, 'Gateway restart must not replay completed work.'
     if browser:
         subprocess.run(['node', str(ROOT / 'run/verify_collaboration.mjs')], cwd=ROOT,
-            env={**os.environ, 'HERD_OPERATOR_URL': URL + '/'}, check=True)
+            env={**os.environ, 'HERD_OPERATOR_URL': URL + '/', 'HERD_AGENT_UI_URL': fixture.agent_ui_url}, check=True)
     if browser and SyntheticModel.slow_started.is_set():
         # The browser can win either before or after admission. If it cancelled
         # an admitted request, qualify that actual attempt without starting more
@@ -341,7 +347,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--browser', action='store_true', help='Run the actual operator browser journey in the same fixture.')
     args = parser.parse_args()
-    fixture = CollaborationFixture()
+    fixture = CollaborationFixture(browser=args.browser)
     try:
         fixture.start()
         print(json.dumps(verify(fixture, args.browser)))

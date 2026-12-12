@@ -18,6 +18,7 @@ internal static class OperatorConsole
         app.MapGet("/console.css", () => Asset("console.css", "text/css"));
         app.MapGet("/console-licenses.txt", () => Asset("console-licenses.txt", "text/plain"));
         app.MapGet("/console.js", () => Asset("console.js", "text/javascript"));
+        app.MapGet("/text-size.js", () => Asset("text-size.js", "text/javascript"));
         app.MapGet("/operator/catalog", () => Results.Json(new { agents = catalog.List(),
             canApply = Environment.GetEnvironmentVariable("HERD_ALLOW_APPLY") == "1",
             profiles = baseline.InferenceProfiles.Keys, capabilities = Configuration.Capabilities.Order(),

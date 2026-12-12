@@ -19,6 +19,8 @@ class OperatorConsole(unittest.TestCase):
             self.assertEqual(request('/')[0], 200)
             self.assertEqual(request('/console.js')[0], 200)
             self.assertEqual(request('/console.css')[0], 200)
+            self.assertEqual(request('/text-size.js')[0], 200)
+            self.assertEqual(uds(f.socket, '/text-size.js')[0], 403)
             self.assertEqual(request('/', headers={'Sec-Fetch-Site':'cross-site','Sec-Fetch-Mode':'navigate'})[0], 200)
             self.assertEqual(request('/operator/catalog', headers={'Sec-Fetch-Site':'cross-site','Sec-Fetch-Mode':'navigate'})[0], 403)
             self.assertEqual(request('/operator/catalog', headers={'Host':'evil.example:17640'})[0], 403)

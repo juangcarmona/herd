@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import puppeteer from 'puppeteer';
+import {verifyTextSize} from './verify_text_size.mjs';
 
 const url = process.env.HERD_OPERATOR_URL || process.argv[2];
 assert(url && new URL(url).hostname === '127.0.0.1', 'Use the owned loopback collaboration fixture.');
@@ -74,6 +75,8 @@ try {
   await page.focus('#tab-manifest'); await page.keyboard.press('ArrowRight');
   assert.equal(await page.$eval('#tab-instructions', element => element.getAttribute('aria-selected')), 'true');
   await page.click('#tab-investigations');
+  // Finish layout checks before deliberately holding the cancellation upstream.
+  const textSize = await verifyTextSize(browser, page, process.env.HERD_AGENT_UI_URL);
   await page.click('#new-investigation');
   await page.type('#investigation-question', 'SLOW_CANCEL synthetic fixture task');
   await page.click('#investigation-send');
@@ -84,5 +87,5 @@ try {
   assert.equal(await page.$$eval('.conversation-item', elements => elements.length), historyCount + 1);
   await page.screenshot({path: '.state/collaboration-previews/cancelled-light.png', fullPage: true});
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({realOperatorApi: true, fakeInference: true, hawkSpiderExchange: true, persistedServerHistory: true, cancellation: true, retryDraftAndKey: true, literalUntrustedText: true, definitionsRetained: true, keyboard: true, viewports: [1500, 390], themes: ['dark', 'light'], scriptErrors: errors}));
+  console.log(JSON.stringify({realOperatorApi: true, fakeInference: true, hawkSpiderExchange: true, persistedServerHistory: true, cancellation: true, retryDraftAndKey: true, literalUntrustedText: true, definitionsRetained: true, keyboard: true, viewports: [1500, 390], themes: ['dark', 'light'], textSize, scriptErrors: errors}));
 } finally { await browser.close(); }

@@ -5,6 +5,10 @@ Open <http://192.168.0.3:17640/> on the trusted home LAN/VPN, or follow
 LAN users are trusted operators. There is no per-user login; do not publish this
 port to the Internet or proxy it for untrusted clients.
 
+Use the header's **Texto** selector to enlarge the interface and definition
+editors. The [text preference](agent-console.md#text-size) follows navigation
+between the operator console and agent pages on the same host.
+
 Select an animal, edit `agent.json` / `instructions.md`, and inspect the server's
 syntax, semantic and required-field diagnostics. JSON/Markdown syntax colors,
 line numbers, undo/redo, file tabs and formatting use a locally bundled CodeMirror
