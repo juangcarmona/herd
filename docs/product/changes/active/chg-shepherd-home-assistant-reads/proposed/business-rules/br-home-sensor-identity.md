@@ -3,8 +3,6 @@ id: BR-HOME-SENSOR-IDENTITY
 type: business-rule
 title: Resolve sensor identity from scoped household assignments
 status: draft
-applies-to:
-- BC-INFRASTRUCTURE-OBSERVABILITY
 ---
 
 ## Rule
