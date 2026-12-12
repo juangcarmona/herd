@@ -25,6 +25,7 @@ export async function verifyTextSize(browser, operator, agentUrl) {
     assert.equal(await rootSize(operator), 32, 'An already-open console refreshes its shared preference on focus.');
 
     for (const [page, name] of [[operator, 'operator'], [agent, 'agent']]) {
+      await page.bringToFront();
       for (const width of [320, 390, 768, 1500]) {
         await page.setViewport({width, height: 1000, deviceScaleFactor: 1});
         for (const theme of ['light', 'dark']) {
