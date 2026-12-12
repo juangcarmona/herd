@@ -11,7 +11,7 @@ public static partial class Configuration
     public static readonly HashSet<string> Capabilities = ["system.health.read", "system.resources.read",
         "services.status.read", "containers.status.read", "network.topology.read", "network.routes.read", "network.discovery.run",
         "vpn.status.read", "vpn.configuration.propose", "homeassistant.entities.read", "climate.status.read",
-        HomeAssistantReads.Find, HomeAssistantReads.State, "simulation.incident.resolve"];
+        HomeAssistantReads.Find, HomeAssistantReads.State, "conferences.opportunities.read", "simulation.incident.resolve"];
 
     public static AgentDefinition Agent(string path, RuntimeConfig config)
     {
@@ -62,5 +62,7 @@ public static partial class Configuration
                 throw new InvalidDataException("Invalid independent policy.");
         }
         HomeAssistantReads.Validate(c);
+        if (c.ConferenceOpportunitiesFile is not null && !Path.IsPathFullyQualified(c.ConferenceOpportunitiesFile))
+            throw new InvalidDataException("Absolute conference snapshot path required.");
     }
 }

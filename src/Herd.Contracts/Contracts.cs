@@ -43,7 +43,7 @@ public sealed record HomeAssistantConnection(string Endpoint, string TokenEnviro
 public sealed record RuntimeConfig(string SocketPath, string StateDirectory, string AgentsDirectory,
     Dictionary<string, InferenceProfile> InferenceProfiles, Principal[] Principals,
     string CollectorDirectory, string? ObservationFile = null, int InferenceConcurrency = 1, int QueueCapacity = 8, string? DiscoveryConfig = null, CollaborationConfig? Collaboration = null,
-    Dictionary<string, HomeAssistantConnection>? HomeAssistant = null);
+    Dictionary<string, HomeAssistantConnection>? HomeAssistant = null, string? ConferenceOpportunitiesFile = null);
 public sealed record BeginRun(string EventId);
 public sealed record RunTicket(string ExecutionId, DateTimeOffset Deadline);
 public sealed record CapabilityRequest(string ExecutionId, string Capability, string Node, string Resource,

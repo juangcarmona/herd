@@ -50,6 +50,33 @@ try
     Reject(() => Wire.Parse<BeginRun>("{\"eventId\":\"a\",\"eventId\":\"b\"}"), "ambiguous duplicate accepted");
     Reject(() => Configuration.Validate(config with { Principals = [config.Principals[0], config.Principals[0] with { Name = "spider" }] }), "UID sharing accepted");
     Reject(() => Configuration.Validate(config with { InferenceProfiles = new() { ["local"] = new("OpenAICompatible", "http://remote.invalid/v1", "x") } }), "cleartext remote inference accepted");
+    var cricket = Configuration.Agent(Path.Combine(root, "agents/cricket/agent.json"), config);
+    Check(cricket.RequestedCapabilities.SequenceEqual(["conferences.opportunities.read"]), "Cricket requested unrelated permissions");
+    var cricketConfig = config with { Principals = [..config.Principals, new(62100, "cricket", "agent", [new("conferences.opportunities.read", "bastion", "conferences")], ["bastion"])] };
+    Check(new AgentCatalog(cricketConfig, null).Deployments.Single(d => d.Name == "cricket").Port == 17645, "Cricket console allocation");
+    Reject(() => Configuration.Validate(config with { ConferenceOpportunitiesFile = "relative.json" }), "relative conference path accepted");
+    var conferenceFile = Path.Combine(temp, "conference-snapshot.json");
+    var conferenceConfig = config with { ConferenceOpportunitiesFile = conferenceFile };
+    var conferenceRequest = new CapabilityRequest("fixture", "conferences.opportunities.read", "bastion", "conferences", JsonSerializer.SerializeToElement(new { }), "fixture", "fixture", DateTimeOffset.UtcNow.AddSeconds(30), []);
+    var missingConferences = await new ReadOnlyAdapters(conferenceConfig).Invoke(conferenceRequest, default);
+    Check(missingConferences.GetProperty("status").GetString() == "unknown", "missing conference source fabricated evidence");
+    File.WriteAllText(conferenceFile, JsonSerializer.Serialize(new { observedAt = DateTimeOffset.UtcNow, opportunities = new[] { new { id = "fixture-cfp", url = "https://sessionize.com/fixture/" } } }, Wire.Json));
+    var conferenceResult = await new ReadOnlyAdapters(conferenceConfig).Invoke(conferenceRequest, default);
+    Check(conferenceResult.GetProperty("opportunities")[0].GetProperty("id").GetString() == "fixture-cfp", "conference evidence lost provenance");
+    async Task RejectConference(CapabilityRequest request)
+    {
+        try { await new ReadOnlyAdapters(conferenceConfig).Invoke(request, default); throw new Exception("invalid conference evidence accepted"); }
+        catch (InvalidDataException) { passed++; }
+    }
+    await RejectConference(conferenceRequest with { Resource = "arbitrary-file" });
+    await RejectConference(conferenceRequest with { Node = "node-almorox" });
+    foreach (var when in new[] { DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(1) })
+    {
+        File.WriteAllText(conferenceFile, JsonSerializer.Serialize(new { observedAt = when, opportunities = Array.Empty<object>() }, Wire.Json));
+        await RejectConference(conferenceRequest);
+    }
+    File.WriteAllText(conferenceFile, new string('x', 48001));
+    await RejectConference(conferenceRequest);
     using var store = new StateStore(temp);
     Reject(() => { using var other = new StateStore(temp); }, "second broker state owner accepted");
     var routeFile = Path.Combine(temp, "route-source.json");

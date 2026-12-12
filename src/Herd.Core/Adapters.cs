@@ -23,6 +23,19 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
             throw new InvalidDataException("Local adapter cannot represent a remote node.");
         switch (request.Capability)
         {
+            case "conferences.opportunities.read":
+                if (request.Resource != "conferences") throw new InvalidDataException("Conference resource required.");
+                if (config.ConferenceOpportunitiesFile is null || !File.Exists(config.ConferenceOpportunitiesFile))
+                    return JsonSerializer.SerializeToElement(new { status = "unknown", reason = "conference-source-not-configured" });
+                using (var source = File.OpenRead(config.ConferenceOpportunitiesFile))
+                {
+                    if (source.Length > 48000) throw new InvalidDataException("Conference snapshot size limit.");
+                    using var snapshot = await JsonDocument.ParseAsync(source, cancellationToken: cancellation);
+                    var observed = snapshot.RootElement.GetProperty("observedAt").GetDateTimeOffset();
+                    if (observed > DateTimeOffset.UtcNow.AddMinutes(5) || observed < DateTimeOffset.UtcNow.AddHours(-24))
+                        throw new InvalidDataException("Conference snapshot is stale or future-dated.");
+                    return snapshot.RootElement.Clone();
+                }
             case "system.health.read":
             case "system.resources.read":
                 var mem = File.ReadAllLines("/proc/meminfo").Take(4).ToArray();

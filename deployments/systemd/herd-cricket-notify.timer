@@ -1,0 +1,11 @@
+[Unit]
+Description=Cricket daytime delivery and bounded retries
+
+[Timer]
+OnCalendar=*-*-* 09..21:00,15,30,45:00 Europe/Madrid
+Persistent=true
+AccuracySec=1min
+Unit=herd-cricket-notify.service
+
+[Install]
+WantedBy=timers.target

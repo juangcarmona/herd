@@ -48,6 +48,10 @@ An opt-in [Telegram group sender](docs/operations/telegram-notifications.md) pai
 one private group for operator notifications. Its optional timer forwards new
 daily Suricata assessments; it does not process household commands or run models.
 
+[Cricket](docs/operations/cricket.md) is the opt-in conference scout: nightly public
+CFP discovery, a scoped specialist assessment and daytime Telegram opportunities.
+Its source coverage, private profile, activation and remaining limits are explicit.
+
 ## Build and verify
 
 Prerequisites: Linux x86_64, .NET SDK 10.0.115, Python 3, Node 22+ for ArcShape.

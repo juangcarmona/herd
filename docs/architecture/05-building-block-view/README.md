@@ -60,3 +60,6 @@ Telegram API for a fresh one-time group command; normal operation only sends
 notifications. Its optional timer reads the existing private Suricata assessment
 and records delivery metadata. No new gateway capability, inbound command route,
 model request or infrastructure grant is introduced.
+
+[Cricket conference discovery](cricket-conferences.md) adds an optional isolated
+specialist with one exact snapshot read and operator-owned research/notice timers.
