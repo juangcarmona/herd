@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light"><title>Herd · Agent console</title>
   <link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script>
-</head>
+<script src="/text-size.js" defer></script></head>
 <body>
 <a class="skip" href="#workspace">Saltar al contenido</a>
 <div class="shell">
@@ -22,7 +22,7 @@
   </aside>
   <header class="topbar">
     <div class="breadcrumb"><button class="icon-button menu-button" id="menu-toggle" aria-label="Mostrar agentes" aria-expanded="false">☰</button><span>Agentes</span><span class="slash">/</span><strong id="breadcrumb-name">Conectando…</strong></div>
-    <div class="top-actions"><span class="connection" id="status" role="status">Conectando</span><a id="aspire" class="top-link" href="#">Aspire ↗</a><button class="icon-button" id="theme" aria-label="Cambiar tema">◐</button><button class="icon-button inspector-toggle" id="inspector-toggle" aria-label="Mostrar observabilidad" aria-expanded="false">▥</button></div>
+    <div class="top-actions"><label class="text-size-control" for="text-size">Texto <select id="text-size" aria-label="Tamaño del texto"><option value="100">100 %</option><option value="125" selected>125 %</option><option value="150">150 %</option><option value="200">200 %</option></select></label><span class="connection" id="status" role="status">Conectando</span><a id="aspire" class="top-link" href="#">Aspire ↗</a><button class="icon-button" id="theme" aria-label="Cambiar tema">◐</button><button class="icon-button inspector-toggle" id="inspector-toggle" aria-label="Mostrar observabilidad" aria-expanded="false">▥</button></div>
   </header>
   <main class="workspace" id="workspace" tabindex="-1">
     <div class="agent-heading"><div class="agent-heading-text"><div class="eyebrow">CONTROL DE INFRAESTRUCTURA</div><h1 id="name">Herd</h1><p id="purpose">Conectando con el agente…</p><div id="scope" class="scope"></div></div><div class="agent-emblem" id="emblem" aria-hidden="true">H</div></div>

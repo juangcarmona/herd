@@ -52,6 +52,7 @@ if (args.Contains("--serve"))
     web.MapGet("/", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/index.html")), "text/html"));
     web.MapGet("/app.css", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/app.css")), "text/css"));
     web.MapGet("/app.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/app.js")), "text/javascript"));
+    web.MapGet("/text-size.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/text-size.js")), "text/javascript"));
     web.MapGet("/api/agent", () => Results.Json(new { name = agent.Name, agent.Nodes, capabilities = agent.RequestedCapabilities,
         state = busy.CurrentCount == 0 ? "working" : "ready", deployment = "isolated-container", budgets = agent.Budgets }, Wire.Json));
     web.MapGet("/api/telemetry", async Task<IResult> (HttpContext context) =>

@@ -12,6 +12,23 @@ measurements and policy/tool events. Markdown headings, lists, tables and code
 are rendered with DOM text nodes. Model HTML is displayed as text, never executed.
 Queries are independent assessments, not a persistent model conversation.
 
+## Text size
+
+The header's **Texto** selector offers 100%, 125%, 150% and 200%; 125% is the
+larger default. Typography uses relative units so the preference and browser
+text settings affect labels, conversations, telemetry and definition editors.
+Browser zoom remains available.
+
+A non-sensitive host cookie shares the preference between agent ports and the
+operator console. Each origin also retains a local fallback. When browser storage
+is blocked, selection still works on the current page. Existing pages refresh
+the shared preference on focus. This preference grants no operational authority.
+
+The owned collaboration browser fixture checks computed font sizes, reload,
+cross-port navigation, keyboard selection, blocked storage and light/dark reflow
+at 320, 390, 768 and 1500 pixels. It uses synthetic inference and a uniquely
+tagged temporary image; it does not replace the live deployment image.
+
 ## Measurement definitions
 
 - Input/output/total tokens come from the upstream model's `usage` fields. Missing
