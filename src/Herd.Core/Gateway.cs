@@ -10,11 +10,13 @@ public sealed class Gateway
     private readonly ExecutionLedger ledger;
     private readonly ICapabilityAdapter adapter;
     private readonly ICapabilityAdapter simulation;
+    private readonly RuntimeConfig? config;
     private readonly Dictionary<string, Receipt> receipts;
     private readonly SemaphoreSlim gate = new(1);
-    public Gateway(StateStore store, ExecutionLedger ledger, ICapabilityAdapter adapter)
+    public Gateway(StateStore store, ExecutionLedger ledger, ICapabilityAdapter adapter, RuntimeConfig? config = null)
     {
         this.store = store; this.ledger = ledger; this.adapter = adapter;
+        this.config = config;
         simulation = new SimulatedAdapter(store);
         receipts = store.Read("receipts.json", new Dictionary<string, Receipt>());
     }
@@ -51,6 +53,12 @@ public sealed class Gateway
                 if (r.Arguments.EnumerateObject().Any(x => x.Name != "expectedState") ||
                     !r.Arguments.TryGetProperty("expectedState", out var state) || state.GetString() != "open")
                     return End(Decision.InvalidRequest, "invalid-simulation-arguments");
+            }
+            else if (HomeAssistantReads.Handles(r.Capability))
+            {
+                if (!HomeAssistantReads.ValidArguments(r)) return End(Decision.InvalidRequest, "invalid-household-arguments");
+                if (r.Capability == HomeAssistantReads.State && !HomeAssistantReads.PermittedEntity(config, r))
+                    return End(Decision.Denied, "household-entity-scope-denied");
             }
             else if (r.Arguments.EnumerateObject().Any()) return End(Decision.InvalidRequest, "arguments-not-supported");
             var key = p.Name + ":" + r.IdempotencyKey;

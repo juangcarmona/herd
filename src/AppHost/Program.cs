@@ -21,6 +21,8 @@ var gateway = builder.AddExecutable("gateway", "/usr/bin/dotnet", root,
     .WithEnvironment("HERD_RUNTIME_CONFIG", configPath)
     .WithOtlpExporter()
     .WithHealthCheck("gateway-ready");
+foreach (var variable in (config.HomeAssistant?.Values.Select(c => c.TokenEnvironment) ?? []).Distinct(StringComparer.Ordinal))
+    gateway.WithEnvironment(variable, Environment.GetEnvironmentVariable(variable));
 if (catalogPath is not null)
 {
     gateway.WithEnvironment("HERD_AGENT_CATALOG", catalogPath)

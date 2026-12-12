@@ -39,7 +39,7 @@ await GatewaySocket.RemoveStaleAsync(config.SocketPath);
 var ledger = new ExecutionLedger(store);
 using var collaboration = config.Collaboration?.Enabled == true ? new CollaborationCoordinator(config, store, ledger, name => manifests.GetValueOrDefault(name)) : null;
 var telemetry = new InferenceTelemetry(store);
-var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config));
+var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config), config);
 var edges = new EdgeRegistry(store);
 await using var admission = new Admission(config.InferenceConcurrency, config.QueueCapacity);
 using var upstream = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
