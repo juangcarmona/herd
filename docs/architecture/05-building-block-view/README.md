@@ -48,3 +48,11 @@ definitions. Its TCP routes cannot call agent/inference APIs, and its Unix
 routes cannot access administration. The shared private catalog supplies the
 gateway identities and Aspire resource definitions at startup. See
 [ADR 008](../09-architecture-decisions/008-operator-agent-definitions.md).
+
+The optional [Telegram sender](../../operations/telegram-notifications.md) is a
+trusted operator-side integration, outside AgentHost. It keeps its token and
+single paired group in private operator storage. Pairing temporarily polls the
+Telegram API for a fresh one-time group command; normal operation only sends
+notifications. Its optional timer reads the existing private Suricata assessment
+and records delivery metadata. No new gateway capability, inbound command route,
+model request or infrastructure grant is introduced.

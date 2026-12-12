@@ -44,6 +44,10 @@ configuration, restart, scheduling and rollback.
 See [operator definitions and activation](docs/operations/agent-definitions.md) for
 drafts, isolation, default-deny grants and the supervised Aspire restart.
 
+An opt-in [Telegram group sender](docs/operations/telegram-notifications.md) pairs
+one private group for operator notifications. Its optional timer forwards new
+daily Suricata assessments; it does not process household commands or run models.
+
 ## Build and verify
 
 Prerequisites: Linux x86_64, .NET SDK 10.0.115, Python 3, Node 22+ for ArcShape.
