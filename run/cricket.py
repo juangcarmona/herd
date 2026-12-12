@@ -81,6 +81,18 @@ def fit_score(text, topics):
     return sum(bool(re.search(r'(?<!\w)' + re.escape(topic.casefold()) + r'(?!\w)', lowered)) for topic in topics)
 
 
+def wire_size(value):
+    """Conservatively bound default .NET JSON escaping without relaxing its encoder."""
+    if isinstance(value, str):
+        return 2 + sum(1 if char.isascii() and (char.isalnum() or char in ' .-_/,:')
+                       else 6 * (len(char.encode('utf-16-le')) // 2) for char in value)
+    if isinstance(value, list):
+        return 2 + sum(wire_size(item) for item in value) + max(0, len(value) - 1)
+    if isinstance(value, dict):
+        return 2 + sum(wire_size(key) + 1 + wire_size(item) for key, item in value.items()) + max(0, len(value) - 1)
+    return len(json.dumps(value))
+
+
 class PageText(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -195,9 +207,9 @@ def collect(profile, current, get=fetch, known=frozenset(), dismissed=frozenset(
                 'opportunities': verified[:6], 'sources': sources,
                 'coverage': 'Two public discovery indexes; at most 20 primary Sessionize CFP pages per run. Other platforms are not verified in this slice.'}
     # Keep tool output within the existing gateway/model input budget.
-    while len(json.dumps(snapshot).encode()) + 1 > 30000 and snapshot['opportunities']:
+    while wire_size(snapshot) > 30000 and snapshot['opportunities']:
         snapshot['opportunities'].pop()
-    if len(json.dumps(snapshot).encode()) + 1 > 30000:
+    if wire_size(snapshot) > 30000:
         raise ValueError('Speaker profile and source metadata exceed the snapshot budget.')
     return snapshot
 

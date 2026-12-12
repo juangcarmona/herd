@@ -77,6 +77,8 @@ try
     }
     File.WriteAllText(conferenceFile, new string('x', 48001));
     await RejectConference(conferenceRequest);
+    File.WriteAllText(conferenceFile, "{\"observedAt\":\"" + DateTimeOffset.UtcNow.ToString("O") + "\",\"excerpt\":\"" + new string('&', 7000) + "\"}");
+    await RejectConference(conferenceRequest);
     using var store = new StateStore(temp);
     Reject(() => { using var other = new StateStore(temp); }, "second broker state owner accepted");
     var routeFile = Path.Combine(temp, "route-source.json");

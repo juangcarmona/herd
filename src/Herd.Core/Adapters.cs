@@ -31,6 +31,8 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
                 {
                     if (source.Length > 48000) throw new InvalidDataException("Conference snapshot size limit.");
                     using var snapshot = await JsonDocument.ParseAsync(source, cancellationToken: cancellation);
+                    if (System.Text.Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(snapshot.RootElement, Wire.Json)) > 36000)
+                        throw new InvalidDataException("Conference evidence wire size limit.");
                     var observed = snapshot.RootElement.GetProperty("observedAt").GetDateTimeOffset();
                     if (observed > DateTimeOffset.UtcNow.AddMinutes(5) || observed < DateTimeOffset.UtcNow.AddHours(-24))
                         throw new InvalidDataException("Conference snapshot is stale or future-dated.");

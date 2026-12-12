@@ -105,6 +105,20 @@ class CricketTests(unittest.TestCase):
         second = C.collect(C.DEFAULT_PROFILE, NOW, get, known=known)
         self.assertFalse(any((row['id'], row['deadline']) in known for row in second['opportunities']))
 
+    def test_html_entities_are_bounded_for_default_dotnet_wire_encoding(self):
+        def get(url, limit=None):
+            if url == C.FEED:
+                return json.dumps([{'untilDate': (NOW.timestamp() + 86400) * 1000,
+                                    'link': f'https://sessionize.com/fixture-{n}/',
+                                    'conf': {'name': 'Engineering conference'}} for n in range(6)]).encode()
+            if 'sessionize.com' in url:
+                return HTML + b'&amp;' * 4000
+            return b'[]'
+        snapshot = C.collect(C.DEFAULT_PROFILE, NOW, get)
+        self.assertLessEqual(C.wire_size(snapshot), 30000)
+        self.assertLess(len(snapshot['opportunities']), 6)
+        self.assertGreater(len(snapshot['opportunities']), 0)
+
     def test_model_only_selects_existing_ids_and_bounded_text(self):
         rows = C.recommendations(self.answer, self.snapshot)
         self.assertEqual(URL, rows[0]['url'])
