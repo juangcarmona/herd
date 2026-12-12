@@ -56,7 +56,7 @@ try:
         name = 'herd-test-'+role+'-'+uuid.uuid4().hex[:8]; volume = name+'-state';owned.append((name,volume))
         docker('run','-d','--name',name,'--user',f'{uid}:1003','--read-only','--cap-drop=ALL',
                '--security-opt=no-new-privileges','--memory=768m','--memory-swap=768m','--cpus=1','--pids-limit=128',
-               '-p','127.0.0.1::8080','-v',f'{folder}:/run/herd:ro','-v',f'{volume}:/state','herd-agent:local',role)
+               '-p','127.0.0.1::8080','-v',f'{folder}:/run/herd:ro','-v',f'{volume}:/state',os.environ.get('HERD_VERIFY_IMAGE','herd-agent:local'),role)
         details=json.loads(docker('inspect',name))[0]
         port=details['NetworkSettings']['Ports']['8080/tcp'][0]['HostPort'];url='http://127.0.0.1:'+port
         for _ in range(150):

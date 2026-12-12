@@ -60,10 +60,14 @@ class Model(http.server.BaseHTTPRequestHandler):
             messages = data['messages']
             if data.get('tools') and (Model.mode == 'loop' or not any(m['role'] == 'tool' for m in messages)):
                 message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'tool-one', 'type': 'function', 'function': {'name': 'ReadCapability', 'arguments': json.dumps({'capability': 'system.health.read', 'node': 'bastion', 'resource': 'host'})}}]}
+                if Model.mode == 'cricket':
+                    message['tool_calls'][0]['function']['arguments'] = json.dumps({'capability': 'conferences.opportunities.read', 'node': 'bastion', 'resource': 'conferences'})
             else:
                 message = {'role': 'assistant', 'content': 'HERD_OK: evidence received; no actuation.'}
                 if Model.mode == 'console':
                     message['content'] = '## HERD_OK · Observaciones\n\n**Lectura de prueba** con `evidencia simulada`.\n\n| Dispositivo | Estado |\n| --- | --- |\n| Sensor de prueba | Observado |\n\n```text\nfixture: no live infrastructure claims\n```\n\n<img src=x onerror="window.__injected=true">'
+                if Model.mode == 'cricket':
+                    message['content'] = json.dumps({'recommendations': [{'id': 'a' * 20, 'reason': 'Encaja con la ingeniería de software.', 'proposalTitle': 'Una charla de ingeniería'}]})
             value = {'id': 'chatcmpl-test', 'object': 'chat.completion', 'created': int(time.time()), 'model': data['model'], 'choices': [{'index': 0, 'message': message, 'finish_reason': 'tool_calls' if 'tool_calls' in message else 'stop'}], 'usage': {'prompt_tokens': 20, 'completion_tokens': 10, 'total_tokens': 30}}
             raw = json.dumps(value).encode()
             self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
@@ -89,7 +93,12 @@ class Fixture:
             if real:
                 a['budgets']['maxIterations'] = 2; a['budgets']['maxOutputTokens'] = 512
             p.write_text(json.dumps(a))
-        if identity.startswith('edge-'):
+        if identity == 'cricket':
+            config['principals'] = [{'uid': os.getuid(), 'name': 'cricket', 'kind': 'agent', 'nodes': ['bastion'], 'grants': [{'capability': 'conferences.opportunities.read', 'node': 'bastion', 'resource': 'conferences'}]}]
+            snapshot = self.dir/'conference-snapshot.json'
+            snapshot.write_text(json.dumps({'observedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'profile': {'topics': ['software engineering']}, 'opportunities': [{'id': 'a' * 20, 'name': 'Synthetic engineering conference', 'url': 'https://sessionize.com/fixture/'}]}))
+            config['conferenceOpportunitiesFile'] = str(snapshot)
+        elif identity.startswith('edge-'):
             config['principals'] = [{'uid': os.getuid(), 'name': identity, 'kind': 'edge', 'nodes': ['node-test'], 'grants': [{'capability': 'system.health.read', 'node': 'node-test', 'resource': 'host'}]}]
         else:
             if not operator:
@@ -133,6 +142,24 @@ class Fixture:
         if isolated:
             command = ['/usr/bin/python3', str(ROOT/'run/isolate_agent.py'), '--state', str(state), '--read', str(ROOT/'src/Herd.AgentHost/bin/Debug/net10.0'), '--', *command]
         return subprocess.run(command, env={**self.env, 'HERD_AGENT_STATE': str(state)}, capture_output=True, text=True, timeout=30)
+
+
+class CricketIntegration(unittest.TestCase):
+    def test_isolated_cricket_maf_reads_scoped_snapshot(self):
+        previous = Model.mode
+        Model.mode = 'cricket'
+        f = Fixture('cricket')
+        try:
+            result = f.host('cricket', isolated=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            value = json.loads(result.stdout.strip())
+            self.assertEqual('a' * 20, value['recommendations'][0]['id'])
+            audit = [json.loads(line) for line in (f.dir/'control/audit.jsonl').read_text().splitlines()]
+            self.assertTrue(any(row['capability'] == 'conferences.opportunities.read' and row['decision'] == 'Executed' for row in audit))
+            self.assertFalse(any(row['capability'] == 'system.health.read' and row['decision'] == 'Executed' for row in audit))
+        finally:
+            Model.mode = previous
+            f.close()
 
 
 class GatewayRecovery(unittest.TestCase):
