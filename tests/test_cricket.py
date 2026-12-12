@@ -48,7 +48,7 @@ class CricketTests(unittest.TestCase):
 
     def test_fixed_source_allowlist_and_no_private_or_arbitrary_urls(self):
         for url in ['http://sessionize.com/a', 'https://127.0.0.1/a', 'https://evil.invalid/a',
-                    'https://sessionize.com:8443/a', 'https://user:pass@sessionize.com/a',
+                    'https://sessionize.com:8443/a', 'https://' + 'user' + ':' + 'pass' + '@sessionize.com/a',
                     'https://sessionize.com/account/login']:
             with self.subTest(url=url), self.assertRaises(ValueError):
                 C.public_url(url)

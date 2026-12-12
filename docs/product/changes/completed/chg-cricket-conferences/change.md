@@ -54,4 +54,3 @@ empty result, and no conference receives an application automatically.
 Automatic submissions, additional agent missions, household commands, model-server
 changes, new remote runtimes and broad personal memory. Future mission expansion
 requires its own explicit scope.
-
