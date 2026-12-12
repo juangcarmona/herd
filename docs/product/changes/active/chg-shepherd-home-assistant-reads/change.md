@@ -77,4 +77,3 @@ Device actuation, HVAC changes, camera/media access, MCP, a persistent duplicate
 catalogue, general semantic memory, Owl orchestration, other specialists' tools,
 Home Assistant upgrades, new remote runtimes and automatic deployment. This PR is
 product/design preparation and does not change the running system or accepted model.
-
