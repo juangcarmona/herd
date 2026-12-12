@@ -77,6 +77,34 @@ class CricketTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             C.collect(C.DEFAULT_PROFILE, NOW, unavailable)
 
+    def test_all_primary_failures_cannot_be_successful_empty(self):
+        def get(url, limit=None):
+            if url == C.FEED:
+                return json.dumps([{'untilDate': (NOW.timestamp() + 86400) * 1000, 'link': URL,
+                                    'conf': {'name': 'Engineering conference'}}]).encode()
+            if url == URL:
+                raise OSError('synthetic primary outage')
+            return b'[]'
+        with self.assertRaises(ValueError):
+            C.collect(C.DEFAULT_PROFILE, NOW, get)
+
+    def test_multilingual_snapshot_fits_actual_private_file_encoding(self):
+        def get(url, limit=None):
+            if url == C.FEED:
+                return json.dumps([{'untilDate': (NOW.timestamp() + 86400) * 1000,
+                                    'link': f'https://sessionize.com/fixture-{n}/',
+                                    'conf': {'name': 'Engineering conference'}} for n in range(6)]).encode()
+            if 'sessionize.com' in url:
+                return HTML + ('漢' * 3800).encode()
+            return b'[]'
+        snapshot = C.collect(C.DEFAULT_PROFILE, NOW, get)
+        C.write_private(self.root/'snapshot.json', snapshot)
+        self.assertLessEqual((self.root/'snapshot.json').stat().st_size, 30000)
+        self.assertGreater(len(snapshot['opportunities']), 0)
+        known = {(row['id'], row['deadline']) for row in snapshot['opportunities']}
+        second = C.collect(C.DEFAULT_PROFILE, NOW, get, known=known)
+        self.assertFalse(any((row['id'], row['deadline']) in known for row in second['opportunities']))
+
     def test_model_only_selects_existing_ids_and_bounded_text(self):
         rows = C.recommendations(self.answer, self.snapshot)
         self.assertEqual(URL, rows[0]['url'])
@@ -138,6 +166,25 @@ class CricketTests(unittest.TestCase):
         with patch.object(C, 'fetch', return_value=HTML), patch.object(C, 'send') as send:
             C.notify(self.root, self.config, NOW + timedelta(days=3), client=object())
         send.assert_not_called()
+
+    def test_broken_primary_does_not_block_another_notice(self):
+        self.research()
+        second = dict(self.verified, id='b' * 20, url='https://sessionize.com/second-fixture/',
+                      reason='Otro encaje', proposalTitle='Otra charla')
+        with C.private_state(self.root) as db:
+            db.execute('INSERT INTO notices(id,deadline,payload) VALUES(?,?,?)',
+                       (second['id'], second['deadline'], json.dumps(second)))
+        def get(url, limit=None):
+            if url == URL:
+                raise OSError('synthetic primary unavailable')
+            return HTML
+        with patch.object(C, 'fetch', side_effect=get), patch.object(C, 'send', return_value=42) as send:
+            C.notify(self.root, self.config, NOW, client=object())
+            C.notify(self.root, self.config, NOW, client=object())
+        self.assertEqual(1, send.call_count)
+        self.assertIn(second['url'], send.call_args.args[2])
+        with C.private_state(self.root) as db:
+            self.assertIsNotNone(db.execute('SELECT retryAt FROM notices WHERE id=?', ('a' * 20,)).fetchone()[0])
 
     def test_failure_alert_is_daytime_and_sent_once(self):
         with C.private_state(self.root) as db:

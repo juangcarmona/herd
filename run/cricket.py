@@ -2,7 +2,7 @@
 """Cricket's bounded public CFP collection, agent assessment and private outbox."""
 import argparse
 from contextlib import closing, contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 import fcntl
 import hashlib
@@ -122,7 +122,7 @@ def verify_primary(candidate, raw, current):
                 excerpt=text[:4200], provenance='primary Sessionize CFP page; deadline is an exact UTC instant')
 
 
-def collect(profile, current, get=fetch):
+def collect(profile, current, get=fetch, known=frozenset(), dismissed=frozenset()):
     candidates = {}
     sources = []
 
@@ -131,6 +131,8 @@ def collect(profile, current, get=fetch):
         if cfp is None:
             return
         key = hashlib.sha256(cfp.encode()).hexdigest()[:20]
+        if key in dismissed:
+            return
         candidates.setdefault(key, {'id': key, 'name': str(name)[:160], 'url': cfp,
                                      'location': str(location)[:160], 'eventDates': dates,
                                      'discoverySource': source})
@@ -175,22 +177,28 @@ def collect(profile, current, get=fetch):
         offset = (current.toordinal() * 8) % len(tail) if hasattr(current, 'toordinal') else 0
         high += (tail + tail)[offset:offset + min(8, len(tail))]
     verified = []
+    verified_pages = 0
     for candidate in high:
         try:
             result = verify_primary(candidate, get(candidate['url'], limit=1_000_000), current)
-            if result:
+            verified_pages += 1
+            if result and (result['id'], result['deadline']) not in known:
                 score = fit_score(result['excerpt'], profile['topics'])
                 if score:
                     verified.append(dict(result, topicMatches=score))
         except (OSError, ValueError, NotificationError):
             sources.append({'url': candidate['url'], 'status': 'primary-unverified'})
+    if high and not verified_pages:
+        raise ValueError('All attempted primary CFP verifications failed; this is not an empty result.')
     verified.sort(key=lambda c: (-c['topicMatches'], c['deadline'], c['id']))
     snapshot = {'observedAt': current.isoformat(), 'profile': profile,
                 'opportunities': verified[:6], 'sources': sources,
                 'coverage': 'Two public discovery indexes; at most 20 primary Sessionize CFP pages per run. Other platforms are not verified in this slice.'}
     # Keep tool output within the existing gateway/model input budget.
-    while len(json.dumps(snapshot, ensure_ascii=False).encode()) > 46000 and snapshot['opportunities']:
+    while len(json.dumps(snapshot).encode()) + 1 > 30000 and snapshot['opportunities']:
         snapshot['opportunities'].pop()
+    if len(json.dumps(snapshot).encode()) + 1 > 30000:
+        raise ValueError('Speaker profile and source metadata exceed the snapshot budget.')
     return snapshot
 
 
@@ -227,7 +235,7 @@ def private_state(root):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         with closing(sqlite3.connect(root / 'opportunities.sqlite')) as db, db:
             db.execute('CREATE TABLE IF NOT EXISTS runs (day TEXT PRIMARY KEY, completed TEXT, status TEXT)')
-            db.execute('CREATE TABLE IF NOT EXISTS notices (id TEXT, deadline TEXT, payload TEXT, delivered TEXT, PRIMARY KEY(id,deadline))')
+            db.execute('CREATE TABLE IF NOT EXISTS notices (id TEXT, deadline TEXT, payload TEXT, delivered TEXT, retryAt TEXT, PRIMARY KEY(id,deadline))')
             db.execute('CREATE TABLE IF NOT EXISTS dismissals (id TEXT PRIMARY KEY)')
             db.execute('CREATE TABLE IF NOT EXISTS alerts (day TEXT PRIMARY KEY, delivered TEXT)')
             yield db
@@ -244,9 +252,10 @@ def research(root, profile_path, agent_url, current, get=fetch, assess=None):
         if db.execute('SELECT 1 FROM runs WHERE day=? AND status=?', (day, 'completed')).fetchone():
             print('Cricket already completed today; no new model call.')
             return
-        snapshot = collect(profile, current, get)
-        # Dismissed opportunities cannot reenter model context or a later outbox.
         dismissed = {r[0] for r in db.execute('SELECT id FROM dismissals')}
+        known = set(db.execute('SELECT id,deadline FROM notices'))
+        snapshot = collect(profile, current, get, known, dismissed)
+        # Dismissed opportunities cannot reenter model context or a later outbox.
         snapshot['opportunities'] = [r for r in snapshot['opportunities'] if r['id'] not in dismissed]
         write_private(root / 'snapshot.json', snapshot)
         selected = []
@@ -288,15 +297,24 @@ def notify(root, config_path, current, client=None):
                  'No puedo afirmar que no haya convocatorias. El fallo está registrado en Bastion; no se ha enviado ninguna candidatura.')
             db.execute('UPDATE alerts SET delivered=? WHERE delivered IS NULL', (current.isoformat(),))
             db.commit()
-        pending = db.execute('SELECT id,deadline,payload FROM notices WHERE delivered IS NULL AND id NOT IN (SELECT id FROM dismissals) ORDER BY deadline LIMIT 3').fetchall()
+        pending = db.execute('SELECT id,deadline,payload FROM notices WHERE delivered IS NULL AND (retryAt IS NULL OR retryAt<=?) AND id NOT IN (SELECT id FROM dismissals) ORDER BY deadline LIMIT 6', (current.isoformat(),)).fetchall()
+        sent = 0
         for identity, deadline, payload in pending:
+            if sent == 3:
+                break
             row = json.loads(payload)
             closes = datetime.fromisoformat(deadline)
             if closes <= current:
                 db.execute('UPDATE notices SET delivered=? WHERE id=? AND deadline=?', ('expired', identity, deadline))
                 continue
             # Refresh the primary deadline before disclosing a potentially stale CFP.
-            verified = verify_primary(row, fetch(row['url'], limit=1_000_000), current)
+            try:
+                verified = verify_primary(row, fetch(row['url'], limit=1_000_000), current)
+            except (OSError, ValueError, NotificationError):
+                db.execute('UPDATE notices SET retryAt=? WHERE id=? AND deadline=?',
+                           ((current + timedelta(hours=1)).isoformat(), identity, deadline))
+                db.commit()
+                continue
             if verified is None or verified['deadline'] != deadline:
                 db.execute('UPDATE notices SET delivered=? WHERE id=? AND deadline=?', ('changed-or-closed', identity, deadline))
                 continue
@@ -306,6 +324,7 @@ def notify(root, config_path, current, client=None):
                     f'{row["url"]}\n\nIdioma, viajes, gastos y disponibilidad: por confirmar. '
                     f'No se ha enviado ninguna candidatura.\nRef: {identity}')
             send(config, client, text)
+            sent += 1
             db.execute('UPDATE notices SET delivered=? WHERE id=? AND deadline=?', (current.isoformat(), identity, deadline))
             db.commit()
     print('Cricket daytime delivery completed.')
