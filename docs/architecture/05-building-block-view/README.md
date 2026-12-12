@@ -52,3 +52,11 @@ gateway identities and Aspire resource definitions at startup. See
 [Shepherd Home Assistant reads](shepherd-home-assistant-reads.md) describes
 the focused sensor lookup/state tools and their opt-in connection. Product apply,
 implementation verification and live promotion remain separate.
+
+The optional [Telegram sender](../../operations/telegram-notifications.md) is a
+trusted operator-side integration, outside AgentHost. It keeps its token and
+single paired group in private operator storage. Pairing temporarily polls the
+Telegram API for a fresh one-time group command; normal operation only sends
+notifications. Its optional timer reads the existing private Suricata assessment
+and records delivery metadata. No new gateway capability, inbound command route,
+model request or infrastructure grant is introduced.

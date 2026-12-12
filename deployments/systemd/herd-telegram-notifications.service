@@ -1,0 +1,11 @@
+[Unit]
+Description=Deliver new Herd Suricata assessments to the paired Telegram group
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/herd/telegram-notifications/telegram_notifications.py assessment
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStartSec=50
