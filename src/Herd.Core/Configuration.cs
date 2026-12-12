@@ -11,7 +11,7 @@ public static partial class Configuration
     public static readonly HashSet<string> Capabilities = ["system.health.read", "system.resources.read",
         "services.status.read", "containers.status.read", "network.topology.read", "network.routes.read", "network.discovery.run",
         "vpn.status.read", "vpn.configuration.propose", "homeassistant.entities.read", "climate.status.read",
-        "simulation.incident.resolve"];
+        HomeAssistantReads.Find, HomeAssistantReads.State, "simulation.incident.resolve"];
 
     public static AgentDefinition Agent(string path, RuntimeConfig config)
     {
@@ -61,5 +61,6 @@ public static partial class Configuration
                     !p.Nodes.Contains(g.Node) || !IsId(g.Resource)))
                 throw new InvalidDataException("Invalid independent policy.");
         }
+        HomeAssistantReads.Validate(c);
     }
 }

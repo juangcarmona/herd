@@ -14,6 +14,8 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
 {
     public async Task<JsonElement> Invoke(CapabilityRequest request, CancellationToken cancellation)
     {
+        if (HomeAssistantReads.Handles(request.Capability))
+            return await new HomeAssistantAdapter(config).Invoke(request, cancellation);
         object data;
         if (request.Node != "bastion" && request.Capability is "network.routes.read" or "vpn.status.read" or "vpn.configuration.propose")
             return JsonSerializer.SerializeToElement(ReadRemoteRoutes(request.Node), Wire.Json);

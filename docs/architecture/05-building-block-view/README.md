@@ -49,6 +49,6 @@ routes cannot access administration. The shared private catalog supplies the
 gateway identities and Aspire resource definitions at startup. See
 [ADR 008](../09-architecture-decisions/008-operator-agent-definitions.md).
 
-[Proposed Shepherd Home Assistant reads](shepherd-home-assistant-reads.md) describes
-the first focused sensor lookup/state tools. It is product/design preparation;
-the accepted model and running tool set remain unchanged.
+[Shepherd Home Assistant reads](shepherd-home-assistant-reads.md) describes
+the focused sensor lookup/state tools and their opt-in connection. Product apply,
+implementation verification and live promotion remain separate.

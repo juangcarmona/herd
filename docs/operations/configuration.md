@@ -43,6 +43,8 @@ separate concurrency 3 remains unchanged and may serve other applications.
 | network.discovery.run | operator target ID | Retained allowlisted connected private /24 probe; no default grant |
 | vpn.configuration.propose | network | Read routes and produce proposal data; no writes |
 | homeassistant.entities.read / climate.status.read | entities | Zigbee projection from existing household observations; cache timestamps retained |
+| homeassistant.sensors.find | entities | Opt-in Home Assistant API lookup by room and property; exact node grant and configured entity scope |
+| homeassistant.state.read | entities | Opt-in state of one explicitly permitted sensor entity; exact node/entity checks before source access |
 | simulation.incident.resolve | incident on simulation | Test-only synthetic state transition with precondition and verification |
 
 `observationFile` defaults null: Hawk/Shepherd return unknown rather than inventing
@@ -53,6 +55,12 @@ by the new read-map adapter. `discoveryConfig` defaults null; enabling discovery
 also requires a reviewed exact target grant. The collector revalidates the live
 connected interface and route before sending packets. A name from model output
 cannot become a filename, network, shell command or executable.
+
+[Focused Home Assistant API reads](home-assistant-api.md) are a separate opt-in
+adapter. Their bounded results include permitted display names, effective areas
+and entity IDs so Shepherd can resolve room questions. An optional `homeAssistant`
+dictionary supplies fixed node connections, broker-only credential environment
+references and explicit sensor entity sets; it does not grant capabilities.
 
 Capability requests contain execution/correlation IDs, exact target, typed JSON
 arguments, idempotency key, deadline and evidence references. Read operations accept

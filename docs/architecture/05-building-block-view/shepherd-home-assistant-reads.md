@@ -1,10 +1,10 @@
-# Proposed Shepherd Home Assistant reads
+# Shepherd Home Assistant reads
 
-Status: proposed design for
-[CHG-SHEPHERD-HOME-ASSISTANT-READS](../../product/changes/active/chg-shepherd-home-assistant-reads/change.md).
-The accepted model and running system are unchanged. The owner selected the API
-and specialist-specific tools; the complete product overlay still needs review
-and explicit apply. This document contains no accepted product digest citations.
+Status: implementation candidate for the owner-approved and locally applied
+[CHG-SHEPHERD-HOME-ASSISTANT-READS](../../product/changes/completed/chg-shepherd-home-assistant-reads/change.md).
+The owner authorized local apply and implementation on 2026-12-12. The two tools
+are opt-in; live connection configuration, grants and promotion remain separate.
+The cited OpenSpec delivery change consumes the materialized product artifacts.
 
 ## Evidence and intended result
 
@@ -39,13 +39,13 @@ definition requests their corresponding capabilities. Tool presence never suppli
 a grant. Other specialists keep their existing tools. No generic URL, HTTP method,
 WebSocket command, shell command or credential argument reaches the model.
 
-| Proposed tool | Capability / resource | Typed arguments | Result |
+| Tool | Capability / resource | Typed arguments | Result |
 | --- | --- | --- | --- |
 | `FindHomeSensors` | `homeassistant.sensors.find` / `entities` | Logical node, room, measurement | Matching permitted sensor identities and effective area, or explicit ambiguity/unavailability |
 | `ReadHomeEntityState` | `homeassistant.state.read` / `entities` | Logical node, exact entity ID | One permitted entity's state, unit, availability and source/retrieval timestamps |
 
 Measurement values are `temperature`, `humidity`, `battery` or `any`. Room matching
-uses normalized exact area names or independently configured aliases, not model
+uses normalized exact area names, not model
 guesses or arbitrary regular expressions. Duplicate area names return ambiguity.
 Lookup returns at most 20 matches with explicit truncation; Shepherd refines the
 query rather than assuming a truncated list proves absence. Sensor domain and
@@ -115,9 +115,13 @@ forbid room inference from temperature or brand. Generic legacy cached-map tools
 remain compatible for existing callers; promotion of Shepherd to the new tool set
 is explicit and does not widen existing independent grants automatically.
 
-## Acceptance and failure checks to implement
+## Acceptance and failure checks
 
-These are planned implementation checks, not currently executed tests.
+The synthetic checks are implemented in tests/test_home_assistant.py. They use
+owned loopback HTTP/WebSocket and fake inference with actual gateway/MAF processes.
+Source names are verified to remain data and cannot expand scope; existing console
+rendering tests own markup safety. Current results are recorded in the
+[verification receipt](../../engineering/shepherd-home-assistant-verification.md).
 
 | Scenario | Required observable outcome |
 | --- | --- |
@@ -144,9 +148,9 @@ fake-model journey, real-model behavior and operator acceptance remain distinct.
 
 ## Current handoff
 
-1. Review the nine proposed product artifacts, then explicitly authorize ProductShape apply.
-2. Materialize the approved baseline and create the OpenSpec delivery change with genuine accepted citations.
-3. Implement and independently review the two tools, adapter, strict contracts and synthetic checks.
+1. Owner approval and explicit local ProductShape apply are recorded; nine artifacts are materialized.
+2. The OpenSpec delivery change cites the current canonical artifacts.
+3. Qualify and independently review the two tools, adapter, strict contracts and synthetic checks.
 4. Provision the private endpoint, read credential and selected entity scope; review actual transport.
 5. Promote the reviewed source only with explicit deployment authorization, then repeat the bounded living-room question.
 

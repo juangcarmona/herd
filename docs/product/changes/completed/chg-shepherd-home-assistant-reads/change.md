@@ -2,7 +2,7 @@
 id: CHG-SHEPHERD-HOME-ASSISTANT-READS
 type: product-change
 title: Resolve household sensors through scoped Home Assistant reads
-status: draft
+status: applied
 base-revision: '2064c9afd544be64e795be1c2f22a6f6a5ed2838'
 operations:
   add:
@@ -43,7 +43,9 @@ that a general memory service or a larger prompt is needed.
 
 This proposal expresses that selected direction as complete future-state artifacts.
 The diagnostic's raw prompts, responses, IDs and household inventory remain private.
-No human approval of these newly authored artifacts or ProductShape apply is claimed.
+The owner approved these nine artifacts and explicitly authorized local apply and
+implementation on 2026-12-12 after reviewing PR #17's concrete contract. This
+decision does not activate a live connection, expand runtime grants or authorize deployment.
 
 ## Affected Product Areas
 
@@ -53,8 +55,8 @@ applicable. The nine additions do not alter collaboration or conversation memory
 
 ## Open Questions
 
-Human review of these nine proposed artifacts and explicit local ProductShape apply
-remain pending. Live API authentication, approved entity scope and a trusted
+Product approval and local apply authorization are recorded above. Live API
+authentication, approved entity scope and a trusted
 transport must be provisioned by the operator before live acceptance; no credential
 or Home Assistant user is inferred from the existing SSH observer.
 
@@ -67,13 +69,13 @@ time semantics and ask for clarification when identity remains ambiguous.
 
 The technical candidate and verification plan are in
 [the architecture proposal](../../../../architecture/05-building-block-view/shepherd-home-assistant-reads.md).
-These are proposed acceptance cases, not executed implementation tests. Approval
-and explicit apply precede canonical product changes; implementation and live
-activation have their own verification and authorization.
+The owner approved these cases and explicitly authorized local apply and
+implementation. ProductShape has materialized the nine artifacts. Implementation
+checks and actual verification are recorded separately from live activation.
 
 ## Out of Scope
 
 Device actuation, HVAC changes, camera/media access, MCP, a persistent duplicate
 catalogue, general semantic memory, Owl orchestration, other specialists' tools,
-Home Assistant upgrades, new remote runtimes and automatic deployment. This PR is
-product/design preparation and does not change the running system or accepted model.
+Home Assistant upgrades, new remote runtimes and automatic deployment. Local apply
+and implementation do not promote the candidate or change live operator grants.
