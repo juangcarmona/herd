@@ -230,11 +230,15 @@ def recommendations(answer, snapshot):
     for row in rows:
         if (not isinstance(row, dict) or set(row) != {'id', 'reason', 'proposalTitle'}
                 or not isinstance(row['id'], str) or row['id'] not in allowed or row['id'] in seen
-                or any(not isinstance(row[k], str) or not row[k].strip() or len(row[k]) > cap
+                or any(not isinstance(row[k], str) or not row[k].strip() or len(row[k]) > cap * 2
                        for k, cap in [('reason', 280), ('proposalTitle', 140)])):
             raise ValueError('Unsupported Cricket recommendation.')
         seen.add(row['id'])
-        result.append(dict(allowed[row['id']], reason=row['reason'], proposalTitle=row['proposalTitle']))
+        def shorten(text, cap):
+            text = ' '.join(text.split())
+            return text if len(text) <= cap else text[:cap - 1].rsplit(' ', 1)[0] + '…'
+        result.append(dict(allowed[row['id']], reason=shorten(row['reason'], 280),
+                           proposalTitle=shorten(row['proposalTitle'], 140)))
     return result
 
 
@@ -292,6 +296,7 @@ def research(root, profile_path, agent_url, current, get=fetch, assess=None):
                       'sourceIssues': [s for s in snapshot['sources'] if s['status'] not in ('read', 'absent')],
                       'coverage': snapshot['coverage']})
         db.execute('INSERT OR REPLACE INTO runs VALUES(?,?,?)', (day, current.isoformat(), 'completed'))
+        db.execute('UPDATE alerts SET delivered=? WHERE day=? AND delivered IS NULL', ('recovered', day))
     print(f'Cricket completed: {len(snapshot["opportunities"])} verified candidates; {len(selected)} recommendations queued.')
 
 

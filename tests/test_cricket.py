@@ -129,6 +129,23 @@ class CricketTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 C.recommendations(answer, self.snapshot)
 
+    def test_minor_model_length_overrun_is_bounded_without_another_model_call(self):
+        value=json.loads(self.answer)
+        value['recommendations'][0]['reason']='Una explicación de encaje temático. ' * 9
+        rows=C.recommendations(json.dumps(value), self.snapshot)
+        self.assertLessEqual(len(rows[0]['reason']), 280)
+        self.assertTrue(rows[0]['reason'].endswith('…'))
+        value['recommendations'][0]['reason']='x' * 561
+        with self.assertRaises(ValueError):
+            C.recommendations(json.dumps(value), self.snapshot)
+
+    def test_successful_retry_resolves_same_day_failure_alert(self):
+        with C.private_state(self.root) as db:
+            db.execute('INSERT INTO alerts(day) VALUES(?)', ('2026-12-12',))
+        self.research()
+        with C.private_state(self.root) as db:
+            self.assertEqual('recovered',db.execute('SELECT delivered FROM alerts WHERE day=?',('2026-12-12',)).fetchone()[0])
+
     def research(self, current=NOW):
         with (patch.object(C, 'collect', return_value=self.snapshot),
               contextlib.redirect_stdout(io.StringIO())):
