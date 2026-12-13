@@ -89,7 +89,9 @@ installation, enablement or automatic publication.
 
 Private state under `~/.local/state/herd-runtime/dolphin/` contains the evidence
 snapshot, research receipt and SQLite editions/delivery history. Saved draft
-candidates are reserved, and published source IDs are suppressed in later research.
+candidates are reserved until their draft expires after 48 hours; expired draft
+candidates become eligible for fresh research. Uncertain/sending reservations
+remain held for operator reconciliation, and published source IDs are suppressed in later research.
 Retain this state across restarts to preserve deduplication.
 
 Publication commits a `sending` state before network I/O. Successful confirmation

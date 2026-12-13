@@ -284,6 +284,8 @@ def assess():
 
 def research(root, current, get=fetch, evaluate=assess):
     with state(root) as db:
+        db.execute("UPDATE editions SET status='expired' WHERE status='draft' AND created<?",
+                   ((current - timedelta(hours=48)).isoformat(),))
         # Unsent drafts reserve candidates too; repeated research does not flood the outbox.
         known = {r[0] for r in db.execute('SELECT id FROM delivered')}
         for (payload,) in db.execute("SELECT payload FROM editions WHERE status IN ('draft','sending','uncertain')"):
@@ -294,7 +296,7 @@ def research(root, current, get=fetch, evaluate=assess):
         receipt = {'completedAt': current.isoformat(), 'candidates': len(snapshot['articles']),
                    'selected': len(items), 'sources': snapshot['sources'], 'coverage': snapshot['coverage']}
         if items:
-            identity = hashlib.sha256(json.dumps(items, sort_keys=True).encode()).hexdigest()[:20]
+            identity = hashlib.sha256((current.isoformat() + json.dumps(items, sort_keys=True)).encode()).hexdigest()[:20]
             payload = dict(receipt, id=identity, items=items)
             db.execute("INSERT OR IGNORE INTO editions VALUES(?,?,?,'draft',NULL)",
                        (identity, current.isoformat(), json.dumps(payload, ensure_ascii=False)))

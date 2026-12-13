@@ -184,6 +184,17 @@ class DolphinTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.publish(identity)
 
+    def test_expired_draft_releases_candidates_for_a_fresh_edition(self):
+        old = self.draft()
+        receipt = D.research(self.root, NOW + timedelta(days=3), self.get, lambda: self.answer)
+        fresh = receipt['edition']
+        self.assertNotEqual(old, fresh)
+        with D.state(self.root) as db:
+            self.assertEqual('expired', db.execute('SELECT status FROM editions WHERE id=?', (old,)).fetchone()[0])
+        with self.assertRaises(ValueError):
+            self.publish(old, NOW + timedelta(days=3))
+        self.assertEqual(7, self.publish(fresh, NOW + timedelta(days=3)))
+
     def test_stale_draft_is_not_published(self):
         with self.assertRaises(ValueError):
             self.publish(self.draft(), NOW + timedelta(days=3))
