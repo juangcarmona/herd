@@ -9,7 +9,9 @@
   ],
   "requestedCapabilities": [
     "homeassistant.entities.read",
-    "climate.status.read"
+    "climate.status.read",
+    "domusmind.children.resolve",
+    "domusmind.agenda.read"
   ],
   "budgets": {
     "maxToolCalls": 6,

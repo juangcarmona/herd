@@ -69,3 +69,6 @@ selection, durable Spanish editions and explicit Telegram channel publication.
 
 [Per-agent pinned skills](agent-skills.md) describes selected required guidance and
 native progressive resource loading without granting operational permissions.
+
+[Shepherd delegated DomusMind agenda](shepherd-domus-agenda.md) describes the
+trusted read-only connector, private credentials and blocked activation gates.

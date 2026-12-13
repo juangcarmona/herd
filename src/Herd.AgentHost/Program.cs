@@ -129,8 +129,10 @@ using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel.Token,
 try
 {
     var tools = HomeAssistantTools.Create(agent, ticket, client, linked.Token);
+    tools.AddRange(DomusMindTools.Create(agent, ticket, client, linked.Token));
     var genericCapabilities = agent.RequestedCapabilities.Where(capability =>
-        !HomeAssistantReads.Handles(capability) && (tools.Count == 0 || capability is not ("homeassistant.entities.read" or "climate.status.read"))).ToHashSet();
+        !HomeAssistantReads.Handles(capability) && !DomusMindReads.Handles(capability) &&
+        (!agent.RequestedCapabilities.Any(HomeAssistantReads.Handles) || capability is not ("homeassistant.entities.read" or "climate.status.read"))).ToHashSet();
     var tool = AIFunctionFactory.Create(async ([Description("An explicitly requested read capability identifier.")] string capability,
         [Description("An authorized logical node identifier.")] string node, [Description("An authorized logical resource identifier.")] string resource) =>
     {

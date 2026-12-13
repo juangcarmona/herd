@@ -1,0 +1,24 @@
+# Review-only overlay; nothing installs or activates this file automatically.
+# Requires Docker Compose supporting !override and a separately verified LAN/VPN HTTPS proxy.
+services:
+  domusmind:
+    ports: !override
+      - "127.0.0.1:24365:8080"
+    environment:
+      Mcp__RequireOAuth: "true"
+      Mcp__Capabilities__HouseholdReadOnly: "true"
+      Mcp__Capabilities__HouseholdWrites: "false"
+      Mcp__OAuth__Enabled: "true"
+      Mcp__OAuth__Issuer: ${DOMUSMIND_HTTPS_ISSUER:?verified HTTPS issuer required}
+      Mcp__OAuth__Resource: ${DOMUSMIND_MCP_RESOURCE:?exact HTTPS resource required}
+      Mcp__OAuth__HerdClientId: domusmind-herd-agent
+      Mcp__OAuth__RedirectUris__0: ${HERD_HTTPS_REDIRECT_URI:?registered private HTTPS callback required}
+      Mcp__OAuth__SigningCertificatePath: /run/domusmind/signing.pfx
+      Mcp__OAuth__EncryptionCertificatePath: /run/domusmind/encryption.pfx
+      Mcp__OAuth__SigningCertificatePassword: ${DOMUSMIND_SIGNING_CERT_PASSWORD:?private certificate credential required}
+      Mcp__OAuth__EncryptionCertificatePassword: ${DOMUSMIND_ENCRYPTION_CERT_PASSWORD:?private certificate credential required}
+      ReverseProxy__KnownProxies: ${DOMUSMIND_TRUSTED_PROXY_IP:?exact proxy IP required}
+      ReverseProxy__AllowedHosts: ${DOMUSMIND_HTTPS_HOST:?verified HTTPS host required}
+    volumes:
+      - /srv/services/domusmind/oauth/signing.pfx:/run/domusmind/signing.pfx:ro
+      - /srv/services/domusmind/oauth/encryption.pfx:/run/domusmind/encryption.pfx:ro
