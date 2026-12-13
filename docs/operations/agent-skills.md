@@ -59,7 +59,9 @@ it are separate operations; follow the existing
 
 AgentHost uses an in-memory native `AgentSkillsProvider` with `AgentInlineSkill`
 bundles. Required instruction bodies and their bundled text references are included
-before every model request, including requests after a tool call. Optional metadata
+before every model request, including requests after a tool call. Reusable required
+guidance precedes the agent mission, which retains its exact output contract and
+evidence constraints; editorial qualifications belong inside that output. Optional metadata
 is advertised; native `load_skill` and `read_skill_resource` expose only selected
 bodies and resources. A fixed limit of eight dynamic skill reads per assessment
 bounds progressive loading separately from the capability gateway tool budget.

@@ -237,6 +237,8 @@ class NativeSkillIntegration(unittest.TestCase):
             for request in requests:
                 system = '\n'.join(m['content'] for m in request['messages'] if m['role'] == 'system')
                 self.assertIn(required, system)
+                self.assertLess(system.index(required), system.index('# Dolphin: AI research'))
+                self.assertIn('Preserve its exact output format', system)
             initial = json.dumps(requests[0]['messages'])
             self.assertNotIn(optional, initial)
             tools = {t['function']['name'] for t in requests[0]['tools']}

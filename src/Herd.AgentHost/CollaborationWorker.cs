@@ -155,7 +155,7 @@ internal sealed class CollaborationWorker(HttpClient client, AgentDefinition age
         {
             Name = agent.Name, AIContextProviders = skills.Provider is null ? [] : [skills.Provider], ChatOptions = new()
             {
-                Instructions = instructions + skills.RequiredInstructions + "\nThis is one server-minted collaboration phase. Return only a short public result, at most 4096 UTF-8 bytes. Never expose private reasoning.",
+                Instructions = skills.RequiredInstructions + instructions + "\nThis is one server-minted collaboration phase. Return only a short public result, at most 4096 UTF-8 bytes. Never expose private reasoning.",
                 Tools = tools, MaxOutputTokens = agent.Budgets.MaxOutputTokens, Temperature = 0.1f
             }
         });

@@ -42,6 +42,8 @@ internal sealed class AgentSkillContext : IDisposable
                 }
             }
         }
+        if (required.Length > 0)
+            required.AppendLine("\nEnd of reusable skill guidance. Apply these methods within the agent mission that follows. Preserve its exact output format, evidence limits and tool scope; put any required qualifications inside the requested output rather than adding commentary.\n");
         RequiredInstructions = required.ToString();
         if (skills.Count > 0)
             Provider = new ReadOnlySkillsProvider(skills, options: new AgentSkillsProviderOptions
