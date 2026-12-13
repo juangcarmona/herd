@@ -134,3 +134,7 @@ of drafts and sent sources and can allow repeated recommendations.
 [Revision-bound verification](../engineering/dolphin-verification.md) records the
 first supervised local activation and accepted Telegram API delivery separately
 from pending editorial acceptance and unattended scheduling.
+
+[Runtime writing verification](../engineering/dolphin-writing-verification.md)
+records the correction which delivers the actual writing skill, the loaded
+instruction comparison and the separate private editorial preview.
