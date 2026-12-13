@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 from test_process_integration import DOTNET
 
 URL = 'http://127.0.0.1:17640'
-TERMINAL = {'completed', 'denied', 'failed', 'cancelled', 'expired', 'budget-exceeded', 'uncertain'}
+TERMINAL = {'completed', 'insufficient-evidence', 'denied', 'failed', 'cancelled', 'expired', 'budget-exceeded', 'uncertain'}
 
 
 def docker(*args):
@@ -105,14 +105,22 @@ class SyntheticModel(BaseHTTPRequestHandler):
                 message = {'role': 'assistant', 'content': 'Spider result: synthetic fixture route received; live connectivity and VPN health unknown.'}
             elif 'childEvidence' in text:
                 assert 'Spider result' in text
-                message = {'role': 'assistant', 'content': 'Investigation complete: synthetic route evidence received from Spider. Live connectivity remains unknown.'}
+                outcome = 'insufficient-evidence' if 'FIXTURE_INSUFFICIENT' in text else 'answered'
+                message = {'role': 'assistant', 'content': json.dumps({'outcome': outcome, 'summary': [
+                    'Investigation complete: synthetic route evidence received from Spider.', 'Live connectivity remains unknown.']})}
+                if 'FIXTURE_LONG_SUMMARY' in text:
+                    message['content'] = json.dumps({'outcome': 'answered', 'summary': ['x' * 241]})
             else:
                 assert 'directory' in text and 'spider' in text
-                message = {'role': 'assistant', 'content': 'Hawk requests Spider connectivity evidence for the authorized bastion/routes scope; synthetic fixture only.'}
+                decision = 'unsupported' if 'FIXTURE_UNSUPPORTED_HOME' in text else 'clarify' if 'FIXTURE_CLARIFY' in text else 'delegate'
+                summary = 'This household question needs Shepherd; this connectivity workflow cannot answer it.' if decision == 'unsupported' else 'Which destination should be investigated?' if decision == 'clarify' else 'Hawk requests Spider connectivity evidence for the authorized bastion/routes scope; synthetic fixture only.'
+                message = {'role': 'assistant', 'content': json.dumps({'decision': decision, 'message': summary})}
             result = {'id': 'chatcmpl-synthetic', 'object': 'chat.completion', 'created': int(time.time()),
                 'model': data['model'], 'choices': [{'index': 0, 'message': message,
                     'finish_reason': 'tool_calls' if 'tool_calls' in message else 'stop'}],
                 'usage': {'prompt_tokens': 20, 'completion_tokens': 10, 'total_tokens': 30}}
+            if 'FIXTURE_TRUNCATED' in text:
+                result['choices'][0]['finish_reason'] = 'length'
             raw = json.dumps(result).encode()
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
@@ -290,6 +298,22 @@ def verify(fixture, browser):
     assert http('/operator/conversations/' + identifier)[1] == view
     time.sleep(2)
     assert SyntheticModel.calls == before, 'Gateway restart must not replay completed work.'
+    for marker, code in [('FIXTURE_UNSUPPORTED_HOME', 'unsupported-question'), ('FIXTURE_CLARIFY', 'clarification-needed'), ('FIXTURE_TRUNCATED', 'model-output-limit')]:
+        before = SyntheticModel.calls
+        status, created = http('/operator/conversations', dict(question=marker, idempotencyKey=uuid.uuid4().hex))
+        assert status in (200, 202)
+        stopped = wait_for(lambda: http('/operator/conversations/' + created['id'])[1], lambda value: value['status'] in TERMINAL)
+        assert stopped['status'] == 'failed' and stopped['code'] == code, stopped
+        assert stopped['usage']['modelCalls'] == 1 and stopped['usage']['toolCalls'] == 0
+        assert SyntheticModel.calls == before + 1 and any(m['kind'] == 'limitation' for m in stopped['messages'])
+    status, created = http('/operator/conversations', dict(question='FIXTURE_INSUFFICIENT', idempotencyKey=uuid.uuid4().hex))
+    assert status in (200, 202)
+    limited = wait_for(lambda: http('/operator/conversations/' + created['id'])[1], lambda value: value['status'] in TERMINAL)
+    assert limited['status'] == 'insufficient-evidence' and limited['usage']['toolCalls'] == 1
+    status, created = http('/operator/conversations', dict(question='FIXTURE_LONG_SUMMARY', idempotencyKey=uuid.uuid4().hex))
+    assert status in (200, 202)
+    limited = wait_for(lambda: http('/operator/conversations/' + created['id'])[1], lambda value: value['status'] in TERMINAL)
+    assert limited['status'] == 'failed' and limited['code'] == 'invalid-answer-summary'
     if browser:
         subprocess.run(['node', str(ROOT / 'run/verify_collaboration.mjs')], cwd=ROOT,
             env={**os.environ, 'HERD_OPERATOR_URL': URL + '/', 'HERD_AGENT_UI_URL': fixture.agent_ui_url}, check=True)

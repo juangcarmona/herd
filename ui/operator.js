@@ -189,7 +189,12 @@ function renderHistory() {
 }
 function renderConversation(conversation) {
   currentConversation = conversation;
-  $('#investigation-status').textContent = conversation ? readableStatus(conversation.status) : 'No investigation selected';
+  $('#investigation-status').textContent = !conversation ? 'No investigation selected'
+    : conversation.code === 'unsupported-question' ? 'Outside connectivity scope'
+      : conversation.code === 'clarification-needed' ? 'Needs clarification'
+        : conversation.code === 'model-output-limit' ? 'Output limit reached'
+          : conversation.status === 'completed' ? 'Execution complete'
+            : readableStatus(conversation.status);
   $('#investigation-meta').textContent = conversation
     ? `Created ${displayTime(conversation.created)} · Deadline ${displayTime(conversation.deadline)}${conversation.code ? ' · ' + conversation.code : ''}`
     : 'Choose an investigation or ask a question.';
@@ -202,7 +207,7 @@ function renderConversation(conversation) {
     }
   }
   const messages = $('#conversation-messages'); messages.replaceChildren();
-  for (const message of conversation?.messages || []) {
+  function renderMessage(message) {
     const item = node('li', undefined, 'conversation-message'); item.dataset.sender = message.sender; item.dataset.kind = message.kind;
     const heading = node('div', undefined, 'message-heading'); heading.append(node('strong', message.sender), node('span', readableStatus(message.kind)), node('time', displayTime(message.timestamp)));
     item.append(heading, node('p', message.text, 'conversation-text'));
@@ -211,7 +216,19 @@ function renderConversation(conversation) {
       box.append(node('strong', `${evidence.classification || 'Unclassified'} evidence · ${evidence.source}`), node('p', evidence.summary), node('small', `${evidence.node} / ${evidence.resource} · Observed ${displayTime(evidence.timestamp)} · Freshness ${evidence.freshnessSeconds == null ? 'unknown' : evidence.freshnessSeconds + ' seconds'}`));
       item.append(box);
     }
-    messages.append(item);
+    return item;
+  }
+  const publicMessages = conversation?.messages || [];
+  const primaryKinds = new Set(['question', 'answer', 'limitation']);
+  for (const message of publicMessages.filter(message => primaryKinds.has(message.kind))) messages.append(renderMessage(message));
+  const progress = publicMessages.filter(message => !primaryKinds.has(message.kind));
+  if (progress.length) {
+    const item = node('li'), disclosure = node('details'), list = node('ol', undefined, 'conversation-messages');
+    disclosure.dataset.investigationProgress = 'true';
+    disclosure.open = activeInvestigationStatuses.has(conversation.status);
+    disclosure.append(node('summary', 'Execution details and evidence'));
+    for (const message of progress) list.append(renderMessage(message));
+    disclosure.append(list); item.append(disclosure); messages.append(item);
   }
   if (conversation && !conversation.messages?.length) messages.append(node('li', 'Accepted. Waiting for public progress.', 'muted'));
 }

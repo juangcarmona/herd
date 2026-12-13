@@ -98,6 +98,8 @@ class Model(http.server.BaseHTTPRequestHandler):
                 else:
                     message = {'role': 'assistant', 'content': 'HERD_OK'}
             value = {'id': 'chatcmpl-test', 'object': 'chat.completion', 'created': int(time.time()), 'model': data['model'], 'choices': [{'index': 0, 'message': message, 'finish_reason': 'tool_calls' if 'tool_calls' in message else 'stop'}], 'usage': {'prompt_tokens': 20, 'completion_tokens': 10, 'total_tokens': 30}}
+            if Model.mode == 'truncated':
+                value['choices'][0]['finish_reason'] = 'length'
             raw = json.dumps(value).encode()
             self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
         except BrokenPipeError:
@@ -225,6 +227,27 @@ class DolphinIntegration(unittest.TestCase):
 
 
 class ExecutionBudgetIntegration(unittest.TestCase):
+    def test_truncated_output_is_not_executed_or_retried_and_usage_is_retained(self):
+        previous = Model.mode
+        Model.mode = 'truncated'
+        f = Fixture()
+        try:
+            result = f.host('suricata', isolated=True)
+            self.assertNotEqual(0, result.returncode)
+            status, raw = uds(f.socket, '/telemetry')
+            self.assertEqual(200, status)
+            telemetry = json.loads(raw)
+            self.assertEqual(1, len(telemetry['samples']))
+            self.assertEqual('output-limit', telemetry['samples'][0]['status'])
+            self.assertEqual(30, telemetry['samples'][0]['totalTokens'])
+            self.assertFalse(any(event['capability'] == 'system.health.read' for event in telemetry['events']))
+            self.assertEqual('configured-not-probed', json.loads(uds(f.socket, '/health/ready')[1])['inference'])
+            Model.mode = 'normal'
+            self.assertEqual(0, f.host('suricata', isolated=True).returncode)
+        finally:
+            Model.mode = previous
+            f.close()
+
     def test_real_maf_receives_nondefault_configured_budget_and_deadline(self):
         previous = Model.mode
         Model.mode = 'budget-context'; Model.budget_requests = []

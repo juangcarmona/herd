@@ -191,14 +191,24 @@ public sealed class CollaborationCoordinator : IDisposable
             Add(item, "spider", "result", command.Answer); item.ChildResult = command.Answer; item.Phase = "synthesize"; item.Status = "accepted"; Release(item);
         }
         else if (item.Phase == "synthesize" && caller.Name == "hawk")
-        { Add(item, "hawk", "answer", command.Answer); Terminal(item, "completed", null); }
+        {
+            if (command.Outcome is not (null or "answered" or "insufficient-evidence")) Deny("invalid-outcome");
+            Add(item, "hawk", "answer", command.Answer);
+            Terminal(item, command.Outcome == "insufficient-evidence" ? "insufficient-evidence" : "completed", null);
+        }
         else Deny("invalid-phase");
         return View(item);
     });
     public ConversationView Fail(Principal caller, FailInvestigation command) => Change(all =>
     {
         Authenticate(caller); var item = ByClaim(all, command.TaskId, command.ClaimId); Current(item, caller, command.TaskId, command.ClaimId);
-        if (!Configuration.IsId(command.Code)) Deny("invalid-failure-code"); Terminal(item, "failed", command.Code); return View(item);
+        if (!Configuration.IsId(command.Code)) Deny("invalid-failure-code");
+        if (command.Summary is not null)
+        {
+            Text(command.Summary);
+            if (item.Messages.Count < limits.MaxMessages - 1) Add(item, caller.Name, "limitation", command.Summary);
+        }
+        Terminal(item, "failed", command.Code); return View(item);
     });
     public ConversationView Cancel(string id) => Change(all => { var item = Find(all, id); if (Active(item)) Terminal(item, "cancelled", "operator-cancelled"); return View(item); });
     public bool BlocksStandalone(string principal) => Change(all => all.Any(Active) && principal is "hawk" or "spider");
