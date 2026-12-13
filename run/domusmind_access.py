@@ -25,18 +25,24 @@ def now():
     return dt.datetime.now(dt.timezone.utc)
 
 
+def private_parent(path):
+    parents = [path.parent, *path.parent.parents]
+    if stat.S_IMODE(path.parent.stat().st_mode) & 0o077 or any(p.is_symlink() or p.name == '.git' or (p/'.git').exists() for p in parents):
+        raise ValueError('Private storage outside Git and symlink trees is required.')
+
+
 def private_read(path):
     path = Path(path).absolute()
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 48000 or stat.S_IMODE(path.stat().st_mode) != 0o600:
         raise ValueError('A regular mode-0600 private file is required.')
-    if stat.S_IMODE(path.parent.stat().st_mode) & 0o077 or any(p.is_symlink() for p in path.parents):
-        raise ValueError('A private, non-symlink parent is required.')
+    private_parent(path)
     return json.loads(path.read_text())
 
 
 def private_write(path, data):
     path = Path(path)
-    if path.is_symlink() or stat.S_IMODE(path.parent.stat().st_mode) & 0o077:
+    private_parent(path)
+    if path.is_symlink():
         raise ValueError('Private destination required.')
     temporary = path.with_name(path.name + '.' + secrets.token_hex(8))
     try:
@@ -113,6 +119,8 @@ def connection(directory, runtime_path):
         raise ValueError('Exact independent Shepherd policy grants are required in the candidate configuration.')
     if runtime.get('domusMindAgenda', {}).get('shepherd') != c:
         raise ValueError('Candidate runtime must contain the reviewed connection exactly.')
+    if Path(c['credentialFile']) != directory.absolute()/'tokens.json':
+        raise ValueError('Enrollment must use its dedicated private token file.')
     if not c.get('householdId') or not c.get('memberIds') or len(set(c['memberIds'])) != len(c['memberIds']):
         raise ValueError('Explicit household and selected-child IDs are required.')
     import uuid

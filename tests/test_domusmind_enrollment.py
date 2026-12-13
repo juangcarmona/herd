@@ -69,6 +69,16 @@ class Enrollment(unittest.TestCase):
                 access.connection(self.directory, self.runtime)
             request.assert_not_called()
 
+    def test_enrollment_cannot_store_secrets_in_git_or_overwrite_another_private_file(self):
+        self.ready()
+        self.c['credentialFile'] = str(self.directory/'candidate.json')
+        self.save()
+        with self.assertRaises(ValueError):
+            access.connection(self.directory, self.runtime)
+        (self.directory/'.git').mkdir()
+        with self.assertRaises(ValueError):
+            access.private_read(self.directory/'connection.json')
+
     def test_no_human_password_or_wrong_policy_fallback(self):
         self.ready()
         self.p['grants'][0]['resource'] = 'another-agenda'

@@ -15,21 +15,31 @@ launched and no retired toolkit was loaded.
 - Private PKCE preparation/exchange with exact reviewed actor/policy, resource,
   redirect, one-use state, S256 and adult-exported selected-child grant receipt.
   The helper has no human-password fallback or runtime activation operation.
-- Seventeen isolated HTTPS MCP/OAuth/gateway tests, including a real isolated
-  AgentHost/MAF journey with fake inference; eight private enrollment boundary tests.
+- Nineteen isolated HTTPS MCP/OAuth/gateway tests, including a real isolated
+  AgentHost/MAF journey with fake inference; nine private enrollment boundary tests.
   Fixtures test denied writes, cross-household/member scope, expired/revoked access,
   rotation, TLS rejection, redirects, malformed/oversized results, missing timezone
   authority, privacy of persisted data and successful empty versus failure results.
-- Complete `./run/check.sh` passed: 156 compatibility checks, 120 platform assertions,
+- The initial complete `./run/check.sh` passed at implementation `5a205f9`: 156 compatibility checks, 120 platform assertions,
   72 collaboration assertions, 56 collector tests, 124 other Python tests and
   the 18-skill/70-file pinned catalog. Product validation has zero errors and 16
-  existing warnings. The tightened HTTP-revocation assertion also passed separately.
+  existing warnings. The tightened HTTP-revocation assertion also passed separately. After self-review, all 28 connector/enrollment tests passed again with Git-storage rejection and all-day end-date regressions.
 - NuGet reported no known vulnerable packages in the Core dependency graph at the
   time of this check. This is a bounded dependency assessment, not proof of absence.
 
 The fixture's household zone is an explicitly synthetic preference. It does not
 establish a real household timezone decision. No actual household name, event,
 credential, raw prompt or delegated token enters this evidence.
+
+## Self-review fixes and preventive evidence
+
+Self-review found two consequential gaps in the initial candidate: private file
+permissions alone did not prevent tokens being placed under Git, and an all-day
+end date could be included in the following day. The connector and enrollment
+helper now reject Git ancestors, enrollment is restricted to its dedicated token
+file, and all-day event end dates are exclusive. Three focused regressions join
+the existing fail-closed repository gate. This is self-review and does not replace
+independent approval. Final CI and image receipts must bind the corrected head.
 
 ## Prepared; not activated
 

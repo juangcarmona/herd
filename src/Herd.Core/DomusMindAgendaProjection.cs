@@ -54,8 +54,9 @@ internal static class DomusMindAgendaProjection
                 if (finishes < begins) throw new InvalidDataException("Invalid event interval.");
                 var allDay = item.GetProperty("allDay").GetBoolean();
                 // All-day dates are calendar labels; timed events use the household-local interval.
-                var inside = allDay ? DateOnly.FromDateTime(begins.UtcDateTime) <= day &&
-                    DateOnly.FromDateTime(finishes?.UtcDateTime ?? begins.UtcDateTime) >= day :
+                var beginDate = DateOnly.FromDateTime(begins.UtcDateTime);
+                var finishDate = DateOnly.FromDateTime(finishes?.UtcDateTime ?? begins.UtcDateTime);
+                var inside = allDay ? beginDate <= day && (finishDate == beginDate ? beginDate == day : finishDate > day) :
                     begins < end && (finishes.HasValue ? finishes > start : begins >= start);
                 if (inside) selected.Add(new(Text(item, "title", 256), allDay ? begins : TimeZoneInfo.ConvertTime(begins, zone),
                     finishes is null || allDay ? finishes : TimeZoneInfo.ConvertTime(finishes.Value, zone), allDay, Text(item, "status", 32)));

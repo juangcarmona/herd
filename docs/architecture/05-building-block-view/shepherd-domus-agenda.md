@@ -39,7 +39,7 @@ current adult access, child membership, scope and grant/token revocation.
 ## Credentials and transport
 
 Only the host gateway accesses a regular mode-0600 token file in a private
-non-symlink parent. The file stays outside agent volumes, tool schemas, model
+non-symlink parent outside any Git tree. The file stays outside agent volumes, tool schemas, model
 context, telemetry and Git. Fixed HTTPS endpoints use normal platform certificate
 validation, no redirects and no proxies. A private exclusive lock serializes
 refresh rotation; each call reloads current credentials. Rotated refresh and access
@@ -66,7 +66,7 @@ explicit household preference as synthetic authority.
 it means seven days later, and Shepherd asks when another meaning is intended.
 An explicit date is kept unchanged. The connector expands the local day to the
 needed inclusive UTC source dates, then filters timed intervals locally. All-day
-events retain calendar-date labels. The projection includes only selected-child
+events retain calendar-date labels with an exclusive end date. The projection includes only selected-child
 names, event title, local offset-aware times, all-day state and status. Broader
 list/note/family fields are rejected, and unknown source fields are not forwarded.
 

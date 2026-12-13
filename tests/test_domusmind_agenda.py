@@ -331,6 +331,21 @@ class DomusMindAgenda(unittest.TestCase):
         self.assertNotEqual('Executed', self.call()['status'])
         self.assertEqual([], self.source.paths)
 
+    def test_credentials_cannot_be_loaded_from_a_git_tree(self):
+        (self.private/'.git').write_text('gitdir: owned-fixture')
+        self.assertNotEqual('Executed', self.call()['status'])
+        self.assertEqual([], self.source.paths)
+
+    def test_all_day_calendar_labels_have_an_exclusive_end_date(self):
+        self.source.events = [dict(title='Owned synthetic all-day event', startsAtUtc='2026-12-14T00:00:00Z',
+                                   endsAtUtc='2026-12-15T00:00:00Z', allDay=True, status='scheduled')]
+        result = self.call(self.caps[1], dict(when='2026-12-15'))
+        self.assertEqual('Executed', result['status'], result)
+        self.assertEqual('empty', result['data']['status'])
+        self.source.events[0].update(startsAtUtc='2026-12-15T00:00:00Z', endsAtUtc='2026-12-16T00:00:00Z')
+        result = self.call(self.caps[1], dict(when='2026-12-15'))
+        self.assertEqual(1, len(result['data']['members'][0]['events']))
+
     def test_unknown_time_zone_authority_blocks_relative_date_before_network(self):
         self.connection.pop('householdTimeZone')
         self.connection.pop('timeZoneAuthority')

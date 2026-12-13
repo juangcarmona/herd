@@ -21,7 +21,9 @@ internal static class DomusMindCredentials
                 UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute)) != 0)
             throw new DomusMindReadException(Decision.PreconditionFailed, "domusmind-private-credentials-required");
         for (var directory = parent; directory is not null; directory = directory.Parent)
-            if (directory.LinkTarget is not null) throw new DomusMindReadException(Decision.PreconditionFailed, "domusmind-private-credentials-required");
+            if (directory.LinkTarget is not null || directory.Name == ".git" || File.Exists(Path.Combine(directory.FullName, ".git")) ||
+                Directory.Exists(Path.Combine(directory.FullName, ".git")))
+                throw new DomusMindReadException(Decision.PreconditionFailed, "domusmind-private-credentials-required");
     }
 
     internal static DomusMindTokens Load(string principal, DomusMindAgendaConnection c)
