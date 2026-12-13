@@ -41,6 +41,7 @@ class Model(http.server.BaseHTTPRequestHandler):
     active = peak = calls = 0
     mode = 'normal'
     dolphin_instructions = ''
+    skill_requests = []
 
     def log_message(self, *_):
         pass
@@ -59,6 +60,8 @@ class Model(http.server.BaseHTTPRequestHandler):
             if Model.mode == 'slow':
                 time.sleep(.8)
             messages = data['messages']
+            if Model.mode.startswith('skills'):
+                Model.skill_requests.append(data)
             if Model.mode == 'dolphin':
                 Model.dolphin_instructions = '\n'.join(m['content'] for m in messages if m['role'] == 'system' and isinstance(m.get('content'), str))
             if data.get('tools') and (Model.mode == 'loop' or not any(m['role'] == 'tool' for m in messages)):
@@ -75,6 +78,22 @@ class Model(http.server.BaseHTTPRequestHandler):
                     message['content'] = json.dumps({'items': [{'id': 'a' * 20, 'title': 'Un avance de prueba', 'summary': 'Evidencia simulada para agentes.'}]})
                 if Model.mode == 'cricket':
                     message['content'] = json.dumps({'recommendations': [{'id': 'a' * 20, 'reason': 'Encaja con la ingeniería de software.', 'proposalTitle': 'Una charla de ingeniería'}]})
+            if Model.mode.startswith('skills'):
+                count = len(Model.skill_requests)
+                if Model.mode == 'skills-deny' and count == 1:
+                    attempts = [('load_skill', {'skillName': 'review-pr'}), ('read_skill_resource', {'skillName': 'write-like-human', 'resourceName': '../secret.md'}), ('run_skill_script', {'skillName': 'write-like-human', 'scriptName': 'anything'})]
+                    message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': f'deny-{i}', 'type': 'function', 'function': {'name': name, 'arguments': json.dumps(args)}} for i, (name, args) in enumerate(attempts)]}
+                elif Model.mode == 'skills-budget' and count == 1:
+                    message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': f'read-{i}', 'type': 'function', 'function': {'name': 'read_skill_resource', 'arguments': json.dumps({'skillName': 'write-like-human', 'resourceName': 'references/voice.md'})}} for i in range(9)]}
+                elif Model.mode != 'skills' and count > 1:
+                    message = {'role': 'assistant', 'content': 'HERD_OK'}
+                elif count <= 2:
+                    tool = 'load_skill' if count == 1 else 'read_skill_resource'
+                    arguments = {'skillName': 'write-for-llms'}
+                    if count == 2: arguments['resourceName'] = 'references/examples.md'
+                    message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': f'skill-{count}', 'type': 'function', 'function': {'name': tool, 'arguments': json.dumps(arguments)}}]}
+                else:
+                    message = {'role': 'assistant', 'content': 'HERD_OK'}
             value = {'id': 'chatcmpl-test', 'object': 'chat.completion', 'created': int(time.time()), 'model': data['model'], 'choices': [{'index': 0, 'message': message, 'finish_reason': 'tool_calls' if 'tool_calls' in message else 'stop'}], 'usage': {'prompt_tokens': 20, 'completion_tokens': 10, 'total_tokens': 30}}
             raw = json.dumps(value).encode()
             self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
@@ -86,7 +105,7 @@ class Model(http.server.BaseHTTPRequestHandler):
 
 
 class Fixture:
-    def __init__(self, identity='suricata', real=False, operator=False):
+    def __init__(self, identity='suricata', real=False, operator=False, skill_bindings=None):
         self.temp = tempfile.TemporaryDirectory(prefix='herd-it-')
         self.dir = Path(self.temp.name)
         self.socket = self.dir/'gateway.sock'
@@ -94,9 +113,12 @@ class Fixture:
         self.log = (self.dir/'process.log').open('w+')
         self.env = {**os.environ, 'DOTNET_PROCESSOR_COUNT': '2', 'HERD_SOCKET': str(self.socket)}
         config = json.loads((ROOT/'config/runtime.example.json').read_text())
+        config['skillCatalogFile'] = str(ROOT/'.state/runtime-skills.json')
         agents = self.dir/'agents'; shutil.copytree(ROOT/'agents', agents)
         for p in agents.glob('*/agent.json'):
             a = json.loads(p.read_text()); a['budgets']['maxRunsPerHour'] = 120
+            if skill_bindings is not None and a['name'] == identity:
+                a['skills'] = skill_bindings
             if real:
                 a['budgets']['maxIterations'] = 2; a['budgets']['maxOutputTokens'] = 512
             p.write_text(json.dumps(a))
@@ -195,6 +217,65 @@ class DolphinIntegration(unittest.TestCase):
         finally:
             Model.mode = previous
             f.close()
+
+
+class NativeSkillIntegration(unittest.TestCase):
+    def test_native_progressive_loading_and_required_context(self):
+        previous = Model.mode
+        Model.mode = 'skills'; Model.skill_requests = []
+        f = Fixture('dolphin', skill_bindings={'required': ['write-like-human'], 'optional': ['write-for-llms']})
+        try:
+            status, raw = uds(f.socket, '/agent')
+            bundles = json.loads(raw)['skills']
+            self.assertEqual({'write-like-human', 'write-for-llms'}, {b['name'] for b in bundles})
+            result = f.host('dolphin', isolated=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            requests = Model.skill_requests
+            self.assertEqual(3, len(requests))
+            required = (ROOT/'.agents/skills/write-like-human/SKILL.md').read_text().strip()
+            optional = (ROOT/'.agents/skills/write-for-llms/SKILL.md').read_text().strip()
+            for request in requests:
+                system = '\n'.join(m['content'] for m in request['messages'] if m['role'] == 'system')
+                self.assertIn(required, system)
+            initial = json.dumps(requests[0]['messages'])
+            self.assertNotIn(optional, initial)
+            tools = {t['function']['name'] for t in requests[0]['tools']}
+            self.assertIn('load_skill', tools)
+            self.assertIn('read_skill_resource', tools)
+            self.assertFalse(any('script' in name for name in tools))
+            responses = [m['content'] for m in requests[2]['messages'] if m['role'] == 'tool']
+            self.assertTrue(any('Write for LLMs' in str(value) or optional in str(value) for value in responses), responses)
+            self.assertFalse(any('Error' in str(value) or 'not found' in str(value) for value in responses), responses)
+        finally:
+            Model.mode = previous
+            f.close()
+
+    def test_unassigned_traversal_and_scripts_are_denied(self):
+        previous = Model.mode
+        Model.mode = 'skills-deny'; Model.skill_requests = []
+        f = Fixture('dolphin')
+        try:
+            result = f.host('dolphin', isolated=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            tools = [m['content'] for m in Model.skill_requests[-1]['messages'] if m['role'] == 'tool']
+            self.assertEqual(3, len(tools))
+            self.assertTrue(all('Error' in str(value) or 'not found' in str(value) or 'not available' in str(value) for value in tools), tools)
+        finally:
+            Model.mode = previous; f.close()
+
+    def test_dynamic_resource_budget(self):
+        previous = Model.mode
+        Model.mode = 'skills-budget'; Model.skill_requests = []
+        f = Fixture('dolphin')
+        try:
+            result = f.host('dolphin', isolated=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            tools = [str(m['content']) for m in Model.skill_requests[-1]['messages'] if m['role'] == 'tool']
+            self.assertEqual(9, len(tools))
+            self.assertEqual(8, sum('Error' not in value for value in tools), tools)
+            self.assertEqual(1, sum('Error' in value for value in tools), tools)
+        finally:
+            Model.mode = previous; f.close()
 
 
 class GatewayRecovery(unittest.TestCase):

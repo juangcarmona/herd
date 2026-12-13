@@ -14,10 +14,10 @@ var socket = Environment.GetEnvironmentVariable("HERD_SOCKET") ?? throw new Inva
 var state = Environment.GetEnvironmentVariable("HERD_AGENT_STATE") ?? throw new InvalidOperationException("HERD_AGENT_STATE required.");
 Directory.CreateDirectory(state);
 using var startup = LocalTransport.Client(socket);
-Description? description = null;
+AgentDescription? description = null;
 for (int attempt = 0; attempt < 50; attempt++)
 {
-    try { description = Wire.Parse<Description>(await startup.GetStringAsync("/agent")); break; }
+    try { description = Wire.Parse<AgentDescription>(await startup.GetStringAsync("/agent")); break; }
     catch (HttpRequestException) when (attempt < 49) { await Task.Delay(200); }
 }
 var agent = description!.Definition;
@@ -30,7 +30,7 @@ if (args.Contains("--collaboration-worker"))
     using var terminate = System.Runtime.InteropServices.PosixSignalRegistration.Create(
         System.Runtime.InteropServices.PosixSignal.SIGTERM, context => { context.Cancel = true; stopping.Cancel(); });
     using var gate = new SemaphoreSlim(1);
-    await new CollaborationWorker(startup, agent, description.Instructions, state, gate).RunAsync(stopping.Token);
+    await new CollaborationWorker(startup, agent, description.Instructions, state, gate, description.Skills).RunAsync(stopping.Token);
     return;
 }
 if (args.Contains("--serve"))
@@ -103,7 +103,7 @@ if (args.Contains("--serve"))
         finally { busy.Release(); }
     });
     Console.WriteLine($"Herd agent {agent.Name} ready; kernel-authenticated identity; read-only capabilities.");
-    var worker = new CollaborationWorker(startup, agent, description.Instructions, state, busy)
+    var worker = new CollaborationWorker(startup, agent, description.Instructions, state, busy, description.Skills)
         .RunAsync(web.Lifetime.ApplicationStopping);
     try { await web.RunAsync(); }
     finally
@@ -147,9 +147,11 @@ try
     });
     using var chat = openai.GetChatClient(agent.InferenceProfile).AsIChatClient().AsBuilder()
         .UseFunctionInvocation(configure: c => c.MaximumIterationsPerRequest = agent.Budgets.MaxIterations).Build();
+    using var skills = new AgentSkillContext(agent, description.Skills);
     var ai = chat.AsAIAgent(new ChatClientAgentOptions
     {
-        Name = agent.Name, ChatOptions = new() { Instructions = description.Instructions +
+        Name = agent.Name, AIContextProviders = skills.Provider is null ? [] : [skills.Provider],
+        ChatOptions = new() { Instructions = description.Instructions + skills.RequiredInstructions +
             "\nAuthenticated runtime definition; use exact capability and node identifiers. Requested capabilities remain subject to independent gateway grants.\n" +
             JsonSerializer.Serialize(new { agent.Name, agent.Nodes, agent.RequestedCapabilities }, Wire.Json), Tools = tools,
             MaxOutputTokens = agent.Budgets.MaxOutputTokens, Temperature = 0.1f }
@@ -168,7 +170,6 @@ finally
 }
 }
 string? Value(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
-sealed record Description(AgentDefinition Definition, string Instructions);
 
 sealed record ChatInput(string Message);
 

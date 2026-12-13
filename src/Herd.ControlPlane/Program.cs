@@ -23,6 +23,7 @@ if (operatorHost is not null && (!System.Net.IPAddress.TryParse(operatorHost, ou
 var manifests = config.Principals.Where(p => p.Kind == "agent").ToDictionary(p => p.Name,
     p => Wire.Parse<AgentDefinition>(catalog.Running(p.Name).Manifest));
 foreach (var manifest in manifests.Values) Configuration.ValidateAgent(manifest, config);
+var assignedSkills = manifests.ToDictionary(k => k.Key, k => RuntimeSkillCatalog.Resolve(config, k.Value.Skills));
 if (manifests.Any(k => k.Key != k.Value.Name)) throw new InvalidDataException("Manifest identity mismatch.");
 if (args is ["--render-timers", var output])
 {
@@ -124,7 +125,7 @@ app.MapGet("/telemetry", (HttpContext c) =>
         inferenceStatus = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured",
         admission = admission.Snapshot(p.Name), runs = ledger.Snapshot(p.Name), samples = telemetry.Read(p.Name), events = store.AuditTail(p.Name) }, Wire.Json);
 });
-app.MapGet("/agent", (HttpContext c) => Results.Json(new { definition = Agent(c), instructions = catalog.Running(Principal(c).Name).Instructions }, Wire.Json));
+app.MapGet("/agent", (HttpContext c) => Results.Json(new AgentDescription(Agent(c), catalog.Running(Principal(c).Name).Instructions, assignedSkills[Principal(c).Name]), Wire.Json));
 app.MapGet("/roster", () => Results.Json(catalog.Deployments.Select(e => new { e.Name, e.Port }), Wire.Json));
 app.MapPost("/runs", async Task<IResult> (HttpContext c) =>
 {

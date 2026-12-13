@@ -1,5 +1,9 @@
 # Dolphin runtime writing guidance correction
 
+Historical receipt: the static composition mechanism below is superseded by
+[native per-agent skill bindings](../architecture/05-building-block-view/agent-skills.md).
+Its checks qualify the recorded earlier revision, not the native implementation.
+
 Evidence recorded on 2026-12-13 for implementation
 `e07a5fbf2dd19f84c7d12ef7eb5c89abde72bb01`. The initial published edition described
 in [the first delivery receipt](dolphin-verification.md) did not include the writing

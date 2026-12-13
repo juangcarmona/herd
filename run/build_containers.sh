@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python3 run/build_skill_catalog.py
 npm run build:operator
 context="$PWD/.state/container-context"
 mkdir -p "$context/app" .state/package/control-plane

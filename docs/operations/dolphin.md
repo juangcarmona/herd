@@ -29,28 +29,25 @@ model output remain distinct from a successful empty result.
 
 ## Runtime writing guidance
 
-Dolphin's runtime receives the actual pinned `write-like-human` 0.1.2 instruction
-body and its voice reference, not a path to the skill or a claim that the development
-assistant read it. `agents/dolphin/mission.md` owns the mission and newsletter brief.
-The generated `instructions.md` embeds those two resources with their canonical
-source revision and original file hashes. The voice reference applies to this
-specific Spanish newsletter; optional worked examples are not needed for this slice.
-Regenerate after changing the mission or adopting a reviewed skill pin:
+Dolphin declares `skills.required: ["write-like-human"]` with an empty optional
+selection. Its `instructions.md` owns its mission and Spanish newsletter editorial
+brief. The trusted shared catalog preserves the original writing skill at version
+0.1.2 and source commit `a759761f1ce17328a7b46e1836cfe2cec3510365`.
+The gateway delivers the selected bundle to native MAF `AgentSkillsProvider` in
+memory. The required body and bundled text references are included before every
+model request, including model continuations after tool results.
 
-```bash
-python3 run/compose_dolphin_instructions.py
-python3 run/compose_dolphin_instructions.py --check
-```
+See [per-agent runtime skills](agent-skills.md) for catalog generation, bindings,
+finite native resource reads and failure recovery. The static composer and separate
+`mission.md` are replaced by native bindings; no generated embedded instruction
+document needs regeneration. The mission's 16 KiB instruction limit and Dolphin's
+64,000-byte request input budget remain; required content also has a separate bound.
+Capability and publication grants retain their existing independent controls.
 
-The runtime gate rejects missing or stale composed instructions and skill bytes
-that differ from the original catalog lock. An isolated fake-model integration
-asserts that both full resources reach the actual model's system instructions.
-The existing 16 KiB instruction limit remains; Dolphin's input-request budget is
-64,000 bytes to accommodate the added guide and bounded evidence. The source
-snapshot cap and all capability/publication grants retain their prior limits.
-A real generated preview and human editorial acceptance remain separate from proof
-that the guide was supplied to the model. The first published edition predates
-this correction and did not receive the skill.
+Actual model-input verification, real-model editorial quality and human acceptance
+remain separate. The first published edition predates any runtime writing guide;
+the later [static-writing verification](../engineering/dolphin-writing-verification.md)
+is historical evidence of the preceding mechanism, not native-loading qualification.
 
 ## Private configuration and identity
 

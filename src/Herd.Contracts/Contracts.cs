@@ -34,8 +34,13 @@ public static class Wire
 
 public sealed record Budgets(int MaxToolCalls = 6, int MaxIterations = 4, int MaxRunSeconds = 120,
     int MaxRunsPerHour = 12, int MaxInputBytes = 48000, int MaxOutputTokens = 1000, int MaxRetries = 1, long MaxReservedTokensPerRun = 200000);
+public sealed record SkillBindings(string[] Required, string[] Optional);
+public sealed record SkillResource(string Name, string Content, string Sha256);
+public sealed record AgentSkillBundle(string Name, string Version, string Description, string Content, string Sha256, SkillResource[] Resources, bool Required = false);
+public sealed record SkillCatalogSnapshot(string Schema, string Source, string Revision, string License, AgentSkillBundle[] Skills);
+public sealed record AgentDescription(AgentDefinition Definition, string Instructions, AgentSkillBundle[]? Skills = null);
 public sealed record AgentDefinition(string ApiVersion, string Name, string Instructions, string InferenceProfile,
-    string[] Nodes, string[] RequestedCapabilities, Budgets Budgets, int ScheduleSeconds = 300);
+    string[] Nodes, string[] RequestedCapabilities, Budgets Budgets, int ScheduleSeconds = 300, SkillBindings? Skills = null);
 public sealed record InferenceProfile(string Provider, string Endpoint, string Model, int TimeoutSeconds = 120, string? ApiKeyEnvironment = null);
 public sealed record Grant(string Capability, string Node, string Resource, bool ApprovalRequired = false);
 public sealed record Principal(uint Uid, string Name, string Kind, Grant[] Grants, string[] Nodes);
@@ -43,7 +48,7 @@ public sealed record HomeAssistantConnection(string Endpoint, string TokenEnviro
 public sealed record RuntimeConfig(string SocketPath, string StateDirectory, string AgentsDirectory,
     Dictionary<string, InferenceProfile> InferenceProfiles, Principal[] Principals,
     string CollectorDirectory, string? ObservationFile = null, int InferenceConcurrency = 1, int QueueCapacity = 8, string? DiscoveryConfig = null, CollaborationConfig? Collaboration = null,
-    Dictionary<string, HomeAssistantConnection>? HomeAssistant = null, string? ConferenceOpportunitiesFile = null, string? AiNewsFile = null);
+    Dictionary<string, HomeAssistantConnection>? HomeAssistant = null, string? ConferenceOpportunitiesFile = null, string? AiNewsFile = null, string? SkillCatalogFile = null);
 public sealed record BeginRun(string EventId);
 public sealed record RunTicket(string ExecutionId, DateTimeOffset Deadline);
 public sealed record CapabilityRequest(string ExecutionId, string Capability, string Node, string Resource,

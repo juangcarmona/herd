@@ -58,9 +58,11 @@ has no unattended activation in this first slice.
 
 See the [operator runbook](../../operations/dolphin.md) for private state and commands.
 
-The operator build composes Dolphin's mission with the pinned `write-like-human`
-entrypoint and applicable voice reference. Full source bodies, hashes and source
-revision enter the existing bounded instruction document delivered by the gateway.
-No skill filesystem mount, extra agent tool or access to engineering methods is
-introduced. Catalog verification, generated-artifact freshness and an isolated
-model-input assertion distinguish an installed skill from actual runtime delivery.
+Dolphin declares the pinned `write-like-human` method as a required skill through
+[per-agent native skill bindings](agent-skills.md). Its mission/editorial brief
+remains in `instructions.md`; the shared trusted snapshot supplies selected bundles
+to in-memory MAF `AgentSkillsProvider`. Required bodies and bundled text references
+enter every model request. The earlier static composer is superseded. No broad
+catalog filesystem mount, script execution or capability grant is introduced.
+Actual model-input assertions remain distinct from catalog presence and editorial
+quality. Historical static-composition receipts describe their own revisions only.

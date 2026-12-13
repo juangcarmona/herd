@@ -9,8 +9,22 @@ var root = Path.GetFullPath(args.Length > 0 ? args[0] : ".");
 var temp = Path.Combine(Path.GetTempPath(), "herd-unit-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(temp);
 try
 {
-    var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(Path.Combine(root, "config/runtime.example.json"))) with { AgentsDirectory = Path.Combine(root, "agents") };
+    var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(Path.Combine(root, "config/runtime.example.json"))) with { AgentsDirectory = Path.Combine(root, "agents"), SkillCatalogFile = Path.Combine(root, ".state/runtime-skills.json") };
     Configuration.Validate(config);
+    Check(RuntimeSkillCatalog.Resolve(config with { SkillCatalogFile = null }, null).Length == 0, "legacy agents require a catalog");
+    var selectedSkills = RuntimeSkillCatalog.Resolve(config, new(["write-like-human"], ["write-for-llms"]));
+    Check(selectedSkills.Length == 2 && selectedSkills[0].Required && !selectedSkills[1].Required, "required/optional bindings lost");
+    Check(RuntimeSkillCatalog.Read(config.SkillCatalogFile!).Skills.Length == 18, "operational catalog changed");
+    Reject(() => RuntimeSkillCatalog.Resolve(config, new(["missing-skill"], [])), "unknown skill accepted");
+    Reject(() => RuntimeSkillCatalog.Resolve(config, new(["write-like-human"], ["write-like-human"])), "duplicate skill accepted");
+    Reject(() => RuntimeSkillCatalog.Resolve(config with { SkillCatalogFile = null }, new(["write-like-human"], [])), "required skill missing catalog accepted");
+    Reject(() => RuntimeSkillCatalog.Resolve(config, new(null!, [])), "null bindings accepted");
+    Reject(() => RuntimeSkillCatalog.ValidateBundle(selectedSkills[0] with { Content = "tampered" }), "skill hash not enforced");
+    Reject(() => RuntimeSkillCatalog.ValidateBundle(selectedSkills[0] with { Name = "lighthouse-init" }), "engineering skill accepted");
+    Reject(() => RuntimeSkillCatalog.ValidateBundle(selectedSkills[0] with { Resources = [null!] }), "null resource accepted");
+    var reference = selectedSkills[0].Resources[0];
+    Reject(() => RuntimeSkillCatalog.ValidateBundle(selectedSkills[0] with { Resources = [reference with { Name = "../secret.md" }] }), "reference traversal accepted");
+    Reject(() => RuntimeSkillCatalog.ValidateBundle(selectedSkills[0] with { Resources = [reference with { Name = "scripts/execute.py" }] }), "script accepted");
     var suricata = Configuration.Agent(Path.Combine(root, "agents/suricata/agent.json"), config);
     var catalogPath = Path.Combine(temp, "catalog.json");
     var catalog = new AgentCatalog(config, catalogPath);

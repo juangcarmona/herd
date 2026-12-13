@@ -19,5 +19,11 @@
     "maxRetries": 0,
     "maxReservedTokensPerRun": 200000
   },
-  "scheduleSeconds": 86400
+  "scheduleSeconds": 86400,
+  "skills": {
+    "required": [
+      "write-like-human"
+    ],
+    "optional": []
+  }
 }

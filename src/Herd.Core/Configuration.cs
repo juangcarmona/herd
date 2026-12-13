@@ -24,6 +24,7 @@ public static partial class Configuration
     }
     public static void ValidateAgent(AgentDefinition a, RuntimeConfig config)
     {
+        RuntimeSkillCatalog.Resolve(config, a.Skills);
         var b = a.Budgets;
         if (a.ApiVersion != "herd/v1" || !IsId(a.Name) || a.Instructions != "instructions.md" ||
             !config.InferenceProfiles.ContainsKey(a.InferenceProfile) || a.Nodes is not { Length: > 0 and <= 16 } ||
@@ -63,6 +64,7 @@ public static partial class Configuration
         }
         if (c.AiNewsFile is not null && !Path.IsPathFullyQualified(c.AiNewsFile))
             throw new InvalidDataException("Absolute AI news snapshot path required.");
+        if (c.SkillCatalogFile is not null) RuntimeSkillCatalog.Read(c.SkillCatalogFile);
         HomeAssistantReads.Validate(c);
         if (c.ConferenceOpportunitiesFile is not null && !Path.IsPathFullyQualified(c.ConferenceOpportunitiesFile))
             throw new InvalidDataException("Absolute conference snapshot path required.");

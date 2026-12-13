@@ -66,3 +66,6 @@ specialist with one exact snapshot read and operator-owned research/notice timer
 
 [Dolphin AI newsletters](dolphin-ai-newsletter.md) adds supervised recent-source
 selection, durable Spanish editions and explicit Telegram channel publication.
+
+[Per-agent pinned skills](agent-skills.md) describes selected required guidance and
+native progressive resource loading without granting operational permissions.
