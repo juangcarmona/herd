@@ -25,7 +25,7 @@ ROOT = Path.home() / '.local/state/herd-runtime/dolphin'
 DESTINATION = Path.home() / '.config/herd/dolphin/channel.json'
 TOKEN_CONFIG = Path.home() / '.config/herd/telegram/config.json'
 CHANNEL = 'dolphinnewsletter'
-AGENT_URL = 'http://127.0.0.1:17646'
+AGENT_URL = 'http://192.168.0.3:17646'
 SOURCES = (
     ('https://rss.arxiv.org/rss/cs.MA', 'paper', 'arXiv cs.MA'),
     ('https://rss.arxiv.org/rss/cs.SE', 'paper', 'arXiv cs.SE'),
