@@ -12,7 +12,43 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewport({width: 1500, height: 1100, deviceScaleFactor: 1});
   await page.emulateMediaFeatures([{name: 'prefers-color-scheme', value: 'dark'}]);
+  let availability = {enabled: false, ready: false, code: 'collaboration-disabled'}, blockedPosts = 0;
+  await page.setRequestInterception(true);
+  const availabilityRequest = request => {
+    if (new URL(request.url()).pathname === '/operator/conversations/status' && availability) {
+      request.respond({status: 200, contentType: 'application/json', body: JSON.stringify(availability)});
+    } else {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/operator/conversations') blockedPosts++;
+      request.continue();
+    }
+  };
+  page.on('request', availabilityRequest);
   await page.goto(url, {waitUntil: 'networkidle0'});
+  await page.waitForFunction(() => document.querySelector('#collaboration-state').textContent.includes('disabled'));
+  assert.equal(await page.$eval('#investigation-send', element => element.disabled), true);
+  assert.match(await page.$eval('#investigations-title', element => element.textContent), /connectivity/i);
+  assert.match(await page.$eval('#question-help', element => element.textContent), /Shepherd/);
+  await page.type('#investigation-question', 'Preserve this question while the service is disabled.');
+  await page.$eval('#investigation-form', element => element.requestSubmit());
+  assert.equal(blockedPosts, 0, 'Disabled collaboration cannot submit even through the form API.');
+  for (const theme of ['dark', 'light']) {
+    await page.setViewport({width: 390, height: 844});
+    await page.evaluate(value => {document.documentElement.dataset.theme = value;}, theme);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.screenshot({path: `.state/collaboration-previews/disabled-390-${theme}.png`, fullPage: true});
+  }
+  availability = {enabled: true, ready: false, code: 'communication-denied'};
+  await page.click('#refresh-investigations');
+  await page.waitForFunction(() => document.querySelector('#collaboration-state').textContent.includes('permission'));
+  assert.equal(await page.$eval('#investigation-send', element => element.disabled), true);
+  assert.equal(await page.$eval('#investigation-question', element => element.value), 'Preserve this question while the service is disabled.');
+  availability = null;
+  await page.click('#refresh-investigations');
+  await page.waitForFunction(() => !document.querySelector('#investigation-send').disabled);
+  page.off('request', availabilityRequest);
+  await page.setRequestInterception(false);
+  await page.$eval('#investigation-question', element => {element.value = '';});
+  await page.setViewport({width: 1500, height: 1100});
   await page.waitForSelector('#specialists .specialist');
   assert.equal(await page.$eval('#investigations', element => element.hidden), false);
   assert.match(await page.$eval('#specialists', element => element.textContent), /hawk/i);
@@ -21,7 +57,7 @@ try {
   // A transport failure is injected only for this recovery check. The successful
   // journey below uses the real operator API, workers, gateway and fake inference.
   const question = 'Investigate the synthetic connectivity fixture. <img src=x onerror=window.__collaborationInjected=true>';
-  let rejectOnce = true; const submissionKeys = [];
+  let rejectOnce = true, denyPermissionOnce = true; const submissionKeys = [];
   await page.setRequestInterception(true);
   page.on('request', request => {
     if (request.method() === 'POST' && new URL(request.url()).pathname === '/operator/conversations') {
@@ -29,6 +65,11 @@ try {
       if (rejectOnce) {
         rejectOnce = false;
         request.respond({status: 502, contentType: 'application/json', body: JSON.stringify({error: 'Fixture transport interruption; retry.'})});
+        return;
+      }
+      if (denyPermissionOnce) {
+        denyPermissionOnce = false;
+        request.respond({status: 409, contentType: 'application/json', body: JSON.stringify({code: 'communication-denied'})});
         return;
       }
     }
@@ -39,8 +80,15 @@ try {
   await page.waitForSelector('#investigation-error:not([hidden])');
   assert.equal(await page.$eval('#investigation-question', element => element.value), question);
   await page.click('#investigation-send');
+  await page.waitForFunction(() => document.querySelector('#collaboration-state').textContent.includes('permissions changed'));
+  assert.equal(await page.$eval('#investigation-send', element => element.disabled), true);
+  assert.equal(await page.$eval('#investigation-question', element => element.value), question);
+  await page.click('#refresh-investigations');
+  await page.waitForFunction(() => !document.querySelector('#investigation-send').disabled);
+  await page.click('#investigation-send');
   await page.waitForFunction(() => document.querySelector('#investigation-status').textContent === 'completed', {timeout: 90000});
   assert.equal(submissionKeys[0], submissionKeys[1], 'A retry preserves the idempotency key.');
+  assert.equal(submissionKeys[1], submissionKeys[2], 'A permission recovery preserves the idempotency key.');
   assert.equal(await page.$eval('#investigation-question', element => element.value), '');
   const exchange = await page.$eval('#conversation-messages', element => element.textContent);
   assert.match(exchange, /Hawk requests Spider connectivity evidence/i);
