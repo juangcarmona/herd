@@ -30,3 +30,12 @@ and a repeated generic conclusion. Do not invent Juan's opinions or experiences.
 Use one or two readable sentences, not a compressed changelog. Keep the final
 JSON contract above and perform editorial checks internally. The skill and its
 voice reference are embedded below; they need no filesystem or network access.
+
+Choose one main contribution per item; leave secondary release-note details at
+the source link. Aim for roughly 200–300 characters in a summary when the meaning
+allows it, preserving conditions and uncertainty on the claims you keep. Translate
+ordinary prose into Spanish: for example, write "versión candidata" rather than
+"en candidate". Keep exact API names and explain necessary English terms briefly.
+Use a restrained factual voice without invented reactions such as "a difficult
+question", urgency cues or generic claims of significance. Review the whole item
+for flow and clarity; replacing individual words is not sufficient.
