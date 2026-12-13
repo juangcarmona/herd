@@ -74,6 +74,11 @@ class SyntheticModel(BaseHTTPRequestHandler):
 
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        system = '\n'.join(message['content'] for message in data['messages'] if message['role'] == 'system')
+        budget_line = next(line for line in system.splitlines() if line.startswith('Authenticated execution budget: '))
+        context = json.loads(budget_line.removeprefix('Authenticated execution budget: '))
+        assert context['budgets']['maxOutputTokens'] == data.get('max_tokens', data.get('max_completion_tokens'))
+        assert context['deadlineUtc']
         with self.lock:
             type(self).calls += 1
             call_number = type(self).calls

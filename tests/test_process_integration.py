@@ -42,6 +42,7 @@ class Model(http.server.BaseHTTPRequestHandler):
     mode = 'normal'
     dolphin_instructions = ''
     skill_requests = []
+    budget_requests = []
 
     def log_message(self, *_):
         pass
@@ -60,6 +61,8 @@ class Model(http.server.BaseHTTPRequestHandler):
             if Model.mode == 'slow':
                 time.sleep(.8)
             messages = data['messages']
+            if Model.mode == 'budget-context':
+                Model.budget_requests.append(data)
             if Model.mode.startswith('skills'):
                 Model.skill_requests.append(data)
             if Model.mode == 'dolphin':
@@ -105,7 +108,7 @@ class Model(http.server.BaseHTTPRequestHandler):
 
 
 class Fixture:
-    def __init__(self, identity='suricata', real=False, operator=False, skill_bindings=None):
+    def __init__(self, identity='suricata', real=False, operator=False, skill_bindings=None, budgets=None):
         self.temp = tempfile.TemporaryDirectory(prefix='herd-it-')
         self.dir = Path(self.temp.name)
         self.socket = self.dir/'gateway.sock'
@@ -119,6 +122,8 @@ class Fixture:
             a = json.loads(p.read_text()); a['budgets']['maxRunsPerHour'] = 120
             if skill_bindings is not None and a['name'] == identity:
                 a['skills'] = skill_bindings
+            if budgets is not None and a['name'] == identity:
+                a['budgets'].update(budgets)
             if real:
                 a['budgets']['maxIterations'] = 2; a['budgets']['maxOutputTokens'] = 512
             p.write_text(json.dumps(a))
@@ -214,6 +219,33 @@ class DolphinIntegration(unittest.TestCase):
             audit = [json.loads(line) for line in (f.dir/'control/audit.jsonl').read_text().splitlines()]
             self.assertTrue(any(r['capability'] == 'ai.news.read' and r['decision'] == 'Executed' for r in audit))
             self.assertFalse(any(r['capability'] not in ('ai.news.read', 'inference', 'run') and r['decision'] == 'Executed' for r in audit))
+        finally:
+            Model.mode = previous
+            f.close()
+
+
+class ExecutionBudgetIntegration(unittest.TestCase):
+    def test_real_maf_receives_nondefault_configured_budget_and_deadline(self):
+        previous = Model.mode
+        Model.mode = 'budget-context'; Model.budget_requests = []
+        f = Fixture(budgets={'maxOutputTokens': 1733, 'maxToolCalls': 3})
+        try:
+            result = f.host('suricata', isolated=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual(2, len(Model.budget_requests))
+            status, telemetry = uds(f.socket, '/telemetry')
+            self.assertEqual(200, status)
+            deadline = json.loads(telemetry)['runs'][0]['deadline']
+            for request in Model.budget_requests:
+                system = '\n'.join(m['content'] for m in request['messages'] if m['role'] == 'system')
+                budget_line = next(line for line in system.splitlines() if line.startswith('Authenticated execution budget: '))
+                context = json.loads(budget_line.removeprefix('Authenticated execution budget: '))
+                self.assertEqual(1733, context['budgets']['maxOutputTokens'])
+                self.assertEqual(3, context['budgets']['maxToolCalls'])
+                self.assertEqual(deadline, context['deadlineUtc'])
+                self.assertEqual(1733, request.get('max_tokens', request.get('max_completion_tokens')))
+                self.assertIn('not a balance of remaining shared allowance', system)
+                self.assertIn('Invoke required tools before explanation', system)
         finally:
             Model.mode = previous
             f.close()

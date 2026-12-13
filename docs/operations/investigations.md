@@ -106,3 +106,19 @@ does not satisfy resource `routes`. Keep all other grants, agent definitions,
 credentials and unrelated runtime settings intact. Restart only Herd through its
 existing Aspire service and check status readiness, authenticated worker
 heartbeats and the browser. Health alone does not qualify a real-model exchange.
+
+## Model budget awareness
+
+Standalone assessments and collaboration phases receive their configured agent
+budgets and server-issued deadline in the model instructions. These values are
+ceilings, not a live balance of shared investigation allowance. Enforcement stays
+in the gateway. The instruction asks for required tool calls before explanation
+and space for the result; it cannot guarantee model compliance or prevent a
+truncated response. Shared investigation limits remain independent and may end a
+phase earlier. No usage warning threshold or adaptive budget increase is implemented.
+
+Spider's default output ceiling is 2,000 tokens. Its instructions distinguish the
+exact delegated `bastion/routes` resource from legacy standalone `network` reads.
+This changes neither infrastructure grants nor the investigation's existing
+time, model-call and tool-call bounds. Local operator definitions can override
+source defaults and must be inspected separately when qualifying a deployment.
