@@ -178,3 +178,17 @@ HTTPS, persistent OAuth certificate/client configuration, product acceptance, an
 authoritative household timezone and adult-selected consent remain incomplete.
 Only inactive private templates were prepared; no service or grant was activated.
 See [the supervised runbook](shepherd-domusmind.md). Issue #387 remains open.
+
+
+### Coordinated DomusMind follow-up (2026-12-13)
+
+PR #22 merged as `87a8ac0f8158cbc31696d5764c8edd90becd0bf1` after independent
+review of its exact `6da2811` head and current CI. That merge revision is now
+actually deployed locally: gateway assembly metadata, immutable image IDs and
+all six readiness endpoints were verified; inference was not restarted.
+The owner approved the narrow read-only pilot and Europe/Madrid; native product
+apply and callback/source-zone corrections are in review branches. The live
+runtime still has no DomusMind connection or delegated token. Real TLS/certificate
+qualification, adult consent, bounded agenda reading and actual revocation remain
+pending. Issue #387 stays open; HouseholdWrites stays disabled. See the
+[revision-bound evidence](../engineering/shepherd-domusmind-verification.md).

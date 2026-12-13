@@ -39,7 +39,16 @@ public sealed class DomusMindAgendaAdapter(RuntimeConfig config)
             await using var client = await McpClient.CreateAsync(transport, new McpClientOptions {
                 ClientInfo = new Implementation { Name = "herd-shepherd-connector", Version = "1.0" }, ProtocolVersion = "2026-07-28"
             }, cancellationToken: ct);
-            var members = DomusMindAgendaProjection.Members(await Call(client, "household_members_list", new(), ct), c);
+            var directory = await Call(client, "household_members_list", new(), ct);
+            // Revalidate the household-owned authority on every read. A persisted
+            // connector setting alone cannot certify the current household zone.
+            if (!directory.TryGetProperty("householdTimeZone", out var sourceZone) ||
+                !directory.TryGetProperty("timeZoneAuthority", out var authority) ||
+                sourceZone.GetString() != c.HouseholdTimeZone ||
+                authority.GetString() != "domusmind:household-settings" ||
+                c.TimeZoneAuthority != "domusmind:household-settings" || c.HouseholdTimeZone is null)
+                throw new DomusMindReadException(Decision.PreconditionFailed, "household-time-zone-authority-mismatch");
+            var members = DomusMindAgendaProjection.Members(directory, c);
             if (window is null)
                 return JsonSerializer.SerializeToElement(new { status = "ok", source = "domusmind", coverage = "selected-authorized-children",
                     observedAt = DateTimeOffset.UtcNow, members, householdTimeZoneEstablished = c.HouseholdTimeZone is not null }, Wire.Json);

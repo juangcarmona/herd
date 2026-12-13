@@ -2,7 +2,7 @@
 id: CHG-SHEPHERD-DOMUS-AGENDA
 type: product-change
 title: Read selected child agendas through Shepherd
-status: draft
+status: applied
 base-revision: c8f3f291cd9b43f3166176e3c5c396cb235d01da
 operations:
   add:
@@ -26,10 +26,10 @@ It distinguishes an empty successful result from denied or unavailable access.
 
 ## Rationale
 
-The owner requested the bounded connector and supervised activation preparation
-on 2026-12-13. This draft records that requested outcome for review. It does not
-invent ProductShape approval or apply, accept DomusMind's separate draft MCP
-Product Change, or supply consent on behalf of an adult.
+On 2026-12-13, the owner explicitly approved and authorized applying this narrow
+read-only product contract, the limited in-process OAuth pilot and Europe/Madrid
+as the official household timezone. This approval does not grant adult consent,
+select children, accept the broader MCP/write roadmap or certify deployment.
 
 ## Affected Product Areas
 
@@ -38,10 +38,9 @@ connector credentials and source-backed operator answers.
 
 ## Open Questions
 
-DomusMind's MCP Product Change remains draft and its OAuth architecture decision
-remains proposed. The named-agent contract explicitly leaves the authoritative
-household time-zone source unresolved. These decisions block live activation;
-a connector or server time zone cannot substitute for household authority.
+Adult consent and child selection must occur through the authenticated private
+DomusMind flow. Implementation, private transport, actual household configuration,
+real reading and revocation retain their separate verification requirements.
 
 ## Product Acceptance
 

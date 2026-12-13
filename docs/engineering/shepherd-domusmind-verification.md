@@ -41,39 +41,79 @@ file, and all-day event end dates are exclusive. Three focused regressions join
 the existing fail-closed repository gate. This is self-review and does not replace
 independent approval. Final CI and image receipts must bind the corrected head.
 
-## Prepared; not activated
+## Review, merge and actual deployment
 
-Private inactive connection, gate plan, candidate runtime template and preflight
-receipt were prepared on Bastion. A private review-only Compose overlay and blocker
-receipt were staged in Node Home's existing DomusMind service directory. Neither
-operation changed a service, certificate, credential, policy grant or active
-runtime configuration. There is no populated token file or actual adult consent.
+The coordinator independently reviewed PR #22 at exact head
+`6da2811f9cfd7fb1df292d0c560225f6a9abb455` in a separate clean checkout.
+No blocking source finding was established; all 28 focused tests passed after
+building the required binaries and runtime skill catalog. The squash merge
+`87a8ac0f8158cbc31696d5764c8edd90becd0bf1` has the same source tree.
+[Exact-merge native CI](https://github.com/juangcarmona/herd/actions/runs/49160544028)
+passed. This review does not cover the subsequent corrective branch.
 
-Preflight confirmed deployed v0.3.0-beta.3, failed verified HTTPS at the configured
-application port, and refused connection at port 443. Application publication was
-not explicitly bound to a private interface. No MCP OAuth issuer/resource/client/
-redirect or signing/encryption certificate environment configuration was observed;
-persistent Data Protection state is not an OAuth certificate qualification.
-This is scoped inspection, not proof about every potential proxy or network path.
+The observed live deployment initially remained at `c8f3f291`, verified through
+assembly metadata and all six running immutable container image IDs. The effective
+unit selects `runtime-main-c8f3f291.json`, not the historical `runtime.json`.
+The deployment revision is recorded in private revision-bound receipts and the
+[single coordinated ledger](https://github.com/juangcarmona/domusmind/pull/390).
+The reviewed merged revision is now deployed locally from
+`/home/juan/worktrees/herd-main-87a8ac0-deploy`, with immutable agent image
+`sha256:a6579cfa9141f007b9bae03f9324e2e59f79d9fceacc8e7ed92bec443f5fbb5b`
+and gateway DLL SHA-256
+`2a2ab0ec04cd519093a64baf7caa61e1f66984b33d06b250e1adb1dfb3ee490d`.
+Actual gateway assembly metadata contains the full merge SHA; all six running
+containers use that image. Six temporary containers separately passed fake-MAF,
+identity, network-denial, native-skill and restart qualification with zero GPU
+requests. All six live readiness endpoints and the operator console recovered.
+The inference service PID remained unchanged. The live configuration has no
+DomusMind grant/connection and collaboration was not activated.
 
-The exact DomusMind PR #225 merge contract was inspected, including issue #387 and
-its explicit unresolved household timezone source. DomusMind's MCP Product Change
-is still draft and the OAuth ADR proposed. Herd's companion proposal is draft and
-unapplied. There is no invented owner approval, consent or baseline exemption.
+No merged PR or checkout path proves that a live grant works.
 
-## Separate pending gates
+## Approved narrow contract; corrective implementation pending review
 
-Hosted CI must be checked on the actual PR head. Independent adversarial review
-is required before merge. The owner prohibited subagents, so a self-review is not
-reported as independent acceptance. No merge is performed while review is pending.
+On 2026-12-13 the owner approved and authorized native application of the narrow
+contracts in both repositories, the limited in-process OAuth pilot and official
+household zone Europe/Madrid. The native CLI applied Herd's two artifacts without
+a citation conflict. DomusMind's broader MCP/write roadmap remains unapproved.
+Adult consent and selected children have not been supplied by this chat decision.
 
-A native candidate image/container qualification, deployed connector revision,
-accepted product/timezone decisions, supervised secure activation, actual adult
-consent, bounded real Shepherd agenda read and actual consent revocation require
-their own evidence. Image and container outcomes, if subsequently qualified, are
-recorded separately in the PR and private receipts; none activates the connector.
+The follow-up adds a five-minute, one-use private TLS callback. The adult signs
+into DomusMind and selects children in its UI. A new source-owned bearer endpoint
+returns only the current named grant and official household timezone, replacing
+manual family-ID and browser-export transfer. The helper validates this receipt,
+stores bound private credentials and stages a candidate configuration; it cannot
+activate a runtime. It refuses to overwrite an existing delegated connection.
 
-DomusMind issue #387 remains open. The next steps and private enrollment channel
-are in [the operator runbook](../operations/shepherd-domusmind.md). Real read and
-revocation have not been performed because the listed product, transport, OAuth,
-timezone and consent prerequisites remain incomplete.
+Each gateway read now checks the actual DomusMind timezone/authority against the
+configured household binding. An absent or changed authority stops the read before
+agenda retrieval. This fails closed until an operator reconciles a changed zone.
+Six callback tests include a real local HTTPS receiver using owned fixture data,
+normal certificate/IP verification, wrong-state denial and one-use code handling.
+They do not certify the actual callback, consent or revocation.
+
+These corrective commits were authored by the coordinator. Their self-review,
+local checks and CI are separate from the independent review required to merge.
+No review agent was launched, as requested by the owner.
+
+## Remaining live acceptance
+
+The actual Node Home service was beta.3, wildcard HTTP, with no registered Herd
+client or OAuth certificate mounts at initial inspection. Private TLS/key/config
+material has been staged and validated but not promoted. Actual TLS, private
+reachability, certificate persistence after restart, exact registered metadata,
+the configured household field and adult-selected consent still need evidence.
+Keep HouseholdWrites disabled. The runbook's real read and actual adult revocation
+remain required; fixture success never satisfies them. Issue #387 stays open.
+
+
+## Corrective branch verification
+
+The complete fail-closed repository gate passed after the source changes, with
+156 compatibility checks, 120 platform assertions, 72 collaboration assertions,
+56 collector tests, 134 other Python tests and the pinned 18-skill/70-file catalog.
+The focused connector/enrollment/callback set contains 35 tests. The callback's
+owned HTTPS fixture verifies normal trust/IP validation, invalid-state rejection
+and one-use consumption. A fixture cleanup warning was corrected and its affected
+callback tests rerun. Product/architecture checks and independent review remain
+revision-bound; no live consent/read/revocation is claimed.

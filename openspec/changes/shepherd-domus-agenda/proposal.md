@@ -1,14 +1,16 @@
 <!-- pdac-scope: cited -->
 
+<!-- pdac:cite id="FR-DELEGATED-CHILD-AGENDA" digest="sha256:31966bfce8546c88bb71bb3841cac8b8186772efa202b7187a149b1336c4f27a" -->
+
 <!-- pdac:cite id="BR-EXACT-GRANTS" digest="sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8" -->
 
 ## Why
 
 The owner requested a trusted Shepherd connector for selected-child agenda reads.
 A real DomusMind HTTP 401 and the new delegated MCP contract identify the missing
-integration. The Herd Product Change is draft and unapplied; DomusMind product
-acceptance, household timezone authority and operational prerequisites remain
-explicit activation gates. This delivery candidate does not grant their approval.
+integration. The owner approved and authorized native application of the two narrow product
+contracts and Europe/Madrid on 2026-12-13. Actual household configuration, secure
+transport, adult-selected consent and real acceptance remain activation gates.
 
 ## What Changes
 

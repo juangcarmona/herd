@@ -1,5 +1,7 @@
 <!-- pdac-scope: cited -->
 
+<!-- pdac:cite id="FR-DELEGATED-CHILD-AGENDA" digest="sha256:31966bfce8546c88bb71bb3841cac8b8186772efa202b7187a149b1336c4f27a" -->
+
 <!-- pdac:cite id="BR-EXACT-GRANTS" digest="sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8" -->
 
 ## ADDED Requirements
