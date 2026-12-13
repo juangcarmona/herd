@@ -63,3 +63,6 @@ model request or infrastructure grant is introduced.
 
 [Cricket conference discovery](cricket-conferences.md) adds an optional isolated
 specialist with one exact snapshot read and operator-owned research/notice timers.
+
+[Dolphin AI newsletters](dolphin-ai-newsletter.md) adds supervised recent-source
+selection, durable Spanish editions and explicit Telegram channel publication.

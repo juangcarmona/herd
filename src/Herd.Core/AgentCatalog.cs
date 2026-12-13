@@ -19,7 +19,7 @@ public sealed class AgentCatalog
     private readonly object gate = new();
     private CatalogState state;
     private readonly Dictionary<string, AgentDeployment> running;
-    private static readonly string[] Initial = ["suricata", "hawk", "spider", "shepherd", "cricket"];
+    private static readonly string[] Initial = ["suricata", "hawk", "spider", "shepherd", "cricket", "dolphin"];
     public AgentCatalog(RuntimeConfig config, string? path)
     {
         baseline = config; this.path = path;

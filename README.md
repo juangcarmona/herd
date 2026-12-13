@@ -138,3 +138,7 @@ canonical citations. Collaborative execution is not yet implemented. The complet
 verification gate checks product citations, authority ownership, source secrets
 and the non-destructive runtime suite. See the recorded product decisions before
 expanding the prototype or operational scope.
+
+The optional [Dolphin AI newsletter](docs/operations/dolphin.md) prepares source-linked
+Spanish editions and supports explicit publication to its bound Telegram channel.
+Its first slice has no activated unattended publication schedule.

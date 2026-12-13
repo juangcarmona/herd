@@ -23,6 +23,22 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
             throw new InvalidDataException("Local adapter cannot represent a remote node.");
         switch (request.Capability)
         {
+            case "ai.news.read":
+                if (request.Node != "bastion" || request.Resource != "ai-news")
+                    throw new InvalidDataException("AI news scope required.");
+                if (config.AiNewsFile is null || !File.Exists(config.AiNewsFile))
+                    return JsonSerializer.SerializeToElement(new { status = "unknown", reason = "ai-news-source-not-configured" });
+                using (var news = File.OpenRead(config.AiNewsFile))
+                {
+                    if (news.Length > 48000) throw new InvalidDataException("AI news snapshot size limit.");
+                    using var snapshot = await JsonDocument.ParseAsync(news, cancellationToken: cancellation);
+                    if (System.Text.Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(snapshot.RootElement, Wire.Json)) > 36000)
+                        throw new InvalidDataException("AI news evidence wire size limit.");
+                    var observed = snapshot.RootElement.GetProperty("observedAt").GetDateTimeOffset();
+                    if (observed > DateTimeOffset.UtcNow.AddMinutes(5) || observed < DateTimeOffset.UtcNow.AddHours(-24))
+                        throw new InvalidDataException("AI news snapshot is stale or future-dated.");
+                    return snapshot.RootElement.Clone();
+                }
             case "conferences.opportunities.read":
                 if (request.Resource != "conferences") throw new InvalidDataException("Conference resource required.");
                 if (config.ConferenceOpportunitiesFile is null || !File.Exists(config.ConferenceOpportunitiesFile))

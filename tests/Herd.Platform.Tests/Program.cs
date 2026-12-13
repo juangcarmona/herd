@@ -79,6 +79,31 @@ try
     await RejectConference(conferenceRequest);
     File.WriteAllText(conferenceFile, "{\"observedAt\":\"" + DateTimeOffset.UtcNow.ToString("O") + "\",\"excerpt\":\"" + new string('&', 7000) + "\"}");
     await RejectConference(conferenceRequest);
+    var dolphin = Configuration.Agent(Path.Combine(root, "agents/dolphin/agent.json"), config);
+    Check(dolphin.RequestedCapabilities.SequenceEqual(["ai.news.read"]), "Dolphin requested unrelated permissions");
+    var dolphinConfig = config with { Principals = [..config.Principals, new(62101, "dolphin", "agent", [new("ai.news.read", "bastion", "ai-news")], ["bastion"])] };
+    Check(new AgentCatalog(dolphinConfig, null).Deployments.Single(d => d.Name == "dolphin").Port == 17646, "Dolphin console allocation");
+    Reject(() => Configuration.Validate(config with { AiNewsFile = "relative.json" }), "relative AI news path accepted");
+    var newsFile = Path.Combine(temp, "ai-news.json");
+    var newsAdapter = new ReadOnlyAdapters(config with { AiNewsFile = newsFile });
+    var newsRequest = conferenceRequest with { Capability = "ai.news.read", Resource = "ai-news" };
+    Check((await newsAdapter.Invoke(newsRequest, default)).GetProperty("status").GetString() == "unknown", "missing AI source fabricated evidence");
+    File.WriteAllText(newsFile, JsonSerializer.Serialize(new { observedAt = DateTimeOffset.UtcNow, articles = new[] { new { id = "fixture-news" } } }, Wire.Json));
+    Check((await newsAdapter.Invoke(newsRequest, default)).GetProperty("articles")[0].GetProperty("id").GetString() == "fixture-news", "AI evidence lost provenance");
+    foreach (var request in new[] { newsRequest with { Node = "node-almorox" }, newsRequest with { Resource = "conferences" } })
+    {
+        try { await newsAdapter.Invoke(request, default); throw new Exception("invalid AI news scope accepted"); }
+        catch (InvalidDataException) { passed++; }
+    }
+    foreach (var when in new[] { DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(1) })
+    {
+        File.WriteAllText(newsFile, JsonSerializer.Serialize(new { observedAt = when }, Wire.Json));
+        try { await newsAdapter.Invoke(newsRequest, default); throw new Exception("invalid AI news age accepted"); }
+        catch (InvalidDataException) { passed++; }
+    }
+    File.WriteAllText(newsFile, new string('x', 48001));
+    try { await newsAdapter.Invoke(newsRequest, default); throw new Exception("oversized AI news accepted"); }
+    catch (InvalidDataException) { passed++; }
     using var store = new StateStore(temp);
     Reject(() => { using var other = new StateStore(temp); }, "second broker state owner accepted");
     var routeFile = Path.Combine(temp, "route-source.json");
