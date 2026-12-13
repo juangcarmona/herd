@@ -10,18 +10,18 @@
 ## Delivery
 
 - [x] Record exact owner scope, overlay-validate Product Change and apply with the installed CLI.
-- [ ] Build a trusted bounded catalog snapshot from the unchanged operational lock.
-- [ ] Validate required/optional manifest bindings and expose only authenticated selected bundles.
-- [ ] Integrate native MAF progressive skill loading with required bodies in every model request.
-- [ ] Bound skill/resource reads and reject scripts, traversal, missing and corrupt content.
-- [ ] Migrate Dolphin and preserve agents without bindings, budgets and independent grants.
-- [ ] Surface malformed bindings through existing definition-editor diagnostics.
+- [x] Build a trusted bounded catalog snapshot from the unchanged operational lock.
+- [x] Validate required/optional manifest bindings and expose only authenticated selected bundles.
+- [x] Integrate native MAF progressive skill loading with required bodies in every model request.
+- [x] Bound skill/resource reads and reject scripts, traversal, missing and corrupt content.
+- [x] Migrate Dolphin and preserve agents without bindings, budgets and independent grants.
+- [x] Surface malformed bindings through existing definition-editor diagnostics.
 - [x] Document canonical boundaries and operator workflow.
-- [ ] Pass synthetic model-input, progressive-loading and fail-closed boundary checks.
-- [ ] Run the complete repository gate and independent adversarial review in a separate checkout.
-- [ ] Refresh citations after any cited behavior changes and verify current consumers.
-- [ ] Record supervised local Dolphin refresh separately from code verification.
-- [ ] If exercised, record the separate real-model smoke of at most two requests capped at 512 output tokens each, without Telegram writes.
+- [x] Pass synthetic model-input, progressive-loading and fail-closed boundary checks.
+- [x] Run the complete repository gate and independent adversarial review in a separate checkout.
+- [x] Refresh citations after any cited behavior changes and verify current consumers.
+- [x] Record supervised local Dolphin refresh separately from code verification.
+- [x] If exercised, record the separate real-model smoke of at most two requests capped at 512 output tokens each, without Telegram writes.
 
 ProductShape apply does not prove implementation, runtime promotion, model guidance
 quality, CI, merge or owner acceptance. This change alters no publication schedule.

@@ -100,3 +100,48 @@ preserving private state and independent policy. Old images do not understand ne
 bindings; rollback must include the corresponding definition change. The historical
 [static-writing receipt](../engineering/dolphin-writing-verification.md) records
 the earlier mechanism and is not qualification of native loading.
+
+## Qualification observed on 2026-12-13
+
+Implementation revision `a96c79d1d1cfa98ab3ceba78ee8c6ee84c348913` passed the complete
+`./run/check.sh`: 156 compatibility checks, 111 platform assertions, 72 collaboration
+assertions, 56 collector tests and 99 other Python tests; 16 existing ProductShape
+warnings remain. Independent adversarial review in a separate checkout found no
+remaining defects on this revision and independently reran the native integration
+checks. Synthetic tests inspect required content across actual MAF continuations,
+optional skill/resource loading, unassigned/traversal/script denials and the eight
+read limit. Six temporary containers passed distinct identity, isolation, default
+deny, MAF round trips, restart persistence and shared inference peak one checks.
+
+Two initial bounded real-model probes failed the JSON output contract on a
+synthetic article with no substantive excerpt. The model correctly refused to
+invent a contribution but added commentary outside the JSON. Required guidance
+now precedes the agent mission, with an explicit output-contract boundary; a
+continuation regression preserves that ordering. The final separate isolated
+Qwen4 smoke returned exactly `{"items":[]}`, used two completed model requests,
+one authorized synthetic snapshot read and 9,079 actual tokens, with a 512 output
+token cap per request. Each probe was bounded to at most two model requests. This
+qualifies empty evidence and format handling, not newsletter editorial quality.
+
+The supervised local refresh uses image `herd-agent:native-skills-a96c79d`, ID
+`sha256:c9bbaa33d23d13e40e9a04f134d992fea4a4057483a11f201c2714769c0cd50c`.
+The host gateway package DLL SHA-256 is
+`72731acec617af86d1d11bdb397f0016ba77463672e7d3478fa3bf276e97c812`;
+the generated catalog SHA-256 is
+`87472ccca90de0f8dbf369232f2ba9a58089487e97bc572cb174aca8f640a5e3`.
+All six existing agent health endpoints recovered at private LAN
+`192.168.0.3:17641` through `17646`. Kernel-authenticated `/agent` reads confirmed
+only Dolphin receives `write-like-human` as required, with its original body hash
+and two text references; other animals receive no skill bundles. Dolphin's mission
+hash also matched reviewed source. The inference service retained PID `974916`.
+
+Private operator configuration changed only `agentsDirectory` and
+`skillCatalogFile`; peer policy, grants and inference settings were compared
+unchanged. Prior service drop-ins and configuration are backed up privately.
+There was no Telegram send or edit: Dolphin's edition store still contains the
+same single published edition. No new publication schedule was activated.
+Main integration, hosted CI and human editorial acceptance remain separate.
+
+The smallest process correction is the continuation test that keeps reusable
+skill guidance before the mission and asserts the exact-format boundary. It
+checks this integration behavior without rewriting the pinned skill itself.
