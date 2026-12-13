@@ -142,3 +142,7 @@ expanding the prototype or operational scope.
 The optional [Dolphin AI newsletter](docs/operations/dolphin.md) prepares source-linked
 Spanish editions and supports explicit publication to its bound Telegram channel.
 Its first slice has no activated unattended publication schedule.
+
+[Shepherd's delegated DomusMind agenda connector](docs/operations/shepherd-domusmind.md)
+is an opt-in implementation candidate. Its private enrollment and read-only
+activation remain blocked on the documented product and operational prerequisites.

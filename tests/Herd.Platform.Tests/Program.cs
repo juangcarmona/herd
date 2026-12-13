@@ -215,6 +215,21 @@ try
     store.Audit(p.Name, ticket.ExecutionId, "not-an-id: sensitive raw prompt", Decision.InvalidRequest, "invalid", "arbitrary text with spaces");
     Check(!File.ReadAllText(Path.Combine(temp, "audit.jsonl")).Contains("sensitive raw prompt"), "invalid metadata leaked caller text");
     Check(File.ReadAllLines(Path.Combine(temp, "audit.jsonl")).Length >= 20, "audit decisions absent");
+    var childId = Guid.Parse("11111111-1111-4111-8111-111111111111");
+    var domus = new DomusMindAgendaConnection("node-home", "https://domusmind.example/", "https://domusmind.example/mcp",
+        "domusmind-herd-agent", Path.Combine(temp, "private-tokens.json"), Guid.NewGuid(), [childId], "Europe/Madrid", "owned-fixture-household-preference");
+    var domusConfig = config with { DomusMindAgenda = new() { ["shepherd"] = domus } };
+    Configuration.Validate(domusConfig);
+    Check(true, "valid fixed HTTPS DomusMind configuration rejected");
+    Reject(() => Configuration.Validate(domusConfig with { DomusMindAgenda = new() { ["shepherd"] = domus with { Issuer = "http://domusmind.example/" } } }), "cleartext DomusMind issuer accepted");
+    Reject(() => Configuration.Validate(domusConfig with { DomusMindAgenda = new() { ["shepherd"] = domus with { Resource = "https://other.example/mcp" } } }), "cross-origin MCP resource accepted");
+    Reject(() => Configuration.Validate(domusConfig with { DomusMindAgenda = new() { ["hawk"] = domus } }), "another principal selected Shepherd's connection");
+    Reject(() => Configuration.Validate(domusConfig with { DomusMindAgenda = new() { ["shepherd"] = domus with { MemberIds = [childId, childId] } } }), "duplicate selected child accepted");
+    Reject(() => Configuration.Validate(domusConfig with { DomusMindAgenda = new() { ["shepherd"] = domus with { TimeZoneAuthority = null } } }), "timezone without authority accepted");
+    var mondayUtc = DateTimeOffset.Parse("2026-12-14T23:30:00Z", System.Globalization.CultureInfo.InvariantCulture);
+    Check(DomusMindReads.ResolveDay("next-tuesday", domus, mondayUtc).Day == new DateOnly(2026, 12, 22), "Tuesday resolved from server date instead of household date");
+    Check(DomusMindReads.ResolveDay("next-tuesday", domus, mondayUtc.AddHours(-2)).Day == new DateOnly(2026, 12, 15), "next Tuesday household date mismatch");
+    Check(DomusMindReads.ResolveDay("2026-12-15", domus, mondayUtc).Day == new DateOnly(2026, 12, 15), "explicit date was reinterpreted");
     Console.WriteLine($"PASS: {passed} platform assertions (configuration, policy, budget, replay, simulation, edge and admission).");
 }
 finally { Directory.Delete(temp, true); }
