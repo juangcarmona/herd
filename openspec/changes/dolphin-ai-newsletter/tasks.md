@@ -15,10 +15,10 @@
 - [x] Retain editions and published-source history with explicit publication selection.
 - [x] Add a channel-only sender using a reference to the existing private token.
 - [x] Document canonical boundaries and supervised operation without activating a timer.
-- [ ] Pass focused source/output/destination/deduplication tests and the complete repository gate.
-- [ ] Complete independent review in a separate checkout and fix substantiated findings.
+- [x] Pass focused source/output/destination/deduplication tests and the complete repository gate.
+- [x] Complete independent review in a separate checkout and fix substantiated findings.
 - [x] Refresh citations after any cited behavior changes and verify all current consumers.
-- [ ] Record first real source retrieval, model preview and authorized Telegram result separately.
+- [x] Record first real source retrieval, model preview and authorized Telegram result separately.
 
 A two-day schedule is intended, but unattended activation and its hour await owner
 review. Do not mark runtime promotion, publication, CI, merge or acceptance from

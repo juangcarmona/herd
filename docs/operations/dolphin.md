@@ -105,3 +105,7 @@ required for the first slice. To roll back a separately authorized local activat
 restore the backed-up Herd runtime configuration/image while idle, preserving peer
 state and the inference service. Removing private Dolphin history resets its record
 of drafts and sent sources and can allow repeated recommendations.
+
+[Revision-bound verification](../engineering/dolphin-verification.md) records the
+first supervised local activation and accepted Telegram API delivery separately
+from pending editorial acceptance and unattended scheduling.
