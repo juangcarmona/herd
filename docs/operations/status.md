@@ -165,3 +165,16 @@ semantic memory and full CRUD for every inventory kind remain deferred.
 
 Owl, Beaver, Elephant and Fox are documented future roles only. No Keycloak,
 SPIRE, Kubernetes, mandatory RabbitMQ or graph database was introduced.
+
+## Shepherd delegated DomusMind agenda candidate (2026-12-13)
+
+The implementation candidate adds two typed selected-child reads with private
+broker credentials, exact independent grants, metadata-only receipts and isolated
+TLS/OAuth/MAF fixtures. [Revision-bound evidence and pending acceptance](../engineering/shepherd-domusmind-verification.md)
+separate local verification from CI, independent review, deployment and real access.
+
+Node Home's DomusMind beta.3 deployment does not activate this connector. Verified
+HTTPS, persistent OAuth certificate/client configuration, product acceptance, an
+authoritative household timezone and adult-selected consent remain incomplete.
+Only inactive private templates were prepared; no service or grant was activated.
+See [the supervised runbook](shepherd-domusmind.md). Issue #387 remains open.

@@ -45,10 +45,13 @@ public sealed record InferenceProfile(string Provider, string Endpoint, string M
 public sealed record Grant(string Capability, string Node, string Resource, bool ApprovalRequired = false);
 public sealed record Principal(uint Uid, string Name, string Kind, Grant[] Grants, string[] Nodes);
 public sealed record HomeAssistantConnection(string Endpoint, string TokenEnvironment, string[] EntityIds);
+public sealed record DomusMindAgendaConnection(string Node, string Issuer, string Resource, string ClientId,
+    string CredentialFile, Guid HouseholdId, Guid[] MemberIds, string? HouseholdTimeZone = null, string? TimeZoneAuthority = null);
 public sealed record RuntimeConfig(string SocketPath, string StateDirectory, string AgentsDirectory,
     Dictionary<string, InferenceProfile> InferenceProfiles, Principal[] Principals,
     string CollectorDirectory, string? ObservationFile = null, int InferenceConcurrency = 1, int QueueCapacity = 8, string? DiscoveryConfig = null, CollaborationConfig? Collaboration = null,
-    Dictionary<string, HomeAssistantConnection>? HomeAssistant = null, string? ConferenceOpportunitiesFile = null, string? AiNewsFile = null, string? SkillCatalogFile = null);
+    Dictionary<string, HomeAssistantConnection>? HomeAssistant = null, string? ConferenceOpportunitiesFile = null, string? AiNewsFile = null, string? SkillCatalogFile = null,
+    Dictionary<string, DomusMindAgendaConnection>? DomusMindAgenda = null);
 public sealed record BeginRun(string EventId);
 public sealed record RunTicket(string ExecutionId, DateTimeOffset Deadline);
 public sealed record CapabilityRequest(string ExecutionId, string Capability, string Node, string Resource,

@@ -11,12 +11,14 @@ public sealed class Gateway
     private readonly ICapabilityAdapter adapter;
     private readonly ICapabilityAdapter simulation;
     private readonly RuntimeConfig? config;
+    private readonly DomusMindAgendaAdapter? domusMind;
     private readonly Dictionary<string, Receipt> receipts;
     private readonly SemaphoreSlim gate = new(1);
     public Gateway(StateStore store, ExecutionLedger ledger, ICapabilityAdapter adapter, RuntimeConfig? config = null)
     {
         this.store = store; this.ledger = ledger; this.adapter = adapter;
         this.config = config;
+        domusMind = config is null ? null : new DomusMindAgendaAdapter(config);
         simulation = new SimulatedAdapter(store);
         receipts = store.Read("receipts.json", new Dictionary<string, Receipt>());
     }
@@ -54,6 +56,10 @@ public sealed class Gateway
                     !r.Arguments.TryGetProperty("expectedState", out var state) || state.GetString() != "open")
                     return End(Decision.InvalidRequest, "invalid-simulation-arguments");
             }
+            else if (DomusMindReads.Handles(r.Capability))
+            {
+                if (!DomusMindReads.ValidArguments(r)) return End(Decision.InvalidRequest, "invalid-domusmind-arguments");
+            }
             else if (HomeAssistantReads.Handles(r.Capability))
             {
                 if (!HomeAssistantReads.ValidArguments(r)) return End(Decision.InvalidRequest, "invalid-household-arguments");
@@ -64,7 +70,8 @@ public sealed class Gateway
             var key = p.Name + ":" + r.IdempotencyKey;
             var fingerprint = StateStore.Digest(JsonSerializer.Serialize(r, Wire.Json));
             if (receipts.TryGetValue(key, out var previous))
-                return previous.Fingerprint == fingerprint ? End(previous.Result.Status, "idempotent-replay", previous.Result.Data)
+                return DomusMindReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-domusmind-authorization-required") :
+                    previous.Fingerprint == fingerprint ? End(previous.Result.Status, "idempotent-replay", previous.Result.Data)
                     : End(Decision.Denied, "idempotency-conflict");
             if (receipts.Count >= 8192) return End(Decision.BudgetExceeded, "receipt-capacity-requires-operator-rotation");
             var run = ledger.Get(r.ExecutionId, p.Name);
@@ -78,14 +85,24 @@ public sealed class Gateway
             timeout.CancelAfter(r.Deadline - DateTimeOffset.UtcNow);
             try
             {
-                var data = await (r.Capability == "simulation.incident.resolve" ? simulation : adapter).Invoke(r, timeout.Token);
+                var data = DomusMindReads.Handles(r.Capability)
+                    ? await (domusMind ?? throw new InvalidDataException("DomusMind connection not configured.")).Invoke(p, r, timeout.Token)
+                    : await (r.Capability == "simulation.incident.resolve" ? simulation : adapter).Invoke(r, timeout.Token);
                 result = End(Decision.Executed, "adapter-completed", data);
             }
+            catch (DomusMindReadException e) { result = End(e.Decision, e.Code); }
+            catch (Exception e) when (DomusMindReads.Handles(r.Capability) && e is HttpRequestException)
+            { result = End(Decision.ExecutionFailed, "domusmind-source-unavailable"); }
+            catch (Exception e) when (DomusMindReads.Handles(r.Capability) &&
+                e is KeyNotFoundException or FormatException or ArgumentException or OverflowException or UnauthorizedAccessException)
+            { result = End(Decision.PreconditionFailed, "domusmind-contract-invalid"); }
             catch (InvalidDataException) { result = End(Decision.PreconditionFailed, "preconditions-or-data-invalid"); }
             catch (OperationCanceledException) { result = End(Decision.ExecutionFailed, "cancelled"); }
             catch (Exception ex) when (ex is IOException or InvalidOperationException or JsonException)
             { result = End(Decision.ExecutionFailed, "adapter-unavailable"); }
-            receipts[key] = new(fingerprint, result); store.Write("receipts.json", receipts); return result;
+            // Do not retain family payloads or replay stale evidence after a delegated grant is revoked.
+            receipts[key] = new(fingerprint, DomusMindReads.Handles(r.Capability) ? result with { Data = null } : result);
+            store.Write("receipts.json", receipts); return result;
         }
         finally { gate.Release(); }
     }
