@@ -57,7 +57,7 @@ try {
   // A transport failure is injected only for this recovery check. The successful
   // journey below uses the real operator API, workers, gateway and fake inference.
   const question = 'Investigate the synthetic connectivity fixture. <img src=x onerror=window.__collaborationInjected=true>';
-  let rejectOnce = true; const submissionKeys = [];
+  let rejectOnce = true, denyPermissionOnce = true; const submissionKeys = [];
   await page.setRequestInterception(true);
   page.on('request', request => {
     if (request.method() === 'POST' && new URL(request.url()).pathname === '/operator/conversations') {
@@ -65,6 +65,11 @@ try {
       if (rejectOnce) {
         rejectOnce = false;
         request.respond({status: 502, contentType: 'application/json', body: JSON.stringify({error: 'Fixture transport interruption; retry.'})});
+        return;
+      }
+      if (denyPermissionOnce) {
+        denyPermissionOnce = false;
+        request.respond({status: 409, contentType: 'application/json', body: JSON.stringify({code: 'communication-denied'})});
         return;
       }
     }
@@ -75,8 +80,15 @@ try {
   await page.waitForSelector('#investigation-error:not([hidden])');
   assert.equal(await page.$eval('#investigation-question', element => element.value), question);
   await page.click('#investigation-send');
+  await page.waitForFunction(() => document.querySelector('#collaboration-state').textContent.includes('permissions changed'));
+  assert.equal(await page.$eval('#investigation-send', element => element.disabled), true);
+  assert.equal(await page.$eval('#investigation-question', element => element.value), question);
+  await page.click('#refresh-investigations');
+  await page.waitForFunction(() => !document.querySelector('#investigation-send').disabled);
+  await page.click('#investigation-send');
   await page.waitForFunction(() => document.querySelector('#investigation-status').textContent === 'completed', {timeout: 90000});
   assert.equal(submissionKeys[0], submissionKeys[1], 'A retry preserves the idempotency key.');
+  assert.equal(submissionKeys[1], submissionKeys[2], 'A permission recovery preserves the idempotency key.');
   assert.equal(await page.$eval('#investigation-question', element => element.value), '');
   const exchange = await page.$eval('#conversation-messages', element => element.textContent);
   assert.match(exchange, /Hawk requests Spider connectivity evidence/i);

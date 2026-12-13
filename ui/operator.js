@@ -148,6 +148,11 @@ async function conversationRequest(path = '', body) {
   let value;
   try { value = await response.json(); } catch { /* An older gateway can return an empty 404. */ }
   if (!response.ok) {
+    if (value?.code === 'communication-denied') {
+      investigationReady = false; investigationButtons();
+      $('#collaboration-state').textContent = 'Communication permissions changed. Refresh after configuration to check connectivity investigations again.';
+      throw Error('Communication permissions are incomplete. Your question is preserved; refresh after configuration.');
+    }
     if (response.status === 503) {
       investigationReady = false; investigationButtons();
       $('#collaboration-state').textContent = 'Connectivity investigations are unavailable. Refresh to check the service again.';
@@ -251,7 +256,7 @@ async function refreshInvestigations() {
     investigationButtons();
     $('#collaboration-state').textContent = investigationReady
       ? 'Ready for Hawk–Spider connectivity investigations.'
-      : status.enabled ? 'Connectivity investigations need the Hawk–Spider communication permission and Spider’s route-read permission. Refresh after configuration.'
+      : status.enabled ? 'Connectivity investigations need configured Hawk and Spider agents, communication permission and Spider’s route-read permission. Refresh after configuration.'
         : 'Connectivity investigations are disabled in this installation. Refresh after the service is enabled.';
     if (!status.enabled) {
       $('#history-state').textContent = 'History is unavailable while collaboration is disabled.';

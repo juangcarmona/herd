@@ -117,6 +117,20 @@ using (var f = new Fixture())
 }
 using (var f = new Fixture())
 {
+    f.Config.Principals[0] = f.Hawk with { Name = "unrelated-edge", Kind = "edge" };
+    Configuration.Validate(f.Config);
+    Check(!f.Coordinator.IsConfigured, "missing Hawk principal is not ready");
+    Denied(() => f.Coordinator.Create(new("Missing coordinator", "no-hawk")), "communication-denied");
+    Check(f.Coordinator.List().Length == 0, "missing coordinator persists no investigation");
+}
+using (var f = new Fixture(activeDefinition: definition => definition.Name == "hawk" ? null : definition))
+{
+    Check(!f.Coordinator.IsConfigured, "missing active Hawk definition is not ready");
+    Denied(() => f.Coordinator.Create(new("Missing definition", "no-hawk-definition")), "communication-denied");
+    Check(f.Coordinator.List().Length == 0, "missing coordinator definition persists no investigation");
+}
+using (var f = new Fixture())
+{
     var id = f.Coordinator.Create(new("Revoked", "revoked")).Id;
     f.Config.Collaboration!.Grants[0] = f.Config.Collaboration.Grants[0] with { Resource = "other" };
     Check(f.Coordinator.Create(new("Revoked", "revoked")).Id == id, "accepted replay survives policy removal without new work");

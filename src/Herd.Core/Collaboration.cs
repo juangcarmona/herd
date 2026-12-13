@@ -288,6 +288,7 @@ public sealed class CollaborationCoordinator : IDisposable
     private bool Policy()
     {
         if (config.Collaboration?.Enabled != true || !config.Collaboration.Grants.Contains(ExactGrant())) return false;
+        if (!config.Principals.Any(p => p.Name == "hawk" && p.Kind == "agent") || Definition("hawk") is null) return false;
         var recipient = config.Principals.FirstOrDefault(p => p.Name == "spider" && p.Kind == "agent");
         var definition = Definition("spider");
         return recipient is not null && recipient.Nodes.Contains("bastion") && recipient.Grants.Any(g => g.Capability == Capability && g.Node == "bastion" && g.Resource == "routes" && !g.ApprovalRequired) &&
