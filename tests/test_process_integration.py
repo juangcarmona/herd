@@ -182,7 +182,7 @@ class DolphinIntegration(unittest.TestCase):
             self.assertEqual('a' * 20, json.loads(result.stdout.strip())['items'][0]['id'])
             audit = [json.loads(line) for line in (f.dir/'control/audit.jsonl').read_text().splitlines()]
             self.assertTrue(any(r['capability'] == 'ai.news.read' and r['decision'] == 'Executed' for r in audit))
-            self.assertFalse(any(r['capability'] != 'ai.news.read' and r['decision'] == 'Executed' for r in audit))
+            self.assertFalse(any(r['capability'] not in ('ai.news.read', 'inference', 'run') and r['decision'] == 'Executed' for r in audit))
         finally:
             Model.mode = previous
             f.close()

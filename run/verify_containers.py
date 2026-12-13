@@ -129,7 +129,7 @@ print('identity-egress-filesystem:PASS')'''
         assert 'HERD_OK' not in json.dumps(data) and 'Read authorized observations' not in json.dumps(data)
     if os.environ.get('HERD_VERIFY_UI')=='1':
         Model.mode='console'
-        subprocess.run(['node',str(ROOT/'run/verify_console.mjs')],cwd=ROOT,env={**os.environ,'HERD_UI_URL':endpoints[1],'HERD_EXPECTED_AGENT_COUNT':'5'},check=True)
+        subprocess.run(['node',str(ROOT/'run/verify_console.mjs')],cwd=ROOT,env={**os.environ,'HERD_UI_URL':endpoints[1],'HERD_EXPECTED_AGENT_COUNT':str(len(roles))},check=True)
 
     # An idle restart must retain operational metadata without another model request.
     name = owned[0][0]
