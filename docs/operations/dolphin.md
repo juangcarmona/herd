@@ -27,6 +27,31 @@ source URLs come from deterministic evidence. Source content is untrusted data.
 Partial source availability is recorded and disclosed; failed research and invalid
 model output remain distinct from a successful empty result.
 
+## Runtime writing guidance
+
+Dolphin's runtime receives the actual pinned `write-like-human` 0.1.2 instruction
+body and its voice reference, not a path to the skill or a claim that the development
+assistant read it. `agents/dolphin/mission.md` owns the mission and newsletter brief.
+The generated `instructions.md` embeds those two resources with their canonical
+source revision and original file hashes. The voice reference applies to this
+specific Spanish newsletter; optional worked examples are not needed for this slice.
+Regenerate after changing the mission or adopting a reviewed skill pin:
+
+```bash
+python3 run/compose_dolphin_instructions.py
+python3 run/compose_dolphin_instructions.py --check
+```
+
+The runtime gate rejects missing or stale composed instructions and skill bytes
+that differ from the original catalog lock. An isolated fake-model integration
+asserts that both full resources reach the actual model's system instructions.
+The existing 16 KiB instruction limit remains; Dolphin's input-request budget is
+64,000 bytes to accommodate the added guide and bounded evidence. The source
+snapshot cap and all capability/publication grants retain their prior limits.
+A real generated preview and human editorial acceptance remain separate from proof
+that the guide was supplied to the model. The first published edition predates
+this correction and did not receive the skill.
+
 ## Private configuration and identity
 
 The optional specialist uses dedicated UID 62101 and port 17646. Check both for

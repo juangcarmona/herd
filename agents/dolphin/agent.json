@@ -14,7 +14,7 @@
     "maxIterations": 4,
     "maxRunSeconds": 180,
     "maxRunsPerHour": 3,
-    "maxInputBytes": 48000,
+    "maxInputBytes": 64000,
     "maxOutputTokens": 1800,
     "maxRetries": 0,
     "maxReservedTokensPerRun": 200000

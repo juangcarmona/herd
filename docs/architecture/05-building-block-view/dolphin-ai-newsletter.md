@@ -57,3 +57,10 @@ unknown outcomes require inspection before retry. The intended two-day cadence
 has no unattended activation in this first slice.
 
 See the [operator runbook](../../operations/dolphin.md) for private state and commands.
+
+The operator build composes Dolphin's mission with the pinned `write-like-human`
+entrypoint and applicable voice reference. Full source bodies, hashes and source
+revision enter the existing bounded instruction document delivered by the gateway.
+No skill filesystem mount, extra agent tool or access to engineering methods is
+introduced. Catalog verification, generated-artifact freshness and an isolated
+model-input assertion distinguish an installed skill from actual runtime delivery.

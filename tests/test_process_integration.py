@@ -40,6 +40,7 @@ class Model(http.server.BaseHTTPRequestHandler):
     lock = threading.Lock()
     active = peak = calls = 0
     mode = 'normal'
+    dolphin_instructions = ''
 
     def log_message(self, *_):
         pass
@@ -58,6 +59,8 @@ class Model(http.server.BaseHTTPRequestHandler):
             if Model.mode == 'slow':
                 time.sleep(.8)
             messages = data['messages']
+            if Model.mode == 'dolphin':
+                Model.dolphin_instructions = '\n'.join(m['content'] for m in messages if m['role'] == 'system' and isinstance(m.get('content'), str))
             if data.get('tools') and (Model.mode == 'loop' or not any(m['role'] == 'tool' for m in messages)):
                 message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'tool-one', 'type': 'function', 'function': {'name': 'ReadCapability', 'arguments': json.dumps({'capability': 'system.health.read', 'node': 'bastion', 'resource': 'host'})}}]}
                 if Model.mode == 'dolphin':
@@ -175,11 +178,17 @@ class DolphinIntegration(unittest.TestCase):
     def test_isolated_dolphin_reads_only_its_news_snapshot(self):
         previous = Model.mode
         Model.mode = 'dolphin'
+        Model.dolphin_instructions = ''
         f = Fixture('dolphin')
         try:
             result = f.host('dolphin', isolated=True)
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertEqual('a' * 20, json.loads(result.stdout.strip())['items'][0]['id'])
+            skill = (ROOT/'.agents/skills/write-like-human/SKILL.md').read_text().split('---\n', 2)[2].strip()
+            voice = (ROOT/'.agents/skills/write-like-human/references/voice.md').read_text().strip()
+            self.assertIn(skill, Model.dolphin_instructions)
+            self.assertIn(voice, Model.dolphin_instructions)
+            self.assertIn('Write plain, idiomatic Spanish', Model.dolphin_instructions)
             audit = [json.loads(line) for line in (f.dir/'control/audit.jsonl').read_text().splitlines()]
             self.assertTrue(any(r['capability'] == 'ai.news.read' and r['decision'] == 'Executed' for r in audit))
             self.assertFalse(any(r['capability'] not in ('ai.news.read', 'inference', 'run') and r['decision'] == 'Executed' for r in audit))
