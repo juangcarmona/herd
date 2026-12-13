@@ -84,3 +84,25 @@ Browser screenshots are regenerable local artifacts under
 These checks establish this bounded synthetic journey and its failure cases.
 Real-model behavior, deployment, live policy and operator acceptance require
 their own authorized qualification.
+
+## Availability before submission
+
+The operator console checks `/operator/conversations/status` before enabling a new
+investigation. Disabled collaboration and missing effective communication or
+recipient read permission remain distinct from an empty history. Refresh checks
+configuration again without discarding the question. The gateway also rejects a
+new investigation before persistence when its exact communication/read policy is
+missing; replay of an already accepted request retains its existing identity.
+
+This workspace covers Hawk–Spider connectivity on `bastion/routes`. It does not
+route household questions to Shepherd. Home Assistant sensor tools and a broader
+collaboration flow require their own configuration and accepted scope.
+
+For local activation, preserve the current private runtime document and a
+consistent stopped-gateway state backup, then configure `collaboration.enabled`
+and the exact communication tuple above. Also grant Spider the independent
+`network.routes.read` tuple for `bastion/routes`; a grant for resource `network`
+does not satisfy resource `routes`. Keep all other grants, agent definitions,
+credentials and unrelated runtime settings intact. Restart only Herd through its
+existing Aspire service and check status readiness, authenticated worker
+heartbeats and the browser. Health alone does not qualify a real-model exchange.

@@ -12,7 +12,43 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewport({width: 1500, height: 1100, deviceScaleFactor: 1});
   await page.emulateMediaFeatures([{name: 'prefers-color-scheme', value: 'dark'}]);
+  let availability = {enabled: false, ready: false, code: 'collaboration-disabled'}, blockedPosts = 0;
+  await page.setRequestInterception(true);
+  const availabilityRequest = request => {
+    if (new URL(request.url()).pathname === '/operator/conversations/status' && availability) {
+      request.respond({status: 200, contentType: 'application/json', body: JSON.stringify(availability)});
+    } else {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/operator/conversations') blockedPosts++;
+      request.continue();
+    }
+  };
+  page.on('request', availabilityRequest);
   await page.goto(url, {waitUntil: 'networkidle0'});
+  await page.waitForFunction(() => document.querySelector('#collaboration-state').textContent.includes('disabled'));
+  assert.equal(await page.$eval('#investigation-send', element => element.disabled), true);
+  assert.match(await page.$eval('#investigations-title', element => element.textContent), /connectivity/i);
+  assert.match(await page.$eval('#question-help', element => element.textContent), /Shepherd/);
+  await page.type('#investigation-question', 'Preserve this question while the service is disabled.');
+  await page.$eval('#investigation-form', element => element.requestSubmit());
+  assert.equal(blockedPosts, 0, 'Disabled collaboration cannot submit even through the form API.');
+  for (const theme of ['dark', 'light']) {
+    await page.setViewport({width: 390, height: 844});
+    await page.evaluate(value => {document.documentElement.dataset.theme = value;}, theme);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.screenshot({path: `.state/collaboration-previews/disabled-390-${theme}.png`, fullPage: true});
+  }
+  availability = {enabled: true, ready: false, code: 'communication-denied'};
+  await page.click('#refresh-investigations');
+  await page.waitForFunction(() => document.querySelector('#collaboration-state').textContent.includes('permission'));
+  assert.equal(await page.$eval('#investigation-send', element => element.disabled), true);
+  assert.equal(await page.$eval('#investigation-question', element => element.value), 'Preserve this question while the service is disabled.');
+  availability = null;
+  await page.click('#refresh-investigations');
+  await page.waitForFunction(() => !document.querySelector('#investigation-send').disabled);
+  page.off('request', availabilityRequest);
+  await page.setRequestInterception(false);
+  await page.$eval('#investigation-question', element => {element.value = '';});
+  await page.setViewport({width: 1500, height: 1100});
   await page.waitForSelector('#specialists .specialist');
   assert.equal(await page.$eval('#investigations', element => element.hidden), false);
   assert.match(await page.$eval('#specialists', element => element.textContent), /hawk/i);

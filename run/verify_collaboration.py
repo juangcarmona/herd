@@ -245,6 +245,9 @@ r=c.getresponse();print(json.dumps([r.status,r.read().decode()]))'''
 
 
 def verify(fixture, browser):
+    status, readiness = http('/operator/conversations/status')
+    assert status == 200 and readiness == dict(enabled=True, ready=True, code='ready')
+    assert fixture.agent_request('hawk', '/operator/conversations/status')[0] == 403
     status, directory = http('/operator/conversations/directory')
     assert status == 200 and {a['name'] for a in directory} == {'suricata', 'hawk', 'spider'}
     status, identity = fixture.agent_request('hawk', '/agent', forged=True)

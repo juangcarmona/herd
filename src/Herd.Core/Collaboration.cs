@@ -114,6 +114,7 @@ public sealed class CollaborationCoordinator : IDisposable
                 name == "spider" && Policy() ? [ExactGrant()] : []);
         }).ToArray();
     });
+    public bool IsConfigured => Policy();
     public ConversationView[] List() => Change(all => all.OrderByDescending(i => i.Created).Select(View).ToArray());
     public ConversationView Get(string id, Principal? caller = null) => Change(all =>
     {
@@ -126,6 +127,7 @@ public sealed class CollaborationCoordinator : IDisposable
         Enabled(); Text(command.Question); Key(command.IdempotencyKey);
         var old = all.FirstOrDefault(i => i.Key == command.IdempotencyKey);
         if (old is not null) { if (old.Question != command.Question) Deny("idempotency-conflict"); return View(old); }
+        if (!Policy()) Deny("communication-denied");
         if (all.Count >= limits.MaxConversations || all.Count(Active) >= limits.QueueCapacity) Deny("capacity-exhausted");
         var item = new Investigation { Key = command.IdempotencyKey, Question = command.Question, Deadline = DateTimeOffset.UtcNow.AddSeconds(limits.MaxSeconds) };
         Add(item, "operator", "question", command.Question); all.Add(item); return View(item);

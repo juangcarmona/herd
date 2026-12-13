@@ -109,8 +109,17 @@ using (var f = new Fixture())
 }
 using (var f = new Fixture())
 {
+    Check(f.Coordinator.IsConfigured, "exact collaboration and infrastructure grants are ready");
+    f.Config.Collaboration!.Grants[0] = f.Config.Collaboration.Grants[0] with { Resource = "other" };
+    Check(!f.Coordinator.IsConfigured, "missing communication grant is not ready");
+    Denied(() => f.Coordinator.Create(new("Unconfigured", "unconfigured")), "communication-denied");
+    Check(f.Coordinator.List().Length == 0, "unconfigured submission persists no investigation");
+}
+using (var f = new Fixture())
+{
     var id = f.Coordinator.Create(new("Revoked", "revoked")).Id;
     f.Config.Collaboration!.Grants[0] = f.Config.Collaboration.Grants[0] with { Resource = "other" };
+    Check(f.Coordinator.Create(new("Revoked", "revoked")).Id == id, "accepted replay survives policy removal without new work");
     Check(f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null && f.Coordinator.Get(id).Status == "denied", "policy revocation at dispatch");
 }
 using (var f = new Fixture())
