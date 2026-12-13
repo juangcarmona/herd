@@ -26,6 +26,7 @@ def http(url, payload=None):
 
 f = Fixture()
 owned = []
+include_dolphin = os.environ.get('HERD_VERIFY_DOLPHIN') == '1'
 try:
     f.process.terminate(); f.process.wait(8)
     f.socket.unlink(missing_ok=True)
@@ -36,6 +37,11 @@ try:
     config['socketPath'] = str(f.socket)
     config['principals'] = json.loads((ROOT/'config/runtime.example.json').read_text())['principals']
     config['principals'].append(dict(uid=os.getuid(),name='operator',kind='operator',grants=[],nodes=['bastion']))
+    if include_dolphin:
+        config['principals'].append(dict(uid=62101,name='dolphin',kind='agent',grants=[dict(capability='ai.news.read',node='bastion',resource='ai-news')],nodes=['bastion']))
+        snapshot=f.dir/'dolphin-snapshot.json'
+        snapshot.write_text(json.dumps(dict(observedAt=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),articles=[dict(id='a'*20,title='Synthetic agent research')])))
+        config['aiNewsFile']=str(snapshot)
     # A new animal uses the same durable operator catalog as Aspire, with no grants.
     document=json.loads((f.dir/'agents/suricata/agent.json').read_text())
     document['name']='falcon';document['budgets']['maxReservedTokensPerRun']=200000
@@ -52,7 +58,10 @@ try:
     else: raise RuntimeError('Gateway startup failed')
     endpoints = []
     roles=['suricata','hawk','spider','shepherd','falcon']
-    for role,uid in zip(roles,[62001,62002,62003,62004,62100]):
+    uids=[62001,62002,62003,62004,62100]
+    if include_dolphin:
+        roles.append('dolphin');uids.append(62101)
+    for role,uid in zip(roles,uids):
         name = 'herd-test-'+role+'-'+uuid.uuid4().hex[:8]; volume = name+'-state';owned.append((name,volume))
         docker('run','-d','--name',name,'--user',f'{uid}:1003','--read-only','--cap-drop=ALL',
                '--security-opt=no-new-privileges','--memory=768m','--memory-swap=768m','--cpus=1','--pids-limit=128',
@@ -100,9 +109,15 @@ print('identity-egress-filesystem:PASS')'''
         assert details['HostConfig']['ReadonlyRootfs'] and details['HostConfig']['Memory']==805306368
     Model.mode='slow';Model.peak=0
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
-        responses=list(pool.map(lambda url:http(url+'/api/chat',{'message':'Read authorized observations.'}),endpoints))
+        responses=list(pool.map(lambda url:http(url+'/api/chat',{'message':'Read authorized observations.'}),endpoints[:5]))
     assert all('HERD_OK' in r['answer'] for r in responses),responses
     assert Model.peak==1,Model.peak
+    if include_dolphin:
+        Model.mode='dolphin'
+        answer=http(endpoints[-1]+'/api/chat',{'message':'Read the authorized AI news snapshot and return the items JSON.'})
+        assert json.loads(answer['answer'])['items'][0]['id']=='a'*20
+        data=http(endpoints[-1]+'/api/telemetry')
+        assert any(e.get('capability')=='ai.news.read' and e.get('decision')=='Executed' for e in data['events']),data
     for role,url in zip(roles,endpoints):
         data=http(url+'/api/telemetry')
         assert data['agent']==role
@@ -129,9 +144,9 @@ print('identity-egress-filesystem:PASS')'''
         time.sleep(.1)
     else:raise RuntimeError('Restarted agent did not become ready: '+docker('logs',name))
     assert docker('exec',name,'cat','/state/suricata/last-run.json')==before
-    print(json.dumps(dict(containers=5,newAnimalDefaultDeny=True,distinctKernelIdentities=True,unprivileged=True,readOnlyRoot=True,
+    print(json.dumps(dict(containers=len(roles),dolphinSnapshotRead=include_dolphin,newAnimalDefaultDeny=True,distinctKernelIdentities=True,unprivileged=True,readOnlyRoot=True,
         noDirectTcpUdp=True,noDockerSocket=True,forgedIdentityIgnored=True,unknownUidDenied=True,stateSurvivesRestart=True,sharedInferencePeak=Model.peak,
-        realGpuRequests=0,mafRoundTrips=5)))
+        realGpuRequests=0,mafRoundTrips=len(roles))))
 finally:
     for name,volume in owned:
         subprocess.run(['docker','rm','-f',name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
