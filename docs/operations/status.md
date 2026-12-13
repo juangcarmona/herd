@@ -1,5 +1,13 @@
 # Implementation and qualification status
 
+Current native-skills checkpoint (2026-12-13): the supervised local runtime has
+six healthy agents and a shared pinned skill catalog. Dolphin receives
+`write-like-human` as required through native MAF integration; the remaining
+animals have no skill bindings. [Revision-bound qualification and recovery](agent-skills.md#qualification-observed-on-2026-12-13)
+records the exact image, complete checks, independent review, bounded model smoke
+and local refresh. No new Telegram publication or schedule was activated. The
+sections below retain the earlier deployment baseline and its separate evidence.
+
 As of 2026-12-10, Bastion runs the new Herd application from this repository.
 The owner explicitly authorized retiring the old application. Aspire now owns
 four Docker containers (Suricata, Hawk, Spider, Shepherd) and one host gateway,

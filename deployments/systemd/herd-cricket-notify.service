@@ -1,0 +1,11 @@
+[Unit]
+Description=Send new Cricket opportunities to the paired Telegram group
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/herd/cricket/cricket.py notify
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStartSec=3min

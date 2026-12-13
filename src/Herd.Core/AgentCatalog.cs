@@ -19,7 +19,7 @@ public sealed class AgentCatalog
     private readonly object gate = new();
     private CatalogState state;
     private readonly Dictionary<string, AgentDeployment> running;
-    private static readonly string[] Initial = ["suricata", "hawk", "spider", "shepherd"];
+    private static readonly string[] Initial = ["suricata", "hawk", "spider", "shepherd", "cricket", "dolphin"];
     public AgentCatalog(RuntimeConfig config, string? path)
     {
         baseline = config; this.path = path;
@@ -112,6 +112,9 @@ public sealed class AgentCatalog
             if (a.Nodes is null || a.Nodes.Length == 0) Error("nodes", "Indica al menos un nodo.");
             if (a.RequestedCapabilities is null || a.RequestedCapabilities.Length == 0) Error("requestedCapabilities", "Solicita al menos una capacidad.");
             else foreach (var c in a.RequestedCapabilities.Where(c => !Configuration.Capabilities.Contains(c))) Error("requestedCapabilities", "Capacidad desconocida: " + c);
+            try { RuntimeSkillCatalog.Resolve(baseline, a.Skills); }
+            catch (Exception ex) when (ex is InvalidDataException or IOException or JsonException)
+            { Error("skills", ex.Message); }
             try { Configuration.ValidateAgent(a, baseline); }
             catch (Exception ex) when (ex is InvalidDataException or ArgumentException or NullReferenceException)
             { if (issues.Count == 0) Error("$", "Revisa nodos únicos, capacidades y límites: tools 1–20; iteraciones 1–8; tiempo 5–300 s; ejecuciones/h 1–120; entrada 256–192000 bytes; salida 16–4096 tokens; reintentos 0–2; reserva 1000–1000000; intervalo 60–86400 s."); }

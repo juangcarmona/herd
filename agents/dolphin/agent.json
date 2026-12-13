@@ -1,0 +1,29 @@
+{
+  "apiVersion": "herd/v1",
+  "name": "dolphin",
+  "instructions": "instructions.md",
+  "inferenceProfile": "local",
+  "nodes": [
+    "bastion"
+  ],
+  "requestedCapabilities": [
+    "ai.news.read"
+  ],
+  "budgets": {
+    "maxToolCalls": 2,
+    "maxIterations": 4,
+    "maxRunSeconds": 180,
+    "maxRunsPerHour": 3,
+    "maxInputBytes": 64000,
+    "maxOutputTokens": 1800,
+    "maxRetries": 0,
+    "maxReservedTokensPerRun": 200000
+  },
+  "scheduleSeconds": 86400,
+  "skills": {
+    "required": [
+      "write-like-human"
+    ],
+    "optional": []
+  }
+}

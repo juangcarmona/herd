@@ -12,7 +12,7 @@ using OpenAI;
 
 // The gateway owns durable work and authority. This loop only executes its current claim.
 internal sealed class CollaborationWorker(HttpClient client, AgentDefinition agent, string instructions,
-    string state, SemaphoreSlim busy)
+    string state, SemaphoreSlim busy, AgentSkillBundle[]? skillBundles = null)
 {
     public async Task RunAsync(CancellationToken stopping)
     {
@@ -110,7 +110,7 @@ internal sealed class CollaborationWorker(HttpClient client, AgentDefinition age
                 context = "Prepare a short public request to Spider for the operator's connectivity question. " +
                     "Use the actual authorized directory below. State the exact requested observation and missing data. " +
                     "Do not diagnose before evidence, include private reasoning, or invent availability. " +
-                    "The runtime sends your public request after this response. No tools are available.\n" +
+                    "The runtime sends your public request after this response. No infrastructure tools are available.\n" +
                     JsonSerializer.Serialize(new { directory, question = work.Question }, Wire.Json);
                 break;
             case "read":
@@ -150,11 +150,12 @@ internal sealed class CollaborationWorker(HttpClient client, AgentDefinition age
         });
         using var chat = openai.GetChatClient(agent.InferenceProfile).AsIChatClient().AsBuilder()
             .UseFunctionInvocation(configure: c => c.MaximumIterationsPerRequest = agent.Budgets.MaxIterations).Build();
+        using var skills = new AgentSkillContext(agent, skillBundles);
         var ai = chat.AsAIAgent(new ChatClientAgentOptions
         {
-            Name = agent.Name, ChatOptions = new()
+            Name = agent.Name, AIContextProviders = skills.Provider is null ? [] : [skills.Provider], ChatOptions = new()
             {
-                Instructions = instructions + "\nThis is one server-minted collaboration phase. Return only a short public result, at most 4096 UTF-8 bytes. Never expose private reasoning.",
+                Instructions = skills.RequiredInstructions + instructions + "\nThis is one server-minted collaboration phase. Return only a short public result, at most 4096 UTF-8 bytes. Never expose private reasoning.",
                 Tools = tools, MaxOutputTokens = agent.Budgets.MaxOutputTokens, Temperature = 0.1f
             }
         });

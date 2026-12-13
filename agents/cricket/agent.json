@@ -1,0 +1,19 @@
+{
+  "apiVersion": "herd/v1",
+  "name": "cricket",
+  "instructions": "instructions.md",
+  "inferenceProfile": "local",
+  "nodes": ["bastion"],
+  "requestedCapabilities": ["conferences.opportunities.read"],
+  "budgets": {
+    "maxToolCalls": 2,
+    "maxIterations": 4,
+    "maxRunSeconds": 180,
+    "maxRunsPerHour": 3,
+    "maxInputBytes": 48000,
+    "maxOutputTokens": 1600,
+    "maxRetries": 0,
+    "maxReservedTokensPerRun": 200000
+  },
+  "scheduleSeconds": 86400
+}

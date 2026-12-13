@@ -1,0 +1,11 @@
+[Unit]
+Description=Cricket bounded nightly conference discovery and assessment
+After=network-online.target bastion-aspire-lan.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/herd/cricket/cricket.py research
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStartSec=10min

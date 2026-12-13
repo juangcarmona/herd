@@ -9,8 +9,22 @@ var root = Path.GetFullPath(args.Length > 0 ? args[0] : ".");
 var temp = Path.Combine(Path.GetTempPath(), "herd-unit-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(temp);
 try
 {
-    var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(Path.Combine(root, "config/runtime.example.json"))) with { AgentsDirectory = Path.Combine(root, "agents") };
+    var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(Path.Combine(root, "config/runtime.example.json"))) with { AgentsDirectory = Path.Combine(root, "agents"), SkillCatalogFile = Path.Combine(root, ".state/runtime-skills.json") };
     Configuration.Validate(config);
+    Check(RuntimeSkillCatalog.Resolve(config with { SkillCatalogFile = null }, null).Length == 0, "legacy agents require a catalog");
+    var selectedSkills = RuntimeSkillCatalog.Resolve(config, new(["write-like-human"], ["write-for-llms"]));
+    Check(selectedSkills.Length == 2 && selectedSkills[0].Required && !selectedSkills[1].Required, "required/optional bindings lost");
+    Check(RuntimeSkillCatalog.Read(config.SkillCatalogFile!).Skills.Length == 18, "operational catalog changed");
+    Reject(() => RuntimeSkillCatalog.Resolve(config, new(["missing-skill"], [])), "unknown skill accepted");
+    Reject(() => RuntimeSkillCatalog.Resolve(config, new(["write-like-human"], ["write-like-human"])), "duplicate skill accepted");
+    Reject(() => RuntimeSkillCatalog.Resolve(config with { SkillCatalogFile = null }, new(["write-like-human"], [])), "required skill missing catalog accepted");
+    Reject(() => RuntimeSkillCatalog.Resolve(config, new(null!, [])), "null bindings accepted");
+    Reject(() => RuntimeSkillCatalog.ValidateBundle(selectedSkills[0] with { Content = "tampered" }), "skill hash not enforced");
+    Reject(() => RuntimeSkillCatalog.ValidateBundle(selectedSkills[0] with { Name = "lighthouse-init" }), "engineering skill accepted");
+    Reject(() => RuntimeSkillCatalog.ValidateBundle(selectedSkills[0] with { Resources = [null!] }), "null resource accepted");
+    var reference = selectedSkills[0].Resources[0];
+    Reject(() => RuntimeSkillCatalog.ValidateBundle(selectedSkills[0] with { Resources = [reference with { Name = "../secret.md" }] }), "reference traversal accepted");
+    Reject(() => RuntimeSkillCatalog.ValidateBundle(selectedSkills[0] with { Resources = [reference with { Name = "scripts/execute.py" }] }), "script accepted");
     var suricata = Configuration.Agent(Path.Combine(root, "agents/suricata/agent.json"), config);
     var catalogPath = Path.Combine(temp, "catalog.json");
     var catalog = new AgentCatalog(config, catalogPath);
@@ -50,6 +64,60 @@ try
     Reject(() => Wire.Parse<BeginRun>("{\"eventId\":\"a\",\"eventId\":\"b\"}"), "ambiguous duplicate accepted");
     Reject(() => Configuration.Validate(config with { Principals = [config.Principals[0], config.Principals[0] with { Name = "spider" }] }), "UID sharing accepted");
     Reject(() => Configuration.Validate(config with { InferenceProfiles = new() { ["local"] = new("OpenAICompatible", "http://remote.invalid/v1", "x") } }), "cleartext remote inference accepted");
+    var cricket = Configuration.Agent(Path.Combine(root, "agents/cricket/agent.json"), config);
+    Check(cricket.RequestedCapabilities.SequenceEqual(["conferences.opportunities.read"]), "Cricket requested unrelated permissions");
+    var cricketConfig = config with { Principals = [..config.Principals, new(62100, "cricket", "agent", [new("conferences.opportunities.read", "bastion", "conferences")], ["bastion"])] };
+    Check(new AgentCatalog(cricketConfig, null).Deployments.Single(d => d.Name == "cricket").Port == 17645, "Cricket console allocation");
+    Reject(() => Configuration.Validate(config with { ConferenceOpportunitiesFile = "relative.json" }), "relative conference path accepted");
+    var conferenceFile = Path.Combine(temp, "conference-snapshot.json");
+    var conferenceConfig = config with { ConferenceOpportunitiesFile = conferenceFile };
+    var conferenceRequest = new CapabilityRequest("fixture", "conferences.opportunities.read", "bastion", "conferences", JsonSerializer.SerializeToElement(new { }), "fixture", "fixture", DateTimeOffset.UtcNow.AddSeconds(30), []);
+    var missingConferences = await new ReadOnlyAdapters(conferenceConfig).Invoke(conferenceRequest, default);
+    Check(missingConferences.GetProperty("status").GetString() == "unknown", "missing conference source fabricated evidence");
+    File.WriteAllText(conferenceFile, JsonSerializer.Serialize(new { observedAt = DateTimeOffset.UtcNow, opportunities = new[] { new { id = "fixture-cfp", url = "https://sessionize.com/fixture/" } } }, Wire.Json));
+    var conferenceResult = await new ReadOnlyAdapters(conferenceConfig).Invoke(conferenceRequest, default);
+    Check(conferenceResult.GetProperty("opportunities")[0].GetProperty("id").GetString() == "fixture-cfp", "conference evidence lost provenance");
+    async Task RejectConference(CapabilityRequest request)
+    {
+        try { await new ReadOnlyAdapters(conferenceConfig).Invoke(request, default); throw new Exception("invalid conference evidence accepted"); }
+        catch (InvalidDataException) { passed++; }
+    }
+    await RejectConference(conferenceRequest with { Resource = "arbitrary-file" });
+    await RejectConference(conferenceRequest with { Node = "node-almorox" });
+    foreach (var when in new[] { DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(1) })
+    {
+        File.WriteAllText(conferenceFile, JsonSerializer.Serialize(new { observedAt = when, opportunities = Array.Empty<object>() }, Wire.Json));
+        await RejectConference(conferenceRequest);
+    }
+    File.WriteAllText(conferenceFile, new string('x', 48001));
+    await RejectConference(conferenceRequest);
+    File.WriteAllText(conferenceFile, "{\"observedAt\":\"" + DateTimeOffset.UtcNow.ToString("O") + "\",\"excerpt\":\"" + new string('&', 7000) + "\"}");
+    await RejectConference(conferenceRequest);
+    var dolphin = Configuration.Agent(Path.Combine(root, "agents/dolphin/agent.json"), config);
+    Check(dolphin.RequestedCapabilities.SequenceEqual(["ai.news.read"]), "Dolphin requested unrelated permissions");
+    var dolphinConfig = config with { Principals = [..config.Principals, new(62101, "dolphin", "agent", [new("ai.news.read", "bastion", "ai-news")], ["bastion"])] };
+    Check(new AgentCatalog(dolphinConfig, null).Deployments.Single(d => d.Name == "dolphin").Port == 17646, "Dolphin console allocation");
+    Reject(() => Configuration.Validate(config with { AiNewsFile = "relative.json" }), "relative AI news path accepted");
+    var newsFile = Path.Combine(temp, "ai-news.json");
+    var newsAdapter = new ReadOnlyAdapters(config with { AiNewsFile = newsFile });
+    var newsRequest = conferenceRequest with { Capability = "ai.news.read", Resource = "ai-news" };
+    Check((await newsAdapter.Invoke(newsRequest, default)).GetProperty("status").GetString() == "unknown", "missing AI source fabricated evidence");
+    File.WriteAllText(newsFile, JsonSerializer.Serialize(new { observedAt = DateTimeOffset.UtcNow, articles = new[] { new { id = "fixture-news" } } }, Wire.Json));
+    Check((await newsAdapter.Invoke(newsRequest, default)).GetProperty("articles")[0].GetProperty("id").GetString() == "fixture-news", "AI evidence lost provenance");
+    foreach (var request in new[] { newsRequest with { Node = "node-almorox" }, newsRequest with { Resource = "conferences" } })
+    {
+        try { await newsAdapter.Invoke(request, default); throw new Exception("invalid AI news scope accepted"); }
+        catch (InvalidDataException) { passed++; }
+    }
+    foreach (var when in new[] { DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(1) })
+    {
+        File.WriteAllText(newsFile, JsonSerializer.Serialize(new { observedAt = when }, Wire.Json));
+        try { await newsAdapter.Invoke(newsRequest, default); throw new Exception("invalid AI news age accepted"); }
+        catch (InvalidDataException) { passed++; }
+    }
+    File.WriteAllText(newsFile, new string('x', 48001));
+    try { await newsAdapter.Invoke(newsRequest, default); throw new Exception("oversized AI news accepted"); }
+    catch (InvalidDataException) { passed++; }
     using var store = new StateStore(temp);
     Reject(() => { using var other = new StateStore(temp); }, "second broker state owner accepted");
     var routeFile = Path.Combine(temp, "route-source.json");

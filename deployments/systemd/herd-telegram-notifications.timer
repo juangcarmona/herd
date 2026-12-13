@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for a new Herd assessment to notify every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=herd-telegram-notifications.service
+
+[Install]
+WantedBy=timers.target

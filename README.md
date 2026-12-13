@@ -44,6 +44,14 @@ configuration, restart, scheduling and rollback.
 See [operator definitions and activation](docs/operations/agent-definitions.md) for
 drafts, isolation, default-deny grants and the supervised Aspire restart.
 
+An opt-in [Telegram group sender](docs/operations/telegram-notifications.md) pairs
+one private group for operator notifications. Its optional timer forwards new
+daily Suricata assessments; it does not process household commands or run models.
+
+[Cricket](docs/operations/cricket.md) is the opt-in conference scout: nightly public
+CFP discovery, a scoped specialist assessment and daytime Telegram opportunities.
+Its source coverage, private profile, activation and remaining limits are explicit.
+
 ## Build and verify
 
 Prerequisites: Linux x86_64, .NET SDK 10.0.115, Python 3, Node 22+ for ArcShape.
@@ -130,3 +138,7 @@ canonical citations. Collaborative execution is not yet implemented. The complet
 verification gate checks product citations, authority ownership, source secrets
 and the non-destructive runtime suite. See the recorded product decisions before
 expanding the prototype or operational scope.
+
+The optional [Dolphin AI newsletter](docs/operations/dolphin.md) prepares source-linked
+Spanish editions and supports explicit publication to its bound Telegram channel.
+Its first slice has no activated unattended publication schedule.
