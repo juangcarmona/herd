@@ -238,7 +238,7 @@ class HomeAssistantReads(unittest.TestCase):
             self.assertEqual('Denied', result['status'])
         result = self.call('homeassistant.sensors.find', dict(room='Salón', measurement='temperature'), node='node-almorox')
         self.assertEqual('Denied', result['status'])
-        for arguments in [dict(entityId='sensor.room_temperature', url='http://elsewhere/'), dict(entityId='../api/config'), dict(entityId='sensor.room_temperature\n')]:
+        for arguments in [dict(entityId='sensor.room_temperature', url='http://elsewhere/'), dict(entityId='../api/config'), dict(entityId='sensor.room_temperature\n'), dict(entityId='light.living_room')]:
             self.assertEqual('InvalidRequest', self.call('homeassistant.state.read', arguments)['status'])
         self.assertEqual([], self.source.calls)
 
@@ -357,7 +357,13 @@ class HomeAssistantReads(unittest.TestCase):
         self.assertNotIn('synthetic-ha-token', result.stdout)
         self.assertEqual(3, len(self.f.server.calls))
         names = {t['function']['name'] for t in self.f.server.calls[0]['tools']}
-        self.assertEqual({'FindHomeSensors', 'ReadHomeEntityState'}, names)
+        self.assertTrue({'FindHomeSensors', 'ReadHomeEntityState'}.issubset(names))
+        self.assertLessEqual(names, {'FindHomeSensors', 'ReadHomeEntityState', 'load_skill', 'read_skill_resource'})
+        skill = (ROOT/'skills/home-assistant/SKILL.md').read_text().strip()
+        for request in self.f.server.calls:
+            system = '\n'.join(m['content'] for m in request['messages'] if m['role'] == 'system')
+            self.assertIn(skill, system)
+            self.assertLess(system.index(skill), system.index('# Shepherd'))
         first_user = next(m['content'] for m in self.f.server.calls[0]['messages'] if m['role'] == 'user')
         self.assertNotIn('sensor.', first_user)
         self.assertTrue(all('synthetic-ha-token' not in json.dumps(call) for call in self.f.server.calls))

@@ -64,3 +64,16 @@ matching prior image/configuration/definition while idle, preserving independent
 policy and private agent state. Publication and schedules do not change.
 
 See the [operations guide](../../operations/agent-skills.md).
+
+## First-party household guidance
+
+The Home Assistant skill is maintained in Herd under `skills/home-assistant` and
+embedded as a read-only resource in `Herd.Core`. The gateway resolves that explicit
+name from its own reviewed assembly and uses the existing bundle integrity, size,
+selection and native MAF delivery contracts. An external snapshot containing the
+same selected name is rejected instead of shadowing assembly-owned guidance.
+The original operational lock and exported catalog remain unchanged. No general
+plugin loader, additional configuration path, script tool or Home Assistant write
+authority is introduced. Guidance about managing a device applies only when an
+authorized typed action tool is actually available; today's household adapters
+remain read-only.

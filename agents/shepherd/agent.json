@@ -22,5 +22,9 @@
     "maxOutputTokens": null,
     "maxRetries": 1
   },
-  "scheduleSeconds": 300
+  "scheduleSeconds": 300,
+  "skills": {
+    "required": ["home-assistant"],
+    "optional": []
+  }
 }

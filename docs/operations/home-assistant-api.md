@@ -40,6 +40,24 @@ credential. Missing credentials yield unavailable, with no credential discovery,
 token minting or administrative recovery attempt. Never paste credentials into
 agent definitions, prompts, source, issues, command arguments or this example.
 
+For a supervised real-house qualification, the operator can stage a dedicated
+credential from a private interactive terminal on Bastion:
+
+```bash
+python3 run/provision_home_assistant.py \
+  --runtime /private/runtime.candidate.json --node node-home \
+  --directory /private/new-ha-credential
+```
+
+Use the reviewed actual runtime candidate and a new private directory outside Git.
+The hidden prompt accepts the credential without a command argument or chat
+message. The helper verifies one configured sensor state, refuses redirects and
+proxies, and writes a mode-0600 `gateway.env` plus a metadata-only receipt in a
+mode-0700 directory. It does not certify registry access, a room question or physical
+measurement freshness. It neither installs the environment file nor changes policy,
+starts inference or restarts services. Promotion still follows the supervised
+container runbook, with that environment source supplied to the gateway only.
+
 The connection's entity set is a further operator scope boundary. The principal
 still requires exact grants for each operation and node:
 
