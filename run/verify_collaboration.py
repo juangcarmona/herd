@@ -117,9 +117,9 @@ class SyntheticModel(BaseHTTPRequestHandler):
                 message = {'role': 'assistant', 'content': json.dumps({'outcome': outcome, 'summary': [
                     'Investigation complete: synthetic route evidence received from Spider.', 'Live connectivity remains unknown.'], 'details': '## Supporting records\n\n| Check | Observation |\n| --- | --- |\n| Fixture | Synthetic |\n| Live connectivity | Unknown |'})}
                 if 'FIXTURE_LONG_DETAIL' in text:
-                    message['content'] = json.dumps({'outcome': 'answered', 'summary': ['Synthetic evidence only.'], 'details': 'x' * 2401})
+                    message['content'] = json.dumps({'outcome': 'answered', 'summary': ['Synthetic evidence only.'], 'details': 'x' * 12000})
                 if 'FIXTURE_LONG_SUMMARY' in text:
-                    message['content'] = json.dumps({'outcome': 'answered', 'summary': ['x' * 241]})
+                    message['content'] = json.dumps({'outcome': 'answered', 'summary': ['x' * 600] * 4})
             else:
                 assert 'directory' in text and 'spider' in text
                 decision = 'unsupported' if 'FIXTURE_UNSUPPORTED_HOME' in text else 'clarify' if 'FIXTURE_CLARIFY' in text else 'delegate'
@@ -320,10 +320,12 @@ def verify(fixture, browser):
     assert status in (200, 202)
     limited = wait_for(lambda: http('/operator/conversations/' + created['id'])[1], lambda value: value['status'] in TERMINAL)
     assert limited['status'] == 'insufficient-evidence' and limited['usage']['toolCalls'] == 1
-    status, created = http('/operator/conversations', dict(question='FIXTURE_LONG_SUMMARY', idempotencyKey=uuid.uuid4().hex))
-    assert status in (200, 202)
-    limited = wait_for(lambda: http('/operator/conversations/' + created['id'])[1], lambda value: value['status'] in TERMINAL)
-    assert limited['status'] == 'failed' and limited['code'] == 'invalid-answer-summary'
+    for marker, kind, minimum in [('FIXTURE_LONG_SUMMARY', 'answer', 2400), ('FIXTURE_LONG_DETAIL', 'answer-detail', 12000)]:
+        status, created = http('/operator/conversations', dict(question=marker, idempotencyKey=uuid.uuid4().hex))
+        assert status in (200, 202)
+        completed = wait_for(lambda: http('/operator/conversations/' + created['id'])[1], lambda value: value['status'] in TERMINAL)
+        assert completed['status'] == 'completed', completed
+        assert any(m['kind'] == kind and len(m['text']) >= minimum for m in completed['messages'])
     if browser:
         subprocess.run(['node', str(ROOT / 'run/verify_collaboration.mjs')], cwd=ROOT,
             env={**os.environ, 'HERD_OPERATOR_URL': URL + '/', 'HERD_AGENT_UI_URL': fixture.agent_ui_url}, check=True)

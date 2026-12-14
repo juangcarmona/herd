@@ -100,7 +100,7 @@ public sealed class AgentCatalog
             foreach (var key in required) if (!doc.TryGetProperty(key, out _)) Error(key, "Falta el campo obligatorio «" + key + "».");
             if (doc.TryGetProperty("budgets", out var budgets) && budgets.ValueKind == JsonValueKind.Object)
             {
-                foreach (var key in new[] { "maxToolCalls", "maxIterations", "maxRunSeconds", "maxRunsPerHour", "maxInputBytes", "maxOutputTokens", "maxRetries", "maxReservedTokensPerRun" })
+                foreach (var key in new[] { "maxToolCalls", "maxIterations", "maxRunSeconds", "maxRunsPerHour", "maxInputBytes", "maxRetries" })
                     if (!budgets.TryGetProperty(key, out _)) Error("budgets." + key, "Falta el límite «" + key + "».");
             }
             var a = Wire.Parse<AgentDefinition>(d.Manifest);

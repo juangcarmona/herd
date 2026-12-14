@@ -19,7 +19,7 @@
     "maxRunSeconds": 120,
     "maxRunsPerHour": 12,
     "maxInputBytes": 48000,
-    "maxOutputTokens": 1000,
+    "maxOutputTokens": null,
     "maxRetries": 1
   },
   "scheduleSeconds": 300

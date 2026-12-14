@@ -235,6 +235,24 @@ class DolphinIntegration(unittest.TestCase):
 
 
 class ExecutionBudgetIntegration(unittest.TestCase):
+    def test_default_generation_has_no_token_cap_but_keeps_brevity_guidance(self):
+        previous = Model.mode
+        Model.mode = 'budget-context'; Model.budget_requests = []
+        f = Fixture()
+        try:
+            result = f.host('suricata', isolated=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual(2, len(Model.budget_requests))
+            for request in Model.budget_requests:
+                self.assertNotIn('max_tokens', request)
+                self.assertNotIn('max_completion_tokens', request)
+                system = '\n'.join(m['content'] for m in request['messages'] if m['role'] == 'system')
+                self.assertIn('Brevity is a preference', system)
+                self.assertIn('execution deadline still apply', system)
+        finally:
+            Model.mode = previous
+            f.close()
+
     def test_truncated_output_is_not_executed_or_retried_and_usage_is_retained(self):
         previous = Model.mode
         Model.mode = 'truncated'

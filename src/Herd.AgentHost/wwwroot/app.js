@@ -162,7 +162,7 @@ function renderActivity() {
 }
 function renderCapabilities() {
   for (const capability of agent.capabilities) { const item = el('div', undefined, 'capability'); const body = el('div'); body.append(el('code', capability), el('small', 'Solicitada en el manifiesto · Se autoriza en cada llamada')); item.append(el('span', '⌁', 'capability-symbol'), body); $('#capabilities').append(item); }
-  for (const [label, value] of [['Duración máxima',agent.budgets.maxRunSeconds + ' s'],['Tokens de salida por llamada',agent.budgets.maxOutputTokens],['Llamadas a herramientas',agent.budgets.maxToolCalls],['Iteraciones máximas',agent.budgets.maxIterations],['Ejecuciones por hora',agent.budgets.maxRunsPerHour],['Reintentos',agent.budgets.maxRetries]]) { const item = el('div'); item.append(el('dt', label), el('dd', String(value))); $('#budgets').append(item); }
+  for (const [label, value] of [['Duración máxima',agent.budgets.maxRunSeconds + ' s'],['Tope de tokens de salida',agent.budgets.maxOutputTokens ?? 'Sin tope de Herd'],['Llamadas a herramientas',agent.budgets.maxToolCalls],['Iteraciones máximas',agent.budgets.maxIterations],['Ejecuciones por hora',agent.budgets.maxRunsPerHour],['Reintentos',agent.budgets.maxRetries]]) { const item = el('div'); item.append(el('dt', label), el('dd', String(value))); $('#budgets').append(item); }
 }
 async function refresh() {
   if (refreshing || !agent) return; refreshing = true; clearTimeout(pollTimer);

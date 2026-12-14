@@ -202,6 +202,13 @@ try
     var limitedRun = ledger.Begin(p, limitedAgent, "token-budget-event");
     Check(!ledger.Charge(limitedRun.ExecutionId, p, limitedAgent, true, 1001), "token reservation ceiling bypassed");
     ledger.Close(limitedRun.ExecutionId, p.Name);
+    var uncappedAgent = suricata with { Budgets = suricata.Budgets with { MaxOutputTokens = null, MaxReservedTokensPerRun = null } };
+    Configuration.ValidateAgent(uncappedAgent, config);
+    var uncappedRun = ledger.Begin(p, uncappedAgent, "uncapped-token-event");
+    for (int i = 0; i < uncappedAgent.Budgets.MaxIterations; i++)
+        Check(ledger.Charge(uncappedRun.ExecutionId, p, uncappedAgent, true, 1000001), "optional token ceiling still enforced");
+    Check(!ledger.Charge(uncappedRun.ExecutionId, p, uncappedAgent, true), "uncapped tokens bypassed model iteration limit");
+    ledger.Close(uncappedRun.ExecutionId, p.Name);
     Check(ledger.TryDrain(), "idle runtime cannot enter deployment drain");
     Reject(() => ledger.Begin(p, suricata, "during-deployment"), "new assessment admitted during deployment");
     ledger.Resume();

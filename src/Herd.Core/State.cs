@@ -132,7 +132,8 @@ public sealed class ExecutionLedger
         lock (gate)
         {
             if (!runs.TryGetValue(id, out var r) || r.Principal != p.Name || r.Closed || r.Deadline <= DateTimeOffset.UtcNow ||
-                (model ? r.Iterations >= a.Budgets.MaxIterations || r.Tokens + tokens > a.Budgets.MaxReservedTokensPerRun : r.Tools >= a.Budgets.MaxToolCalls)) return false;
+                (model ? r.Iterations >= a.Budgets.MaxIterations ||
+                    a.Budgets.MaxReservedTokensPerRun is { } tokenLimit && r.Tokens + tokens > tokenLimit : r.Tools >= a.Budgets.MaxToolCalls)) return false;
             runs[id] = model ? r with { Iterations = r.Iterations + 1, Tokens = r.Tokens + tokens } : r with { Tools = r.Tools + 1 };
             Save(); return true;
         }
