@@ -165,11 +165,15 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
     if (body.Any(x => !allowed.Contains(x.Key)) || body["model"]?.GetValue<string>() != a.InferenceProfile ||
         body["messages"] is not JsonArray || body["stream"]?.GetValue<bool>() == true || Encoding.UTF8.GetByteCount(text) > a.Budgets.MaxInputBytes)
         return Results.BadRequest("invalid-inference-request");
-    long reservation = Encoding.UTF8.GetByteCount(text) + a.Budgets.MaxOutputTokens;
+    // Account for input and any explicitly configured output reservation. Without
+    // a token ceiling, generated output is measured from provider usage afterward.
+    long reservation = Encoding.UTF8.GetByteCount(text) + (a.Budgets.MaxOutputTokens ?? 0);
     if (collaboration?.BeforeModel(runId, p.Name, reservation) == false ||
         !ledger.Charge(runId, p, a, model: true, tokens: reservation)) return Results.StatusCode(429);
     var profile = config.InferenceProfiles[a.InferenceProfile];
-    body["model"] = profile.Model; body.Remove("max_completion_tokens"); body["max_tokens"] = a.Budgets.MaxOutputTokens;
+    body["model"] = profile.Model;
+    body.Remove("max_completion_tokens"); body.Remove("max_tokens");
+    if (a.Budgets.MaxOutputTokens is { } outputLimit) body["max_tokens"] = outputLimit;
     body["temperature"] = 0.1; body["stream"] = false;
     using var deadline = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted, ledger.Cancellation(runId, p.Name));
     deadline.CancelAfter(run.Deadline - DateTimeOffset.UtcNow);

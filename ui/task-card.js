@@ -109,7 +109,7 @@ export function updateTaskCard(host, task) {
     ...(task.usage?.reservedTokens === undefined ? [] : [['Reserved tokens',task.usage.reservedTokens]])]) {
     const pair=el('div');pair.append(el('dt',label),el('dd',measurement(value)));list.append(pair);
   }
-  usage.append(list,el('p','Reserved tokens are ceilings, not measured consumption. A returned response does not by itself verify that the question was answered.','task-note'));
+  usage.append(list,el('p','Reservations are estimates, not measured consumption or output limits. A returned response does not by itself verify that the question was answered.','task-note'));
   host.replaceChildren(article);
   if (focus) host.querySelector(`details[data-section="${focus}"] summary`)?.focus({preventScroll:true});
 }

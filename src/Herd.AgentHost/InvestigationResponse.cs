@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using Herd.Contracts;
 
@@ -16,7 +15,7 @@ internal static class InvestigationResponse
     {
         var plan = Parse<Plan>(value);
         if (plan.Decision is not ("delegate" or "unsupported" or "clarify") ||
-            string.IsNullOrWhiteSpace(plan.Message) || plan.Message.Contains('\0') || Encoding.UTF8.GetByteCount(plan.Message) > 1200)
+            string.IsNullOrWhiteSpace(plan.Message) || plan.Message.Contains('\0'))
             throw new InvestigationResponseException("invalid-scope-decision");
         return plan;
     }
@@ -24,10 +23,10 @@ internal static class InvestigationResponse
     public static Answer ReadAnswer(string value)
     {
         var answer = Parse<Answer>(value);
-        if (answer.Outcome is not ("answered" or "insufficient-evidence") || answer.Summary is not { Length: >= 1 and <= 3 } ||
-            answer.Summary.Any(line => string.IsNullOrWhiteSpace(line) || line.Contains('\0') || line.Length > 240))
+        if (answer.Outcome is not ("answered" or "insufficient-evidence") || answer.Summary is not { Length: >= 1 } ||
+            answer.Summary.Any(line => string.IsNullOrWhiteSpace(line) || line.Contains('\0')))
             throw new InvestigationResponseException("invalid-answer-summary");
-        if (answer.Details is { } details && (details.Contains('\0') || Encoding.UTF8.GetByteCount(details) > 2400))
+        if (answer.Details is { } details && details.Contains('\0'))
             throw new InvestigationResponseException("invalid-answer-detail");
         return answer;
     }

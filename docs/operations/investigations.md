@@ -33,8 +33,8 @@ Communication policy does not grant infrastructure access. Spider must also
 request that capability and have its own independent exact runtime grant and
 node scope. Changing an agent definition cannot grant authority. The current
 slice admits one child at depth one. Defaults bound each investigation to 120
-seconds, four model attempts, six tool attempts and 200,000 reserved tokens.
-Retries consume the shared reservation. Missing upstream usage remains unknown;
+seconds, four model attempts, six tool attempts; token ceilings are optional and unset by default.
+Retries consume the shared call allowance and any explicitly configured token reservation. Missing upstream usage remains unknown;
 a reservation is not a measured token count.
 
 Workers poll authenticated inboxes through the existing AgentHost. Hawk releases
@@ -159,3 +159,9 @@ collaborative conclusion remains short; optional supporting Markdown detail is a
 separate bounded public message. Data remains literal text, including model HTML.
 See [the request history contract](agent-console.md#request-cards) for private
 storage, authenticated ownership, limits and recovery.
+
+## Response length
+
+The local GPU source definitions leave `maxOutputTokens` and `maxReservedTokensPerRun` unset (or null); `collaboration.limits.maxReservedTokens` is also optional. The gateway removes generation token fields when no explicit ceiling is configured. Existing positive settings remain enforceable, so private active/draft overrides must be inspected during promotion. Concision is requested in agent context. Long valid summaries and details remain accepted inside the 64 KiB public message envelope. Provider-reported truncation is still an incomplete response.
+
+Input byte admission and any explicit output reservation remain recorded separately from measured usage. An uncapped output has no pre-dispatch token upper bound. Deadlines, model/tool counts, scope, cancellation and shared concurrency are unchanged.

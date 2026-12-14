@@ -11,9 +11,9 @@
     "maxRunSeconds": 180,
     "maxRunsPerHour": 3,
     "maxInputBytes": 48000,
-    "maxOutputTokens": 1600,
+    "maxOutputTokens": null,
     "maxRetries": 0,
-    "maxReservedTokensPerRun": 200000
+    "maxReservedTokensPerRun": null
   },
   "scheduleSeconds": 86400
 }

@@ -35,7 +35,7 @@ implemented. No real mutating capabilities are registered.
 | Direct Docker/admin/inference access | Container UDS mount only; Landlock denies TCP, seccomp denies UDP; no Docker socket | Host gateway remains trusted |
 | Peer state/configuration theft | Landlock allowlist; independent UID; protected application/policy | Host administrator remains trusted |
 | Replay or repeated actions | Persistent reservation, exact-content idempotency, duplicate events | Indeterminate crash receipt requires operator review |
-| Runaway tools/GPU consumption | Input/output bounds, queue, concurrency, ledger, deadline, retries | Other NInfer applications remain outside Herd limits |
+| Runaway tools/GPU consumption | Input/transport envelopes, model/tool counts, queue, concurrency, ledger, deadline, retries | Other NInfer applications remain outside Herd limits |
 | Uncertain inference cancellation | Persisted quarantine, liveness/observers stay available | Operator must verify quiescence before clearing |
 | Compromised edge | Node-bound grants, observed-only provenance, size/rate limits | An edge can fabricate its own measurements |
 | Stale/out-of-order observations | Source timestamps, newer-sample preservation, freshness interval | No physical truth guarantee or complete LAN visibility |
@@ -101,3 +101,7 @@ contain grants, credentials or commands. New identities have zero grants and
 existing policy is preserved. Private catalog storage, strict validation,
 content revisions and atomic publication prevent partial/stale definition writes.
 See [ADR 008](../09-architecture-decisions/008-operator-agent-definitions.md).
+
+## Local response length
+
+Local generation and aggregate token ceilings are optional and unset in the six source definitions. Concision is requested as presentation guidance. Finite input, transport and history envelopes remain enforced alongside exact grants, deadlines, model/tool counts and shared admission. Provider-truncated responses remain explicitly incomplete. Source defaults do not replace operator-managed active or draft token settings during promotion.
