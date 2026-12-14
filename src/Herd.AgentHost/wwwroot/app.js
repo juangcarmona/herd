@@ -115,10 +115,11 @@ $('#query-form').addEventListener('submit', async event => {
     updateTaskCard($('#messages'),{id:key,agent:agent.name,question,status:rejectionStatus,created:requestStarted,finished:new Date().toISOString(),events:[],evidence:[]});
   } finally {
     stopPolling=true;clearTimeout(queryTimer);taskSelectionVersion++;await loadRequestHistory(true);busy=false;$('#send').disabled=false;requestKey=null;
+    const completedView=$('#messages').dataset.taskId;
     const selected=history.find(entry=>entry.key===currentHistory);
     if(selected?.taskData?.status==='running')selectionPoll=setTimeout(()=>openRequest(selected,false),5000);
     await refresh();
-    if(queryError)$('#messages').append(el('p',queryError,'error-message'));
+    if(queryError && $('#messages').dataset.taskId===completedView)$('#messages').append(el('p',queryError,'error-message'));
   }
 
 });
