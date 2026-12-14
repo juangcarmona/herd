@@ -18,8 +18,8 @@ export function markdown(text) {
   return root;
 }
 
-const active = new Set(['running', 'accepted', 'waiting-child']);
-const labels = {running:'In progress', accepted:'Accepted', 'waiting-child':'Waiting for specialist', returned:'Response ready',
+const active = new Set(['submitting', 'running', 'accepted', 'waiting-child']);
+const labels = {submitting:'Submitting request', running:'In progress', accepted:'Accepted', 'waiting-child':'Waiting for specialist', returned:'Response ready',
   completed:'Execution complete', 'insufficient-evidence':'Partial result', failed:'Failed', cancelled:'Cancelled', uncertain:'Uncertain', expired:'Expired', 'not-accepted':'Not accepted'};
 function date(value) {const parsed = new Date(value); return value && Number.isFinite(parsed.getTime()) ? parsed.toLocaleString() : 'Unknown';}
 function measurement(value) {return Number.isFinite(value) ? String(value) : 'Unknown';}
@@ -42,7 +42,7 @@ export function updateRequestList(host, entries, selectedId, className, select) 
 function timing(task) {
   const end = task.finished ? new Date(task.finished).getTime() : Date.now();
   const seconds = task.created ? Math.max(0,Math.floor((end-new Date(task.created).getTime())/1000)) : NaN;
-  return `${task.status==='not-accepted' ? 'Submitted' : 'Started'} ${date(task.created)}${Number.isFinite(seconds) ? ` · ${seconds} s ${task.finished ? 'to recorded termination' : 'elapsed'}` : ''}`;
+  return `Created ${date(task.created)}${Number.isFinite(seconds) ? ` · ${seconds} s ${task.finished ? 'to recorded termination' : 'elapsed'}` : ''}`;
 }
 
 export function agentTask(task) {

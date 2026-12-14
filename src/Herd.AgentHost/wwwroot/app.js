@@ -95,7 +95,7 @@ $('#query-form').addEventListener('submit', async event => {
   busy = true; $('#send').disabled = true; currentHistory = null; selection = null; tab('chat'); renderHistory();
   requestStarted=new Date().toISOString();requestKey='query-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
   const key=requestKey;let queryError=null,rejectionStatus='uncertain';
-  updateTaskCard($('#messages'),{id:key,agent:agent.name,question,status:'accepted',created:requestStarted,events:[],evidence:[]});
+  updateTaskCard($('#messages'),{id:key,agent:agent.name,question,status:'submitting',created:requestStarted,events:[],evidence:[]});
   clearTimeout(selectionPoll);taskSelectionVersion++;
   queryTimer=setInterval(()=>loadRequestHistory(true),5000);
   try {

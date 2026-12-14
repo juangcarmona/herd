@@ -144,9 +144,13 @@ try {
   });
   assert.equal(legacy.contract,'preserved');assert.equal(legacy.after,legacy.before,'Legacy scheduled HTTP calls do not enter shared query history.');
   let denyFirst=true;await personal.setRequestInterception(true);
-  personal.on('request',request=>{if(denyFirst && request.url().endsWith('/api/chat')){denyFirst=false;request.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Synthetic history admission unavailable.',code:'history-admission-blocked'})});}else request.continue();});
+  personal.on('request',request=>{if(denyFirst && request.url().endsWith('/api/chat')){denyFirst=false;}else request.continue();});
   await personal.type('#message','FIXTURE_TASK_CARD render fictional readings with unknown data');
-  await personal.click('#send');await personal.waitForSelector('.task-card[data-status="not-accepted"]');
+  const held=personal.waitForRequest(request=>request.url().endsWith('/api/chat'));
+  await personal.click('#send');const pendingRequest=await held;
+  assert.equal(await personal.$eval('.task-card',e=>e.dataset.status),'submitting','An unacknowledged request is not labeled accepted.');
+  await pendingRequest.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Synthetic history admission unavailable.',code:'history-admission-blocked'})});
+  await personal.waitForSelector('.task-card[data-status="not-accepted"]');
   await personal.waitForFunction(()=>!document.querySelector('#send').disabled);
   assert.match(await personal.$eval('#message',e=>e.value),/FIXTURE_TASK_CARD/);
   await personal.click('#send');
