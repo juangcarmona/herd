@@ -2,12 +2,15 @@ namespace Herd.Contracts;
 
 public sealed record CommunicationGrant(string Sender, string Recipient, string Intent, string Capability, string Node, string Resource);
 public sealed record InvestigationLimits(int MaxSeconds = 120, int MaxModelCalls = 4, int MaxToolCalls = 6,
-    long MaxReservedTokens = 200000, int MaxConversations = 100, int MaxMessages = 32, int MaxMessageBytes = 4096,
-    int QueueCapacity = 8, int MaxChildren = 1, int MaxDepth = 1, int HeartbeatSeconds = 15);
+    long? MaxReservedTokens = null, int MaxConversations = 100, int MaxMessages = 32, int MaxMessageBytes = InvestigationLimits.MaximumMessageBytes,
+    int QueueCapacity = 8, int MaxChildren = 1, int MaxDepth = 1, int HeartbeatSeconds = 15)
+{
+    public const int MaximumMessageBytes = 65536;
+}
 public sealed record CollaborationConfig(bool Enabled, CommunicationGrant[] Grants, InvestigationLimits? Limits = null);
 public sealed record CreateInvestigation(string Question, string IdempotencyKey);
 public sealed record DelegateInvestigation(string TaskId, string ClaimId, string Message, string IdempotencyKey);
-public sealed record CompleteInvestigation(string TaskId, string ClaimId, string Answer, string? Outcome = null);
+public sealed record CompleteInvestigation(string TaskId, string ClaimId, string Answer, string? Outcome = null, string? Details = null);
 public sealed record FailInvestigation(string TaskId, string ClaimId, string Code, string? Summary = null);
 public sealed record ConversationEvidence(string Source, string Node, string Resource, string Classification, string Summary,
     DateTimeOffset? Timestamp = null, int? FreshnessSeconds = null);

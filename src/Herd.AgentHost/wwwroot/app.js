@@ -1,3 +1,4 @@
+import {updateTaskCard, agentTask, updateRequestList} from '/task-card.js';
 'use strict';
 const roles = {
   suricata: {name:'Suricata', mark:'S', subtitle:'Salud del host', purpose:'Salud, capacidad y servicios de Bastion.', greeting:'Una vista clara de tu infraestructura.', prompts:[['Estado de Bastion','Revisa recursos, servicios y alertas actuales.'],['Capacidad disponible','¿Hay presión de memoria, disco o procesos?']]},
@@ -41,47 +42,86 @@ function tab(name) { for (const button of document.querySelectorAll('[role=tab]'
 const tabs = [...document.querySelectorAll('[role=tab]')];
 for (const [index, button] of tabs.entries()) { button.addEventListener('click', () => tab(button.id.slice(4))); button.addEventListener('keydown', event => { if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return; event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length; tabs[next].click(); tabs[next].focus(); }); }
 function renderHistory() {
-  const host = $('#history'); host.replaceChildren();
-  if (!history.length) { host.append(el('p', 'Tus consultas aparecerán aquí. Solo en esta sesión del navegador.', 'sidebar-empty')); return; }
-  for (const entry of history) { const button = el('button', entry.question.slice(0, 70), 'history-item' + (entry.key === currentHistory ? ' active' : '')); button.title = entry.question; button.append(el('small', time(entry.at))); button.addEventListener('click', () => { if (busy) return; currentHistory = entry.key; renderConversation(entry); renderHistory(); tab('chat'); document.body.classList.remove('menu-open', 'inspect-open'); $('#menu-toggle').setAttribute('aria-expanded', false); $('#inspector-toggle').setAttribute('aria-expanded', false); if (entry.executionId) selectRun(entry.executionId, false); }); host.append(button); }
+  const host=$('#history');
+  if(!history.length){host.replaceChildren(el('p','Tus consultas aparecerán aquí. Historial guardado en el servidor.','sidebar-empty'));return;}
+  updateRequestList(host,history.map(entry=>({id:entry.key,kind:'individual',agent:agent.name,question:entry.question,status:entry.taskData?.status || entry.status,created:entry.at,entry})),
+    currentHistory,'history-item',item=>{if(busy)return;openRequest(item.entry);$('#menu-toggle').setAttribute('aria-expanded',false);$('#inspector-toggle').setAttribute('aria-expanded',false);});
 }
 function renderEmpty() {
+  delete $('#messages').taskSignature;delete $('#messages').dataset.taskId;
   const info = roles[agent.name]; const empty = el('div', undefined, 'empty-conversation'); empty.append(el('div', '✳', 'empty-mark'), el('h2', info.greeting), el('p', 'Consulta las observaciones del agente y sigue cada ejecución: herramientas, tokens, tiempos y decisiones de acceso.'));
   const suggestions = el('div', undefined, 'suggestions'); for (const [title, prompt] of info.prompts) { const button = el('button', undefined, 'suggestion'); const heading = el('strong', title); heading.append(el('b', '↗')); button.append(heading, el('span', prompt)); button.addEventListener('click', () => { input.value = prompt; input.focus(); }); suggestions.append(button); } empty.append(suggestions); $('#messages').replaceChildren(empty);
 }
-// Deliberately render a small Markdown subset through text nodes; model HTML is never executable.
-function inline(host, text) {
-  const pattern = /(\*\*([^*\n]+)\*\*|`([^`\n]+)`)/g; let end = 0;
-  for (const match of text.matchAll(pattern)) { host.append(document.createTextNode(text.slice(end, match.index))); host.append(el(match[2] ? 'strong' : 'code', match[2] || match[3])); end = match.index + match[0].length; }
-  host.append(document.createTextNode(text.slice(end)));
-}
-function markdown(text) {
-  const root = el('div'); const lines = String(text).slice(0, 65536).split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]; if (!line.trim()) continue;
-    if (/^\s*```/.test(line)) { const code = []; while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i]); const pre = el('pre'); pre.append(el('code', code.join('\n'))); root.append(pre); continue; }
-    if (line.includes('|') && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[i+1])) { const wrapper = el('div', undefined, 'table-scroll'); const table = el('table'); const header = el('thead'); const headers = line.replace(/^\s*\||\|\s*$/g, '').split('|'); const tr = el('tr'); for (const cell of headers) { const th = el('th'); inline(th, cell.trim()); tr.append(th); } header.append(tr); table.append(header); const body = el('tbody'); i++; while (i + 1 < lines.length && lines[i+1].includes('|') && lines[i+1].trim()) { const row = el('tr'); for (const cell of lines[++i].replace(/^\s*\||\|\s*$/g, '').split('|')) { const td = el('td'); inline(td, cell.trim()); row.append(td); } body.append(row); } table.append(body); wrapper.append(table); root.append(wrapper); continue; }
-    const heading = line.match(/^#{1,6}\s+(.+)/); if (heading) { const node = el('h3'); inline(node, heading[1]); root.append(node); continue; }
-    const bullet = line.match(/^\s*(?:[-*]|\d+\.)\s+(.+)/); if (bullet) { let list = root.lastElementChild; const ordered = /^\s*\d+\./.test(line); if (!list || list.tagName !== (ordered ? 'OL' : 'UL')) { list = el(ordered ? 'ol' : 'ul'); root.append(list); } const item = el('li'); inline(item, bullet[1]); list.append(item); continue; }
-    const p = el('p'); inline(p, line); root.append(p);
-  }
-  return root;
-}
-function message(label, text, type, at) { const article = el('article', undefined, 'message ' + type); const heading = el('div', undefined, 'message-heading'); heading.append(el('span', type === 'user' ? 'Tú' : roles[agent.name].mark, 'message-icon'), el('span', label), el('time', time(at))); const content = el('div', undefined, 'message-content'); if (type === 'user') content.textContent = text; else content.append(markdown(text)); article.append(heading, content); return article; }
 async function copy(text, button) { try { if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text); else { const buffer = el('textarea', text, 'sr-only'); document.body.append(buffer); buffer.select(); if (!document.execCommand('copy')) throw Error(); buffer.remove(); } button.textContent = 'Copiado'; setTimeout(() => { button.textContent = 'Copiar respuesta'; }, 1800); } catch { button.textContent = 'No se pudo copiar'; } }
 function renderConversation(entry) {
-  const host = $('#messages'); host.replaceChildren(message('Tú', entry.question, 'user', entry.at)); const answer = message(roles[agent.name].name, entry.answer, 'assistant', entry.at); const footer = el('div', undefined, 'message-footer'); const copyButton = el('button', 'Copiar respuesta', 'text-button'); copyButton.addEventListener('click', () => copy(entry.answer, copyButton)); footer.append(copyButton); if (entry.executionId) { const button = el('button', 'Ver ejecución ↗', 'text-button'); button.addEventListener('click', () => { selectRun(entry.executionId, true); }); footer.append(button, el('span', entry.executionId.slice(0, 8), 'mono')); } answer.append(footer); host.append(answer);
+  const task = entry.taskData ? agentTask(entry.taskData) : {id:entry.executionId || entry.key, agent:agent.name, question:entry.question,
+    status:entry.status || 'returned', created:entry.started || null, finished:entry.at, answer:entry.answer, events:[], evidence:[], usage:null};
+  updateTaskCard($('#messages'),task);
+  const answer = $('#messages .message.assistant');
+  if(answer && !answer.querySelector('.message-footer')) {
+    const footer=el('div',undefined,'message-footer'),copyButton=el('button','Copiar respuesta','text-button');
+    copyButton.addEventListener('click',()=>copy(entry.taskData?.answer || entry.answer,copyButton));footer.append(copyButton);
+    if(entry.executionId){const button=el('button','Ver ejecución ↗','text-button');button.addEventListener('click',()=>selectRun(entry.executionId,true));footer.append(button);}
+    answer.append(footer);
+  }
 }
-$('#new-query').addEventListener('click', () => { if (busy || !agent) return; currentHistory = null; selection = null; renderHistory(); renderEmpty(); renderActivity(); input.value = ''; tab('chat'); document.body.classList.remove('menu-open', 'inspect-open'); $('#menu-toggle').setAttribute('aria-expanded', false); $('#inspector-toggle').setAttribute('aria-expanded', false); input.focus(); });
+let requestKey=null, requestStarted=null, taskSelectionVersion=0, selectionPoll, historyReadVersion=0;
+async function loadRequestHistory(follow = false) {
+  const version=++historyReadVersion;
+  try {
+    const response=await fetch('/api/tasks',{cache:'no-store'});if(!response.ok)throw Error();
+    const items=await response.json();if(version!==historyReadVersion)return;
+    const retained=items.map(item=>({key:item.id,executionId:item.id,question:item.question,at:item.created,status:item.status,requestKey:item.requestKey,retained:true}));
+    const known=new Set(retained.map(item=>item.executionId));history=[...retained,...history.filter(item=>!known.has(item.executionId))].slice(0,1000);
+    renderHistory();$('#query-history-note').hidden=true;
+    if(follow && requestKey){const own=retained.find(item=>item.requestKey===requestKey);if(own){currentHistory=own.key;await openRequest(own,false);}}
+  } catch {if(version===historyReadVersion){$('#query-history-note').hidden=false;$('#query-history-note').textContent='No se pudo actualizar el historial del servidor. Se conserva la última vista recibida.';}}
+}
+async function openRequest(entry, navigate = true) {
+  clearTimeout(selectionPoll);const version=++taskSelectionVersion;
+  try {
+    if(entry.retained){const response=await fetch('/api/tasks/'+encodeURIComponent(entry.executionId),{cache:'no-store'});if(!response.ok)throw Error();entry.taskData=await response.json();entry.answer=entry.taskData.answer;}
+    if(version!==taskSelectionVersion)return;
+    currentHistory=entry.key;renderConversation(entry);renderHistory();
+    if(navigate){tab('chat');document.body.classList.remove('menu-open','inspect-open');}
+    if(entry.executionId)selectRun(entry.executionId,false);
+    if(entry.taskData?.status==='running' && !busy)selectionPoll=setTimeout(()=>openRequest(entry,false),5000);
+  } catch {if(version===taskSelectionVersion){$('#query-history-note').hidden=false;$('#query-history-note').textContent='La petición no se pudo cargar. Puedes volver a seleccionar su entrada para reintentar la lectura.';}}
+}
+$('#new-query').addEventListener('click', () => { if (busy || !agent) return; clearTimeout(selectionPoll); taskSelectionVersion++; requestKey=null; currentHistory = null; selection = null; renderHistory(); renderEmpty(); renderActivity(); input.value = ''; tab('chat'); document.body.classList.remove('menu-open', 'inspect-open'); $('#menu-toggle').setAttribute('aria-expanded', false); $('#inspector-toggle').setAttribute('aria-expanded', false); input.focus(); });
 input.addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); $('#query-form').requestSubmit(); } });
 document.addEventListener('keydown', event => { if (event.key.toLowerCase() === 'n' && !event.ctrlKey && !event.metaKey && event.altKey && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) $('#new-query').click(); });
 $('#query-form').addEventListener('submit', async event => {
   event.preventDefault(); const question = input.value.trim(); if (!agent || busy || !question) return;
   busy = true; $('#send').disabled = true; currentHistory = null; selection = null; tab('chat'); renderHistory();
-  const start = Date.now(); const pending = el('div', undefined, 'pending'); pending.append(el('span', undefined, 'pending-dot'), el('span', 'Consultando observaciones y preparando respuesta…')); const elapsed = el('small', '0 s'); pending.append(elapsed); $('#messages').replaceChildren(message('Tú', question, 'user', new Date().toISOString()), pending); queryTimer = setInterval(() => { elapsed.textContent = Math.floor((Date.now() - start) / 1000) + ' s'; }, 1000);
-  try { const response = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:question})}); const result = await response.json(); if (!response.ok || !result.answer) throw Error(result.error || 'No se pudo completar la consulta. Revisa los límites y el estado del agente.'); const entry = {key:Date.now().toString(36), at:new Date().toISOString(), question, answer:result.answer, executionId:result.executionId}; history = [entry, ...history].slice(0, 20); store('sessionStorage', 'herd.queries', history); currentHistory = entry.key; input.value = ''; renderConversation(entry); renderHistory(); selection = entry.executionId || null; }
-  catch (error) { pending.replaceWith(el('p', error.message || 'No se pudo contactar con el agente. Puedes volver a intentarlo.', 'error-message')); }
-  finally { clearInterval(queryTimer); busy = false; $('#send').disabled = false; await refresh(); }
+  requestStarted=new Date().toISOString();requestKey='query-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
+  const key=requestKey;let queryError=null,rejectionStatus='uncertain',stopPolling=false;
+  updateTaskCard($('#messages'),{id:key,agent:agent.name,question,status:'submitting',created:requestStarted,events:[],evidence:[]});
+  clearTimeout(selectionPoll);taskSelectionVersion++;
+  async function pollQuery(){
+    if(stopPolling || requestKey!==key)return;
+    await loadRequestHistory(true);
+    if(!stopPolling && requestKey===key)queryTimer=setTimeout(pollQuery,5000);
+  }
+  queryTimer=setTimeout(pollQuery,5000);
+  try {
+    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,requestId:key,retainPublicQuery:true})});
+    const result=await response.json();if(!response.ok || !result.answer){if(['history-unavailable','history-admission-blocked','agent-busy'].includes(result.code))rejectionStatus='not-accepted';throw Error(result.error || 'No se pudo completar la consulta.');}
+    const entry={key:result.executionId,at:new Date().toISOString(),started:requestStarted,question,answer:result.answer,executionId:result.executionId,status:'returned'};
+    history=[entry,...history.filter(item=>item.executionId!==entry.executionId)].slice(0,1000);store('sessionStorage','herd.queries',history.filter(item=>typeof item.answer==='string').slice(0,20));
+    currentHistory=entry.key;if(input.value.trim()===question)input.value='';renderConversation(entry);renderHistory();selection=entry.executionId;
+  } catch(error) {
+    queryError=error.message || 'No se pudo contactar con el agente. Revisa el historial antes de enviar de nuevo.';
+    updateTaskCard($('#messages'),{id:key,agent:agent.name,question,status:rejectionStatus,created:requestStarted,finished:new Date().toISOString(),events:[],evidence:[]});
+  } finally {
+    stopPolling=true;clearTimeout(queryTimer);taskSelectionVersion++;await loadRequestHistory(true);busy=false;$('#send').disabled=false;requestKey=null;
+    const completedView=$('#messages').dataset.taskId;
+    const selected=history.find(entry=>entry.key===currentHistory);
+    if(selected?.taskData?.status==='running')selectionPoll=setTimeout(()=>openRequest(selected,false),5000);
+    await refresh();
+    if(queryError && $('#messages').dataset.taskId===completedView)$('#messages').append(el('p',queryError,'error-message'));
+  }
+
 });
 function svg(tag, attributes = {}) { const node = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value); return node; }
 function chart(samples) {
@@ -122,7 +162,7 @@ function renderActivity() {
 }
 function renderCapabilities() {
   for (const capability of agent.capabilities) { const item = el('div', undefined, 'capability'); const body = el('div'); body.append(el('code', capability), el('small', 'Solicitada en el manifiesto · Se autoriza en cada llamada')); item.append(el('span', '⌁', 'capability-symbol'), body); $('#capabilities').append(item); }
-  for (const [label, value] of [['Duración máxima',agent.budgets.maxRunSeconds + ' s'],['Tokens de salida por llamada',agent.budgets.maxOutputTokens],['Llamadas a herramientas',agent.budgets.maxToolCalls],['Iteraciones máximas',agent.budgets.maxIterations],['Ejecuciones por hora',agent.budgets.maxRunsPerHour],['Reintentos',agent.budgets.maxRetries]]) { const item = el('div'); item.append(el('dt', label), el('dd', String(value))); $('#budgets').append(item); }
+  for (const [label, value] of [['Duración máxima',agent.budgets.maxRunSeconds + ' s'],['Tope de tokens de salida',agent.budgets.maxOutputTokens ?? 'Sin tope de Herd'],['Llamadas a herramientas',agent.budgets.maxToolCalls],['Iteraciones máximas',agent.budgets.maxIterations],['Ejecuciones por hora',agent.budgets.maxRunsPerHour],['Reintentos',agent.budgets.maxRetries]]) { const item = el('div'); item.append(el('dt', label), el('dd', String(value))); $('#budgets').append(item); }
 }
 async function refresh() {
   if (refreshing || !agent) return; refreshing = true; clearTimeout(pollTimer);
@@ -131,7 +171,7 @@ async function refresh() {
   finally { refreshing = false; pollTimer = setTimeout(() => { if (!document.hidden) refresh(); else pollTimer = setTimeout(refresh, 15000); }, 10000); }
 }
 async function initialize() {
-  try { const response = await fetch('/api/agent'); if (!response.ok) throw Error(); agent = await response.json(); try { const roster = await fetch('/api/roster'); if (roster.ok) renderRoster(await roster.json()); } catch {} const info = roleInfo(agent.name); $('#edit-agent').href = `http://${location.hostname}:17640/?agent=${encodeURIComponent(agent.name)}`; document.title = `${info.name} · Herd`; $('#name').textContent = info.name; $('#breadcrumb-name').textContent = info.name; $('#purpose').textContent = info.purpose; $('#emblem').textContent = info.mark; $(`[data-agent="${agent.name}"]`)?.setAttribute('aria-current', 'page'); for (const node of agent.nodes) $('#scope').append(el('span', node)); history = readStorage('sessionStorage', 'herd.queries', []); if (!Array.isArray(history)) history = []; history = history.filter(e => e && typeof e.key === 'string' && typeof e.question === 'string' && typeof e.answer === 'string' && e.question.length <= 4096 && e.answer.length <= 65536).slice(0,20); renderHistory(); renderEmpty(); renderCapabilities(); await refresh(); }
+  try { const response = await fetch('/api/agent'); if (!response.ok) throw Error(); agent = await response.json(); try { const roster = await fetch('/api/roster'); if (roster.ok) renderRoster(await roster.json()); } catch {} const info = roleInfo(agent.name); $('#edit-agent').href = `http://${location.hostname}:17640/?agent=${encodeURIComponent(agent.name)}`; document.title = `${info.name} · Herd`; $('#name').textContent = info.name; $('#breadcrumb-name').textContent = info.name; $('#purpose').textContent = info.purpose; $('#emblem').textContent = info.mark; $(`[data-agent="${agent.name}"]`)?.setAttribute('aria-current', 'page'); for (const node of agent.nodes) $('#scope').append(el('span', node)); history = readStorage('sessionStorage', 'herd.queries', []); if (!Array.isArray(history)) history = []; history = history.filter(e => e && typeof e.key === 'string' && typeof e.question === 'string' && typeof e.answer === 'string' && e.question.length <= 4096 && e.answer.length <= 65536).slice(0,20); renderHistory(); renderEmpty(); renderCapabilities(); await loadRequestHistory(); await refresh(); }
   catch { $('#status').textContent = 'No disponible'; $('#status').classList.add('offline'); $('#purpose').textContent = 'No se pudo cargar el agente. Recarga la página para volver a intentarlo.'; $('#send').disabled = true; }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && agent) refresh(); });

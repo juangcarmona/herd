@@ -40,7 +40,12 @@ be confused with the isolated runtime.
 The AgentHost console proxies only its own kernel-authenticated metadata endpoint.
 The control plane owns bounded inference measurements, execution finish metadata
 and audit projections. These contain no raw prompts, responses or credentials.
-The browser keeps recent query content only in its own session storage. UI polling
+TaskHistory separately retains bounded public operator questions and responses as
+private product state; it authenticates writes against the owning execution. The
+operator listener exposes a shared summary index, while agent history projections
+include only the authenticated principal. Browser session entries remain a legacy
+fallback and are not silently imported. The shared DOM task-card renderer presents
+public results and recorded activity without treating them as model instructions. UI polling
 never invokes a model or collector, and cannot select another agent principal.
 
 The trusted gateway also owns an optional LAN operator console for agent

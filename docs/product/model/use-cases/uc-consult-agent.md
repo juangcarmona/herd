@@ -10,6 +10,7 @@ governed-by:
 - BR-EXACT-GRANTS
 - BR-BOUNDED-EXECUTION
 - BR-INFERENCE-ADMISSION
+- BR-DURABLE-EXCHANGE
 provenance:
   source: src/Herd.AgentHost/Program.cs
   confidence: high
@@ -31,9 +32,10 @@ An operator-managed configuration and eligible authenticated runtime are availab
 ## Main Flow
 
 1. The operator selects the specialist and submits a bounded question.
-2. The specialist starts its own authenticated execution.
+2. The specialist starts its own authenticated execution and records the public question before inference.
 3. Authorized tools return scoped observations.
-4. The specialist returns a response and measured execution metadata.
+4. The specialist records and returns its public response with measured execution metadata.
+5. The operator inspects the task card and shared request history without invoking tools or inference.
 
 ## Alternative Flows
 
@@ -45,4 +47,4 @@ Authorization, validation, deadline and admission failures terminate or deny the
 
 ## Postconditions
 
-The response and metadata are available; browser query content is session-local, not durable semantic memory.
+The public question, response and termination are retained in private operator-owned history, shared by trusted-LAN operators. They remain separate from telemetry and are never reused automatically as model context. In-flight work interrupted by restart becomes uncertain and is never replayed automatically. History admission fails before inference if bounded durable storage is unavailable or full.

@@ -151,7 +151,7 @@ implementation acceptance. Test grants are temporary fixtures, never live policy
 ## Applied narrow product contract
 
 <!-- pdac:cite id="BR-COMMUNICATION-AUTHORITY" digest="sha256:9ce561207f4227f8633df964ca877a01f5a3463dc2b7bcf9d66e48031d246e73" -->
-<!-- pdac:cite id="BR-DELEGATION-BUDGET" digest="sha256:da405a8fe141704e52736dca2c6a8b6a6e6da87cc16dbaac16e06554c3bad759" -->
+<!-- pdac:cite id="BR-DELEGATION-BUDGET" digest="sha256:39663cb016cec81260079fc237e8f7b7ef9b4a0c6e0af72e58692d6695fc18f7" -->
 <!-- pdac:cite id="BR-DURABLE-EXCHANGE" digest="sha256:d9365f1709c1c518f021c3122120f0d304afd8c5f608b5562577fe68caf0495a" -->
 <!-- pdac:cite id="BR-HUMAN-CONTROL" digest="sha256:b753c69faca2282592dfc6e0764451e0f4fcbccd7cda5e792d1f156274bea1e7" -->
 <!-- pdac:cite id="UC-COLLABORATIVE-INVESTIGATION" digest="sha256:3d1df3468390fe429999ed4e8312db58a2170183138192724f987f234f7fbfa2" -->
@@ -161,3 +161,7 @@ implementation acceptance. Test grants are temporary fixtures, never live policy
 <!-- pdac:cite id="FR-DURABLE-CONVERSATION" digest="sha256:b9f9b4efd7f36136111de599a3ba01cc3bcb1143c67b870e7546f1d72e877c55" -->
 <!-- pdac:cite id="FR-SHARED-INVESTIGATION-BUDGET" digest="sha256:5aa678e7f5161b2491096ebeba4a57ce356a0704593b0b57f7be5223768264c5" -->
 <!-- pdac:cite id="FR-CANCEL-COLLABORATION" digest="sha256:47e2f41d0e20774a81f2d51f2c6979e3b67ddcb12e13c1e8d295f0615d7af01d" -->
+
+## Token policy update
+
+CHG-SOFT-RESPONSE-LENGTH supersedes the mandatory token allowance in this historical implementation. Local token ceilings are now optional; finite model/tool counts, deadlines, cancellation and authorization remain enforced. The original delivery evidence above describes its original revision.

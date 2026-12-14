@@ -44,3 +44,12 @@ model failures open a temporary circuit and retries are bounded with backoff.
 The simulation exercises fresh monitor evidence → structured proposal → policy →
 synthetic incident transition → verification → knowledge/receipt. No natural
 language recommendation grants authority.
+
+
+Served operator queries record their public question in TaskHistory after execution
+admission and before inference. A durable public result is stored before returning
+it to the caller. The existing run is closed independently in the finalizer. A
+storage/capacity failure before question acceptance prevents inference. Restart
+marks interrupted public queries uncertain and does not replay them. Individual
+and collaborative history are merged only in the trusted-LAN operator read view;
+this projection grants no execution, model or infrastructure capability.

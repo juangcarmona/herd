@@ -51,6 +51,8 @@ if (args.Contains("--serve"))
     });
     web.MapGet("/", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/index.html")), "text/html"));
     web.MapGet("/app.css", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/app.css")), "text/css"));
+    web.MapGet("/task-card.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/task-card.js")), "text/javascript"));
+    web.MapGet("/task-card.css", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/task-card.css")), "text/css"));
     web.MapGet("/app.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/app.js")), "text/javascript"));
     web.MapGet("/text-size.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/text-size.js")), "text/javascript"));
     web.MapGet("/api/agent", () => Results.Json(new { name = agent.Name, agent.Nodes, capabilities = agent.RequestedCapabilities,
@@ -64,6 +66,31 @@ if (args.Contains("--serve"))
             using var probe = LocalTransport.Client(socket);
             using var response = await probe.GetAsync("/telemetry", timeout.Token);
             return response.IsSuccessStatusCode ? Results.Text(await response.Content.ReadAsStringAsync(timeout.Token), "application/json") : Results.StatusCode((int)response.StatusCode);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { return Results.StatusCode(503); }
+    });
+    web.MapGet("/api/tasks", async Task<IResult> (HttpContext context) =>
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+            timeout.CancelAfter(TimeSpan.FromSeconds(4));
+            using var probe = LocalTransport.Client(socket);
+            using var response = await probe.GetAsync("/tasks", timeout.Token);
+            return Results.Text(await response.Content.ReadAsStringAsync(timeout.Token), "application/json", statusCode: (int)response.StatusCode);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { return Results.StatusCode(503); }
+    });
+    web.MapGet("/api/tasks/{id}", async Task<IResult> (string id, HttpContext context) =>
+    {
+        if (!Guid.TryParseExact(id, "N", out _)) return Results.BadRequest();
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+            timeout.CancelAfter(TimeSpan.FromSeconds(4));
+            using var probe = LocalTransport.Client(socket);
+            using var response = await probe.GetAsync("/tasks/" + id, timeout.Token);
+            return Results.Text(await response.Content.ReadAsStringAsync(timeout.Token), "application/json", statusCode: (int)response.StatusCode);
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { return Results.StatusCode(503); }
     });
@@ -94,9 +121,31 @@ if (args.Contains("--serve"))
         ChatInput input;
         try { input = Wire.Parse<ChatInput>(await new StreamReader(context.Request.Body).ReadToEndAsync(context.RequestAborted)); }
         catch (JsonException) { return Results.BadRequest(new { error = "Solicitud inválida." }); }
-        if (string.IsNullOrWhiteSpace(input.Message) || input.Message.Length > 4096) return Results.BadRequest(new { error = "Escribe una consulta de hasta 4096 caracteres." });
-        if (!await busy.WaitAsync(0, context.RequestAborted)) return Results.Conflict(new { error = "El agente está atendiendo otra consulta." });
-        try { return Results.Json(await Run(input.Message, null, context.RequestAborted)); }
+        if (string.IsNullOrWhiteSpace(input.Message) || input.Message.Length > 4096 || (input.RequestId is not null && !Configuration.IsId(input.RequestId)) || (input.RetainPublicQuery && input.RequestId is null)) return Results.BadRequest(new { error = "Escribe una consulta de hasta 4096 caracteres con un identificador válido." });
+        if (input.RetainPublicQuery)
+        {
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+                timeout.CancelAfter(TimeSpan.FromSeconds(4));
+                using var probe = LocalTransport.Client(socket);
+                var index = Wire.Parse<RequestSummary[]>(await probe.GetStringAsync("/tasks", timeout.Token));
+                var accepted = index.SingleOrDefault(task => task.RequestKey == input.RequestId);
+                if (accepted is not null)
+                {
+                    var retained = Wire.Parse<AgentTask>(await probe.GetStringAsync("/tasks/" + accepted.Id, timeout.Token));
+                    if (retained.Question != input.Message) return Results.Conflict(new { error = "El identificador ya corresponde a otra pregunta.", code = "request-key-conflict" });
+                    if (retained.Status == "returned") return Results.Json(new Assessment(retained.Answer!, retained.Id));
+                    return Results.Conflict(new { error = "La petición ya está guardada. Consulta su estado en el historial antes de enviar otra.", executionId = retained.Id, retained.Status });
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+            { return Results.Json(new { error = "No se pudo comprobar el historial. No se inició otra consulta al modelo.", code = "history-unavailable" }, statusCode: 503); }
+        }
+        if (!await busy.WaitAsync(0, context.RequestAborted)) return Results.Conflict(new { error = "El agente está atendiendo otra consulta.", code = "agent-busy" });
+        try { return Results.Json(await Run(input.Message, null, context.RequestAborted, input.RequestId, input.RetainPublicQuery)); }
+        catch (HistoryAdmissionException)
+        { return Results.Json(new { error = "No se pudo guardar la petición. No se inició la consulta al modelo. Revisa la disponibilidad o capacidad del historial.", code = "history-admission-blocked" }, statusCode: 503); }
         catch (OperationCanceledException) { return Results.Json(new { error = "La consulta se ha cancelado o ha agotado su tiempo." }, statusCode: 408); }
         catch (Exception ex) when (ex is HttpRequestException or ClientResultException or IOException or InvalidOperationException)
         { web.Logger.LogWarning("Agent {Agent} request failed: {ErrorType}", agent.Name, ex.GetType().Name); return Results.Json(new { error = "No se pudo completar la consulta. Revisa el estado y los límites del agente en Aspire." }, statusCode: 503); }
@@ -114,20 +163,29 @@ if (args.Contains("--serve"))
     return;
 }
 Console.WriteLine((await Run(Value("--prompt") ?? "Read your authorized observations and provide one concise evidence-based assessment. State unavailable data explicitly.", Value("--event"), CancellationToken.None)).Answer);
-async Task<Assessment> Run(string prompt, string? eventOverride, CancellationToken requestCancellation)
+async Task<Assessment> Run(string prompt, string? eventOverride, CancellationToken requestCancellation, string? requestId = null, bool retainPublicQuery = false)
 {
     using var fresh = args.Contains("--serve") ? LocalTransport.Client(socket) : null;
     var client = fresh ?? startup;
 // A local advisory lock complements the independent gateway's persistent per-agent concurrency budget.
 using var ownLock = new FileStream(Path.Combine(state, "run.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-var eventId = eventOverride ?? "manual-" + Guid.NewGuid().ToString("N");
+var eventId = eventOverride ?? requestId ?? "manual-" + Guid.NewGuid().ToString("N");
 using var begin = await client.PostAsJsonAsync("/runs", new BeginRun(eventId), Wire.Json); begin.EnsureSuccessStatusCode();
 var ticket = Wire.Parse<RunTicket>(await begin.Content.ReadAsStringAsync());
 client.DefaultRequestHeaders.Add("X-Herd-Execution", ticket.ExecutionId);
 using var cancel = new CancellationTokenSource(ticket.Deadline - DateTimeOffset.UtcNow);
 using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel.Token, requestCancellation);
+bool recordPublicQuery = retainPublicQuery && args.Contains("--serve") && eventOverride is null;
+bool historyAccepted = false, historyCompleted = false;
+string failureStatus = "failed";
 try
 {
+    if (recordPublicQuery)
+    {
+        using var recorded = await client.PostAsJsonAsync($"/tasks/{ticket.ExecutionId}", new RecordTaskQuestion(prompt, requestId), Wire.Json, linked.Token);
+        if (!recorded.IsSuccessStatusCode) throw new HistoryAdmissionException();
+        historyAccepted = true;
+    }
     var tools = HomeAssistantTools.Create(agent, ticket, client, linked.Token);
     tools.AddRange(DomusMindTools.Create(agent, ticket, client, linked.Token));
     var genericCapabilities = agent.RequestedCapabilities.Where(capability =>
@@ -150,10 +208,15 @@ try
     using var chat = openai.GetChatClient(agent.InferenceProfile).AsIChatClient().AsBuilder()
         .UseFunctionInvocation(configure: c => c.MaximumIterationsPerRequest = agent.Budgets.MaxIterations).Build();
     using var skills = new AgentSkillContext(agent, description.Skills);
+    var presentation = recordPublicQuery
+        ? "\nHuman-facing operator presentation: preserve any declared machine-readable output contract; do not add prose outside it. " +
+            "Otherwise lead with a concise conclusion and use Markdown tables for repeated sensor readings or agenda entries when supported by evidence. " +
+            "Keep unknown values and missing evidence explicit; never invent rooms, times, readings or source freshness."
+        : "";
     var ai = chat.AsAIAgent(new ChatClientAgentOptions
     {
         Name = agent.Name, AIContextProviders = skills.Provider is null ? [] : [skills.Provider],
-        ChatOptions = new() { Instructions = skills.RequiredInstructions + description.Instructions + ExecutionBudgetContext.Describe(agent, ticket) +
+        ChatOptions = new() { Instructions = skills.RequiredInstructions + description.Instructions + ExecutionBudgetContext.Describe(agent, ticket) + presentation +
             "\nAuthenticated runtime definition; use exact capability and node identifiers. Requested capabilities remain subject to independent gateway grants.\n" +
             JsonSerializer.Serialize(new { agent.Name, agent.Nodes, agent.RequestedCapabilities }, Wire.Json), Tools = tools,
             MaxOutputTokens = agent.Budgets.MaxOutputTokens, Temperature = 0.1f }
@@ -161,18 +224,37 @@ try
     var input = prompt;
     if (input.Length > 4096) throw new ArgumentException("Prompt size limit.");
     var result = await ai.RunAsync(input, cancellationToken: linked.Token);
-    // Persist only operational metadata; operator-visible response is not durable raw model memory.
+    if (recordPublicQuery)
+    {
+        using var saved = await client.PostAsJsonAsync($"/tasks/{ticket.ExecutionId}/result",
+            new RecordTaskResult("returned", result.Text), Wire.Json, linked.Token);
+        saved.EnsureSuccessStatusCode(); historyCompleted = true;
+    }
+    // Operational metadata only; the public result is retained separately as operator product data.
     File.WriteAllText(Path.Combine(state, "last-run.json"), JsonSerializer.Serialize(new { ticket.ExecutionId, agent.Name, completedAt = DateTimeOffset.UtcNow, status = "completed" }, Wire.Json));
     return new(result.Text, ticket.ExecutionId);
 }
+catch (OperationCanceledException) { failureStatus = "cancelled"; throw; }
 finally
 {
+    if (historyAccepted && !historyCompleted)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+            using var failed = await client.PostAsJsonAsync($"/tasks/{ticket.ExecutionId}/result",
+                new RecordTaskResult(failureStatus), Wire.Json, timeout.Token);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        { Console.Error.WriteLine("Public task termination not acknowledged; retained history remains uncertain."); }
+    }
     try { using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)); using var close = await client.PostAsync($"/runs/{ticket.ExecutionId}/close", null, timeout.Token); }
     catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { Console.Error.WriteLine("Run close not acknowledged; gateway deadline remains authoritative."); }
 }
 }
 string? Value(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
 
-sealed record ChatInput(string Message);
+sealed record ChatInput(string Message, string? RequestId = null, bool RetainPublicQuery = false);
 
 sealed record Assessment(string Answer, string ExecutionId);
+sealed class HistoryAdmissionException : InvalidOperationException { }

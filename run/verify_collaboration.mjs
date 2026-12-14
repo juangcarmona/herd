@@ -26,7 +26,7 @@ try {
   await page.goto(url, {waitUntil: 'networkidle0'});
   await page.waitForFunction(() => document.querySelector('#collaboration-state').textContent.includes('disabled'));
   assert.equal(await page.$eval('#investigation-send', element => element.disabled), true);
-  assert.match(await page.$eval('#investigations-title', element => element.textContent), /connectivity/i);
+  assert.match(await page.$eval('#investigations-title', element => element.textContent), /herd/i);
   assert.match(await page.$eval('#question-help', element => element.textContent), /Shepherd/);
   await page.type('#investigation-question', 'Preserve this question while the service is disabled.');
   await page.$eval('#investigation-form', element => element.requestSubmit());
@@ -100,7 +100,7 @@ try {
   assert.equal(await page.evaluate(() => Boolean(window.__collaborationInjected)), false);
   assert.match(exchange, /<img src=x/);
   assert.equal(await page.$eval('[data-investigation-progress]', element => element.open), false);
-  assert.equal(await page.$eval('#conversation-messages > li:nth-child(2)', element => element.dataset.kind), 'answer');
+  assert(await page.$eval('#conversation-messages [data-kind=answer]', element => Boolean(element.compareDocumentPosition(document.querySelector('[data-investigation-progress]')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'The response precedes execution detail.');
   const summary = await page.$eval('#conversation-messages [data-kind="answer"] .conversation-text', element => element.textContent);
   assert(summary.length <= 720 && summary.split(/\s+/).length < 100);
   await page.click('[data-investigation-progress] > summary');
@@ -112,7 +112,7 @@ try {
   assert.equal(await page.evaluate(() => location.hash), selectedHash);
   assert.equal(await page.$eval('#conversation-messages', element => element.textContent), exchange);
   assert.equal(await page.evaluate(() => Object.values(localStorage).some(value => value.includes('Investigate the synthetic'))), false);
-  const historyCount = await page.$$eval('.conversation-item', elements => elements.length);
+  let historyCount = await page.$$eval('.conversation-item', elements => elements.length);
   for (const [width, height] of [[1500, 1100], [390, 844]]) {
     await page.setViewport({width, height, deviceScaleFactor: 1});
     for (const theme of ['dark', 'light']) {
@@ -131,6 +131,84 @@ try {
   await page.click('#tab-investigations');
   // Finish layout checks before deliberately holding the cancellation upstream.
   const textSize = await verifyTextSize(browser, page, process.env.HERD_AGENT_UI_URL);
+  // A real standalone AgentHost query and a fresh browser share durable product history.
+  const personalContext = await browser.createBrowserContext();
+  const personal = await personalContext.newPage();
+  await personal.goto(process.env.HERD_AGENT_UI_URL,{waitUntil:'networkidle0'});
+  await personal.waitForFunction(()=>!document.querySelector('#send').disabled);
+  const legacy=await personal.evaluate(async()=>{
+    const before=await (await fetch('/api/tasks')).json();
+    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'FIXTURE_MACHINE_CONTRACT preserve legacy scheduled HTTP calls'})});
+    const result=await response.json(),after=await (await fetch('/api/tasks')).json();
+    return {contract:JSON.parse(result.answer).contract,before:before.length,after:after.length};
+  });
+  assert.equal(legacy.contract,'preserved');assert.equal(legacy.after,legacy.before,'Legacy scheduled HTTP calls do not enter shared query history.');
+  let denyFirst=true,holdHistory=true;const pendingHistory=[];await personal.setRequestInterception(true);
+  personal.on('request',request=>{if(denyFirst && request.url().endsWith('/api/chat')){denyFirst=false;}else if(holdHistory && request.url().endsWith('/api/tasks'))pendingHistory.push(request);else request.continue();});
+  await personal.type('#message','FIXTURE_TASK_CARD render fictional readings with unknown data');
+  const held=personal.waitForRequest(request=>request.url().endsWith('/api/chat'));
+  const heldHistory=personal.waitForRequest(request=>request.url().endsWith('/api/tasks'));
+  await personal.click('#send');const pendingRequest=await held;
+  assert.equal(await personal.$eval('.task-card',e=>e.dataset.status),'submitting','An unacknowledged request is not labeled accepted.');
+  await heldHistory;await new Promise(resolve=>setTimeout(resolve,6500));
+  assert.equal(pendingHistory.length,1,'A stalled history read must not create overlapping polling requests.');
+  holdHistory=false;for(const request of pendingHistory)await request.respond({status:200,contentType:'application/json',body:'[]'});
+  await pendingRequest.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Synthetic history admission unavailable.',code:'history-admission-blocked'})});
+  await personal.waitForSelector('.task-card[data-status="not-accepted"]');
+  await personal.waitForFunction(()=>!document.querySelector('#send').disabled);
+  assert.match(await personal.$eval('#message',e=>e.value),/FIXTURE_TASK_CARD/);
+  await personal.click('#send');
+  await personal.waitForSelector('.task-card[data-status="returned"]',{timeout:30000});
+  await personal.waitForFunction(()=>!document.querySelector('#send').disabled);
+  assert(await personal.$('.task-card table'));
+  assert.equal(await personal.$('.task-card img'),null);
+  assert.equal(await personal.evaluate(()=>Boolean(window.__taskInjected)),false);
+  const replay=await personal.evaluate(async()=>{
+    const records=await (await fetch('/api/tasks')).json(),latest=records[0];
+    const before=await (await fetch('/api/telemetry')).json();
+    const cached=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'FIXTURE_TASK_CARD render fictional readings with unknown data',requestId:latest.requestKey,retainPublicQuery:true})});
+    const body=await cached.json();
+    const conflict=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Different question',requestId:latest.requestKey,retainPublicQuery:true})});
+    const after=await (await fetch('/api/telemetry')).json();
+    return {id:latest.id,cached:body.executionId,conflict:conflict.status,samplesBefore:before.samples.length,samplesAfter:after.samples.length};
+  });
+  assert.equal(replay.cached,replay.id);assert.equal(replay.conflict,409);assert.equal(replay.samplesAfter,replay.samplesBefore,'A retained request is not run again.');
+  await personalContext.close();
+  const freshContext=await browser.createBrowserContext(),fresh=await freshContext.newPage();
+  await fresh.goto(process.env.HERD_AGENT_UI_URL,{waitUntil:'networkidle0'});
+  await fresh.waitForSelector('.history-item');
+  await fresh.click('.history-item');await fresh.waitForSelector('.task-card[data-status="returned"]');
+  assert.match(await fresh.$eval('.task-card',e=>e.textContent),/Example room/);
+  await fresh.setViewport({width:390,height:1000});
+  for(const theme of ['light','dark']){
+    await fresh.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    assert.equal(await fresh.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await fresh.$eval('.task-card',element=>element.scrollIntoView({block:'start'}));
+    await fresh.screenshot({path:`.state/collaboration-previews/individual-390-${theme}.png`});
+  }
+  await fresh.focus('details[data-section="activity"] > summary');await fresh.keyboard.press('Space');
+  assert.equal(await fresh.$eval('details[data-section="activity"]',e=>e.open),true);
+  await freshContext.close();
+  await page.click('#refresh-investigations');
+  await page.waitForSelector('.conversation-item[data-request-kind="individual"]');
+  await page.click('.conversation-item[data-request-kind="individual"]');
+  await page.waitForSelector('.task-card[data-status="returned"]');
+  assert(await page.$('.task-card table'));
+  assert.match(await page.evaluate(()=>location.hash),/^#task=/);
+  await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.task-card[data-status="returned"]');
+  await page.screenshot({path:'.state/collaboration-previews/shared-history.png',fullPage:true});
+  await page.goto(url+selectedHash,{waitUntil:'networkidle0'});
+  await page.waitForFunction(()=>document.querySelector('#investigation-status').textContent==='Execution complete');
+  const partial=await page.$$('.conversation-item');
+  for(const item of partial){if((await item.evaluate(e=>e.textContent)).includes('FIXTURE_INSUFFICIENT')){await item.click();break;}}
+  await page.waitForSelector('.task-card[data-status="insufficient-evidence"]');
+  assert.match(await page.$eval('.task-card',e=>e.textContent),/Available result/);
+  await page.screenshot({path:'.state/collaboration-previews/partial-result.png',fullPage:true});
+  for(const item of await page.$$('.conversation-item')){if((await item.evaluate(e=>e.textContent)).includes('FIXTURE_UNSUPPORTED_HOME')){await item.click();break;}}
+  await page.waitForSelector('.task-card[data-status="failed"]');
+  assert.equal(await page.$eval('.task-agent',e=>e.textContent),'Hawk','A specialist who did not participate is not shown as a completed handoff.');
+  await page.goto(url+selectedHash,{waitUntil:'networkidle0'});await page.waitForFunction(()=>document.querySelector('#investigation-status').textContent==='Execution complete');
+  historyCount++;
   await page.click('#new-investigation');
   await page.type('#investigation-question', 'SLOW_CANCEL synthetic fixture task');
   await page.click('#investigation-send');
@@ -141,5 +219,5 @@ try {
   assert.equal(await page.$$eval('.conversation-item', elements => elements.length), historyCount + 1);
   await page.screenshot({path: '.state/collaboration-previews/cancelled-light.png', fullPage: true});
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({realOperatorApi: true, fakeInference: true, hawkSpiderExchange: true, persistedServerHistory: true, cancellation: true, retryDraftAndKey: true, literalUntrustedText: true, definitionsRetained: true, keyboard: true, viewports: [1500, 390], themes: ['dark', 'light'], textSize, scriptErrors: errors}));
+  console.log(JSON.stringify({realOperatorApi: true, fakeInference: true, hawkSpiderExchange: true, persistedServerHistory: true, standaloneFreshBrowserHistory:true, sharedHistory:true, safeResultTables:true, cancellation: true, retryDraftAndKey: true, literalUntrustedText: true, definitionsRetained: true, keyboard: true, viewports: [1500, 390], themes: ['dark', 'light'], textSize, scriptErrors: errors}));
 } finally { await browser.close(); }

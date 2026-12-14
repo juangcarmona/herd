@@ -33,8 +33,8 @@ Communication policy does not grant infrastructure access. Spider must also
 request that capability and have its own independent exact runtime grant and
 node scope. Changing an agent definition cannot grant authority. The current
 slice admits one child at depth one. Defaults bound each investigation to 120
-seconds, four model attempts, six tool attempts and 200,000 reserved tokens.
-Retries consume the shared reservation. Missing upstream usage remains unknown;
+seconds, four model attempts, six tool attempts; token ceilings are optional and unset by default.
+Retries consume the shared call allowance and any explicitly configured token reservation. Missing upstream usage remains unknown;
 a reservation is not a measured token count.
 
 Workers poll authenticated inboxes through the existing AgentHost. Hawk releases
@@ -147,3 +147,21 @@ answer. Missing finish metadata is not inferred from word count or punctuation.
 Synthetic qualification covers unsupported/unclear questions without irrelevant
 reads, insufficient evidence, oversized summaries and explicit provider truncation.
 Real-model question fit and answer adequacy require separate operator acceptance.
+
+
+## Shared request history and cards
+
+The operator history also includes served individual queries, even when
+collaboration is disabled. Selecting an individual record is a readonly operation
+and does not route it through Hawk or Spider. Both consoles use the same card,
+with the public response before activity/evidence and usage disclosures. The
+collaborative conclusion remains short; optional supporting Markdown detail is a
+separate bounded public message. Data remains literal text, including model HTML.
+See [the request history contract](agent-console.md#request-cards) for private
+storage, authenticated ownership, limits and recovery.
+
+## Response length
+
+The local GPU source definitions leave `maxOutputTokens` and `maxReservedTokensPerRun` unset (or null); `collaboration.limits.maxReservedTokens` is also optional. The gateway removes generation token fields when no explicit ceiling is configured. Existing positive settings remain enforceable, so private active/draft overrides must be inspected during promotion. Concision is requested in agent context. Long valid summaries and details remain accepted inside the 64 KiB public message envelope. Provider-reported truncation is still an incomplete response.
+
+Input byte admission and any explicit output reservation remain recorded separately from measured usage. An uncapped output has no pre-dispatch token upper bound. Deadlines, model/tool counts, scope, cancellation and shared concurrency are unchanged.

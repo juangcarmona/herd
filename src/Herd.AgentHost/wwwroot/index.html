@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light"><title>Herd · Agent console</title>
-  <link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/task-card.css"><script type="module" src="/app.js"></script>
 <script src="/text-size.js" defer></script></head>
 <body>
 <a class="skip" href="#workspace">Saltar al contenido</a>
@@ -17,7 +17,7 @@
     <div class="sidebar-divider"></div>
     <div class="section-label">CONSULTAS RECIENTES</div>
     <button class="new-query" id="new-query"><span>＋</span> Nueva consulta <kbd>Alt N</kbd></button>
-    <div id="history" class="history-list"><p class="sidebar-empty">Tus consultas aparecerán aquí.<br>Solo en esta sesión del navegador.</p></div>
+    <div id="history" class="history-list"><p class="sidebar-empty">Tus consultas aparecerán aquí.<br>Historial guardado en el servidor.</p></div>
     <div class="sidebar-bottom"><a class="external" id="aspire-sidebar" href="#">↗ &nbsp; Abrir Aspire</a><div class="host-identity"><span class="host-icon">▣</span><div><strong>Bastion</strong><small>Runtime de agentes · Docker</small></div></div></div>
   </aside>
   <header class="topbar">
@@ -27,21 +27,21 @@
   <main class="workspace" id="workspace" tabindex="-1">
     <div class="agent-heading"><div class="agent-heading-text"><div class="eyebrow">CONTROL DE INFRAESTRUCTURA</div><h1 id="name">Herd</h1><p id="purpose">Conectando con el agente…</p><div id="scope" class="scope"></div></div><div class="agent-emblem" id="emblem" aria-hidden="true">H</div></div>
     <div class="telemetry-note" id="telemetry-note" role="status" hidden></div>
-    <section class="metrics" aria-label="Métricas recientes del agente">
+    <details class="agent-metrics"><summary>Métricas del agente</summary><section class="metrics" aria-label="Métricas recientes del agente">
       <div class="metric"><div class="metric-label">Tokens procesados <span title="Uso comunicado por el modelo; puede incluir varias inferencias por consulta.">ⓘ</span></div><div class="metric-value" id="tokens">—</div><div class="metric-detail" id="token-detail">Esperando telemetría</div></div>
       <div class="metric"><div class="metric-label">Velocidad efectiva <span title="Tokens de salida divididos por tiempo de inferencia, incluido el prompt y los reintentos. Excluye la espera en cola. No es velocidad pura de decodificación.">ⓘ</span></div><div class="metric-value"><span id="throughput">—</span><small>tok/s</small></div><div class="metric-detail">Salida / tiempo de inferencia</div></div>
       <div class="metric"><div class="metric-label">Latencia mediana <span title="Mediana de las duraciones de inferencia completadas; no incluye cola ni herramientas.">ⓘ</span></div><div class="metric-value"><span id="latency">—</span><small>s</small></div><div class="metric-detail" id="latency-detail">Sin mediciones todavía</div></div>
       <div class="metric"><div class="metric-label">Ejecuciones</div><div class="metric-value" id="run-count">—</div><div class="metric-detail" id="run-detail">Últimas 24 horas · hasta 100</div></div>
-    </section>
+    </section></details>
     <div class="content-tabs" role="tablist" aria-label="Vista del agente"><button class="tab" id="tab-chat" role="tab" aria-selected="true" aria-controls="view-chat">Conversación</button><button class="tab" id="tab-runs" role="tab" aria-selected="false" aria-controls="view-runs" tabindex="-1">Ejecuciones <span id="runs-badge">0</span></button><button class="tab" id="tab-capabilities" role="tab" aria-selected="false" aria-controls="view-capabilities" tabindex="-1">Capacidades</button></div>
     <a id="edit-agent" class="text-button" href="#">Editar definición ↗</a>
     <section id="view-chat" role="tabpanel" aria-labelledby="tab-chat">
-      <div id="messages" aria-live="polite"></div>
+      <p id="query-history-note" class="telemetry-note" role="status" hidden></p><div id="messages" aria-live="polite"></div>
       <form id="query-form">
         <label class="sr-only" for="message">Consulta al agente</label><textarea id="message" placeholder="Pregunta por tu infraestructura…" maxlength="4096" required rows="3"></textarea>
         <div class="composer-footer"><span class="composer-hint"><span class="permission-dot"></span> Lecturas y propuestas <span class="desktop-only">· Ctrl + Enter para enviar</span></span><button class="send" id="send" type="submit">Enviar consulta <span>↑</span></button></div>
       </form>
-      <div class="query-disclaimer">Cada consulta es independiente. Las respuestas y consultas recientes permanecen en esta sesión del navegador.</div>
+      <div class="query-disclaimer">Cada consulta es independiente. Las preguntas y respuestas se guardan en el historial compartido con los operadores de la LAN.</div>
     </section>
     <section id="view-runs" role="tabpanel" aria-labelledby="tab-runs" hidden><div class="section-heading"><h2>Historial de ejecuciones</h2><span class="muted">Hasta 100 · últimas 24 h</span></div><p class="body-note">Selecciona una ejecución para ver sus inferencias y herramientas. Los estados de cierre no garantizan que todas las operaciones hayan tenido éxito.</p><div class="table-scroll"><table><thead><tr><th>Inicio</th><th>Ejecución</th><th>Estado</th><th>Tools</th><th>Tokens</th><th>Duración</th></tr></thead><tbody id="runs"></tbody></table></div></section>
     <section id="view-capabilities" role="tabpanel" aria-labelledby="tab-capabilities" hidden><div class="section-heading"><h2>Ámbito del agente</h2><span class="pill">Política independiente</span></div><p class="body-note">Estas capacidades se solicitan en el manifiesto. El gateway comprueba los permisos, el nodo y el recurso en cada operación.</p><div id="capabilities" class="capability-list"></div><h2 class="subheading">Límites de ejecución</h2><dl id="budgets" class="budget-grid"></dl></section>

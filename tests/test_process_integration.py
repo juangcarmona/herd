@@ -41,6 +41,7 @@ class Model(http.server.BaseHTTPRequestHandler):
     active = peak = calls = 0
     mode = 'normal'
     dolphin_instructions = ''
+    cricket_instructions = ''
     skill_requests = []
     budget_requests = []
 
@@ -67,6 +68,8 @@ class Model(http.server.BaseHTTPRequestHandler):
                 Model.skill_requests.append(data)
             if Model.mode == 'dolphin':
                 Model.dolphin_instructions = '\n'.join(m['content'] for m in messages if m['role'] == 'system' and isinstance(m.get('content'), str))
+            if Model.mode == 'cricket':
+                Model.cricket_instructions = '\n'.join(m['content'] for m in messages if m['role'] == 'system' and isinstance(m.get('content'), str))
             if data.get('tools') and (Model.mode == 'loop' or not any(m['role'] == 'tool' for m in messages)):
                 message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'tool-one', 'type': 'function', 'function': {'name': 'ReadCapability', 'arguments': json.dumps({'capability': 'system.health.read', 'node': 'bastion', 'resource': 'host'})}}]}
                 if Model.mode == 'dolphin':
@@ -189,12 +192,15 @@ class CricketIntegration(unittest.TestCase):
     def test_isolated_cricket_maf_reads_scoped_snapshot(self):
         previous = Model.mode
         Model.mode = 'cricket'
+        Model.cricket_instructions = ''
         f = Fixture('cricket')
         try:
             result = f.host('cricket', isolated=True)
             self.assertEqual(0, result.returncode, result.stderr)
             value = json.loads(result.stdout.strip())
             self.assertEqual('a' * 20, value['recommendations'][0]['id'])
+            self.assertNotIn('Human-facing operator presentation', Model.cricket_instructions)
+            self.assertNotIn('markdown table', Model.cricket_instructions.lower())
             audit = [json.loads(line) for line in (f.dir/'control/audit.jsonl').read_text().splitlines()]
             self.assertTrue(any(row['capability'] == 'conferences.opportunities.read' and row['decision'] == 'Executed' for row in audit))
             self.assertFalse(any(row['capability'] == 'system.health.read' and row['decision'] == 'Executed' for row in audit))
@@ -212,6 +218,8 @@ class DolphinIntegration(unittest.TestCase):
         try:
             result = f.host('dolphin', isolated=True)
             self.assertEqual(0, result.returncode, result.stderr)
+            self.assertNotIn('Human-facing operator presentation', Model.dolphin_instructions)
+            self.assertNotIn('markdown table', Model.dolphin_instructions.lower())
             self.assertEqual('a' * 20, json.loads(result.stdout.strip())['items'][0]['id'])
             skill = (ROOT/'.agents/skills/write-like-human/SKILL.md').read_text().split('---\n', 2)[2].strip()
             voice = (ROOT/'.agents/skills/write-like-human/references/voice.md').read_text().strip()
@@ -227,6 +235,24 @@ class DolphinIntegration(unittest.TestCase):
 
 
 class ExecutionBudgetIntegration(unittest.TestCase):
+    def test_default_generation_has_no_token_cap_but_keeps_brevity_guidance(self):
+        previous = Model.mode
+        Model.mode = 'budget-context'; Model.budget_requests = []
+        f = Fixture()
+        try:
+            result = f.host('suricata', isolated=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual(2, len(Model.budget_requests))
+            for request in Model.budget_requests:
+                self.assertNotIn('max_tokens', request)
+                self.assertNotIn('max_completion_tokens', request)
+                system = '\n'.join(m['content'] for m in request['messages'] if m['role'] == 'system')
+                self.assertIn('Brevity is a preference', system)
+                self.assertIn('execution deadline still apply', system)
+        finally:
+            Model.mode = previous
+            f.close()
+
     def test_truncated_output_is_not_executed_or_retried_and_usage_is_retained(self):
         previous = Model.mode
         Model.mode = 'truncated'

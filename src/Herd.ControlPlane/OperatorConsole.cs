@@ -15,6 +15,7 @@ internal static class OperatorConsole
             await next(context);
         });
         app.MapGet("/", () => Asset("console.html", "text/html"));
+        app.MapGet("/task-card.css", () => Asset("task-card.css", "text/css"));
         app.MapGet("/console.css", () => Asset("console.css", "text/css"));
         app.MapGet("/console-licenses.txt", () => Asset("console-licenses.txt", "text/plain"));
         app.MapGet("/console.js", () => Asset("console.js", "text/javascript"));
