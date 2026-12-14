@@ -30,3 +30,28 @@ to discover, read or control light, switch or climate entities.
 
 - **WHEN** the operator asks to switch off a light with only sensor read tools available
 - **THEN** Shepherd reports that the operation was not executed and does not offer unsupported light-state reads
+
+### Requirement: Supervised private mobile authorization
+
+The system SHALL offer a bounded private-browser authorization handoff to Home
+Assistant without collecting its password or asking for credentials in chat.
+The handoff MUST bind the callback to its one-use state and initiating browser,
+stage credentials outside Git with owner-only permissions, and preserve the
+running runtime. HA account permissions MUST be disclosed before authorization;
+agent authority remains limited by independent grants and the configured sensors.
+
+#### Scenario: Authorization and scoped state verification
+
+- **WHEN** the person signs in to HA and returns a valid callback within the private invitation window
+- **THEN** one configured sensor is verified and a separate OAuth runtime candidate is staged without service activation
+
+#### Scenario: Replayed or foreign callback
+
+- **WHEN** a callback is repeated or lacks the initiating browser cookie or correct state
+- **THEN** no authorization code is exchanged
+
+#### Scenario: Gateway renewal and withdrawal
+
+- **WHEN** an accepted OAuth file has an expiring access token
+- **THEN** only the gateway renews it at the fixed HA root while preserving the original refresh token and private storage
+- **AND** an expired local grant, deleted file, mismatched binding or rejected refresh yields unavailable without another credential source

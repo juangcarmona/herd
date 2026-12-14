@@ -75,6 +75,61 @@ AgentHost exposes their typed tools and suppresses generic legacy home-map reads
 other generic requested capabilities continue to work. A requested capability
 does not itself authorize a source request.
 
+## Authorize from a mobile browser
+
+For a supervised private-network handoff, the operator runs:
+
+```bash
+python3 run/enroll_home_assistant.py \
+  --runtime /private/runtime.candidate.json --node node-home \
+  --directory /private/new-ha-oauth \
+  --callback-root http://192.168.0.3:17648/
+```
+
+Use the actual private addresses and a new directory with an existing parent.
+The operator gives the printed one-use invitation to the person authorizing HA.
+It expires after at most 30 minutes. Open it in the same mobile browser used for
+the entire login; continue to Home Assistant and return to the callback. HA owns
+the login page and password. A browser cookie, state and exact callback origin
+bind the handoff; codes, credentials and cookies are not logged. The listener
+binds only the specified private address. Neither a public listener nor a public
+HTTP endpoint is accepted. HTTPS is supported with `--certificate` and `--key`;
+its certificate must already be trusted by the phone. HTTP is for an explicitly
+trusted private LAN/VPN only, matching the existing adapter transport contract.
+
+The flow was checked against the installed HA 2025.12.4 implementation: same-origin
+client/callback URLs are accepted, `/auth/token` issues a refresh token and refresh
+responses keep the original refresh token. That version does not enforce PKCE;
+this helper does not claim PKCE protection. See the [official authentication API](https://contributors.home-assistant.io/core/internals/auth-api/).
+
+HA authorizes the permissions of the signed-in account; its OAuth flow does not
+provide a sensor-only scope. The page makes that clear before authorization.
+Herd independently restricts actual agent operations to the configured sensor set
+and exact grants. No service call or device actuation is enabled here.
+
+An issued grant is saved as mode-0600 `tokens.json` under a new mode-0700 directory.
+After one permitted REST state passes verification, the helper writes a separate
+`runtime.candidate.json` with `tokenEnvironment: null` and an absolute
+`credentialFile`. It never edits the input runtime, installs policy, starts models
+or restarts services. If verification fails after issuance, the private issued
+record remains so the session can be revoked; no candidate is produced. The receipt
+does not certify room registry access or a Shepherd answer.
+
+The gateway accepts exactly one credential source: the existing named environment
+variable or this OAuth file. It checks private storage and binds the file to the
+node, fixed HA root and exact entity set, with a local acceptance deadline of
+30 days from enrollment. It renews expiring access tokens through that fixed HA
+root, retains HA's refresh token and saves access renewal atomically. Credentials
+are reloaded for every invocation; deletion, invalid binding, expired local grant
+or a rejected refresh fails closed without falling back to the environment.
+
+To withdraw access, revoke the session whose client URL matches this callback in
+Home Assistant's profile/security sessions, or use its `/auth/revoke` endpoint
+from a private operator tool. Remove the connection/grants from a promoted runtime
+and delete the dedicated private credential directory after recording the result.
+A fresh actual read must fail after revocation; owned fixture tests are not proof
+of household revocation. Keep that evidence separate from enrollment and deployment.
+
 ## Behavior and limits
 
 Ask which house and room when unclear. Discovery accepts the exact area name,

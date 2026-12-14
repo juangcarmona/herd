@@ -81,6 +81,17 @@ device links cannot bypass it. A denied state read makes no Home Assistant reque
 Missing connection configuration yields unavailable and cannot fall back to another
 house. Configuration and credentials remain outside agent containers and Git.
 
+Connections accept exactly one credential source: a named gateway environment
+variable, or a private OAuth credential file. A supervised private browser handoff
+uses Home Assistant's own authorization-code login and stages a separate runtime
+candidate without activating it. The file binds the node, fixed endpoint and
+exact sensor set; the gateway reloads it on every invocation, enforces its local
+expiry and renews short-lived access through the fixed `/auth/token` endpoint.
+HA issues account permissions, not a sensor-only OAuth scope; the independent
+gateway grants and entity filter remain the agent authority. No token reaches an
+agent. See the [mobile provisioning procedure](../../operations/home-assistant-api.md#authorize-from-a-mobile-browser)
+for transport, revocation and failed-issuance recovery.
+
 Requests have response-size, registry-count and deadline bounds, bounded concurrency
 and cancellation. Endpoint selection is operator-owned; redirects, proxies and
 model-selected hosts are prohibited. HTTPS uses normal certificate verification;

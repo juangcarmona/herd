@@ -10,6 +10,8 @@
 - [x] Compare three real-model fixture cases with and without the skill.
 - [x] Fix the unsupported light-state offer and repeat the comparison.
 - [x] Add private credential staging with permission and negative tests.
+- [x] Add a private mobile authorization handoff and gateway-only OAuth renewal.
+- [ ] Qualify the current mobile handoff checks and exact-head CI.
 - [ ] Observe final complete repository checks and exact-head CI.
 - [ ] Obtain applicable independent review before merge/promotion.
 - [ ] Provision the actual HA credential privately and qualify registry access.

@@ -21,16 +21,15 @@ public sealed class HomeAssistantAdapter(RuntimeConfig config) : ICapabilityAdap
             return Result(new { status = "unavailable", reason = "household-source-not-configured", node = request.Node });
         if (request.Capability == HomeAssistantReads.State && !HomeAssistantReads.PermittedEntity(config, request))
             throw new InvalidDataException("Entity outside household scope.");
-        var token = Environment.GetEnvironmentVariable(connection.TokenEnvironment);
-        if (string.IsNullOrWhiteSpace(token) || token.Length > 8192 || token.Any(char.IsControl))
-            return Result(new { status = "unavailable", reason = "household-credential-unavailable", node = request.Node });
-
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
         using var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false };
         using var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan, BaseAddress = new Uri(connection.Endpoint) };
         try
         {
+            var token = await HomeAssistantCredentials.Token(connection, request.Node, http, timeout.Token);
+            if (string.IsNullOrWhiteSpace(token) || token.Length > 8192 || token.Any(char.IsControl))
+                return Result(new { status = "unavailable", reason = "household-credential-unavailable", node = request.Node });
             if (request.Capability == HomeAssistantReads.State)
             {
                 var args = Wire.Parse<ReadHomeEntityArguments>(request.Arguments.GetRawText());
@@ -46,7 +45,7 @@ public sealed class HomeAssistantAdapter(RuntimeConfig config) : ICapabilityAdap
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         { return Result(new { status = "unavailable", reason = "household-source-timeout", node = request.Node }); }
-        catch (Exception ex) when (ex is HttpRequestException or WebSocketException or JsonException or InvalidDataException or IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is HttpRequestException or WebSocketException or JsonException or InvalidDataException or IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             // Do not return endpoint, source error bodies, token or exception text to an agent.
             return Result(new { status = "unavailable", reason = "household-source-unavailable", node = request.Node });

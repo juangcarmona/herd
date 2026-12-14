@@ -30,7 +30,11 @@ tools or grants remain explicit. The original shared operational pin is preserve
 On 2026-12-14 Juan requested creating and testing this Home Assistant skill after
 reviewing the proposed reading and management workflow. This change records that
 requested scope for review. It does not record approval of new device operations,
-credential provisioning, remote deployment or a wider DomusMind contract.
+unattended credential provisioning, remote deployment or a wider DomusMind contract.
+Juan subsequently requested an alternative to terminal provisioning from his
+mobile. The supervised authorization handoff uses Home Assistant's own login,
+stages a gateway-only refresh credential and preserves the existing agent read
+scope. It does not activate the runtime or enable device actions.
 
 ## Affected Product Areas
 
