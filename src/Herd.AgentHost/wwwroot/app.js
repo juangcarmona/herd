@@ -114,7 +114,7 @@ $('#query-form').addEventListener('submit', async event => {
     queryError=error.message || 'No se pudo contactar con el agente. Revisa el historial antes de enviar de nuevo.';
     updateTaskCard($('#messages'),{id:key,agent:agent.name,question,status:rejectionStatus,created:requestStarted,finished:new Date().toISOString(),events:[],evidence:[]});
   } finally {
-    stopPolling=true;clearTimeout(queryTimer);await loadRequestHistory(true);busy=false;$('#send').disabled=false;requestKey=null;
+    stopPolling=true;clearTimeout(queryTimer);taskSelectionVersion++;await loadRequestHistory(true);busy=false;$('#send').disabled=false;requestKey=null;
     const selected=history.find(entry=>entry.key===currentHistory);
     if(selected?.taskData?.status==='running')selectionPoll=setTimeout(()=>openRequest(selected,false),5000);
     await refresh();
