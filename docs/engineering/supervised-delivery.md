@@ -9,9 +9,10 @@ See [the factory review](software-factory-review.md) and [follow-up #7](https://
 
 Confirm the repository and current source, work item, intended outcome, applicable
 accepted product contracts and unresolved decisions. Separate an authorized action
-from missing product meaning: do not ask again for commits, branch pushes, PRs or
-review agents, and do not invent approval of a new product delta. Keep dirty work
-safe with an isolated worktree. Record assumptions and scope on the issue or its
+from missing product meaning: do not ask again for commits, branch pushes or PRs,
+and do not invent approval of a new product delta. Follow the owner's current
+restrictions on agent delegation. Keep dirty work safe with an isolated worktree.
+Record assumptions and scope on the issue or its
 linked specification; a chat is not the only handoff for a long-running item.
 
 Product behavior changes follow the approved ProductShape delta and current
@@ -23,24 +24,30 @@ Change. Use the relevant pinned methods and risk-proportionate checks.
 
 Implement one coherent increment. Run `./run/check.sh` and any changed-behavior
 acceptance checks; runtime-only success cannot waive product or security checks.
-For meaningful changes obtain a separate-checkout adversarial review, resolve
-substantiated findings and recheck affected conclusions after source changes.
-Retain the checked revision, commands/results and material unverified outcomes.
+For meaningful changes use the pinned `review-pr` method, resolve substantiated
+findings and recheck affected conclusions after source changes. Obtain independent
+review when the owner requires it for the task or repository hosting controls
+require it. Retain the checked revision, review type, commands/results and material
+unverified outcomes. Do not describe self-review as independent review.
 
 Commit, push and open a pull request ready for review. Use a draft only for an
 explicitly identified early delivery-spec review, then mark it ready when that
 preparation is complete. Link the issue, scope, source/head and relevant
 product/specification decisions. Keep existing PRs and feedback together instead
 of opening duplicate implementations. Confirm eligible hosted CI on the current
-head. Make the actual user journey visible where behavior changes; passing tests
-and an older screenshot do not establish current operator acceptance.
+head. Use the pinned `write-like-human` skill for the PR title and description.
+Explain the problem, resulting behavior and relevant validation for a reviewer
+who has not read the conversation. Make the actual user journey visible where
+behavior changes; passing tests and an older screenshot do not establish current
+operator acceptance.
 
 ## Review and authorized integration
 
-Retain the PR, independent review disposition, current native check links and
+Retain the PR, review disposition, current native check links and
 remaining risks. On 2026-12-11 the owner authorized working through the backlog
 and explicitly delegated PR merging. For this backlog the coordinating agent may
-merge after independent review and eligible checks pass on the current head.
+merge after eligible checks pass on the current head and any review explicitly
+required by the owner for the task or by repository hosting controls is complete.
 Recheck the target repository, default branch, scope, head and hosting controls
 immediately before integration. Stop uncertain publication effects for inspection.
 
@@ -58,7 +65,7 @@ run as verification of the earlier merge. Missing, skipped, pending and failed
 checks remain distinct. A green pre-merge head is not post-merge evidence.
 
 Record the PR and merge SHA, exact-SHA run links/results, applicable acceptance,
-independent review, outstanding follow-ups and one useful learning or a reasoned
+review disposition, outstanding follow-ups and one useful learning or a reasoned
 no-change disposition in the existing issue/PR and linked evidence. These records
 are supervised observations; do not label them authenticated Lighthouse worker
 integration or delivery-acceptance receipts.

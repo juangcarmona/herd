@@ -145,6 +145,10 @@ app.MapPost("/capabilities", async Task<IResult> (HttpContext c) =>
 app.MapPost("/edge/register", async Task<IResult> (HttpContext c) => edges.Register(Principal(c), await Read<EdgeRegistration>(c)) ? Results.Ok() : Results.StatusCode(403));
 app.MapPost("/edge/heartbeat", (HttpContext c) => edges.Heartbeat(Principal(c)) ? Results.Ok() : Results.StatusCode(403));
 app.MapPost("/edge/observations", async Task<IResult> (HttpContext c) => edges.Ingest(Principal(c), await Read<EdgeBatch>(c)) ? Results.Ok() : Results.StatusCode(403));
+bool OutputLimited(JsonElement response) => response.TryGetProperty("choices", out var choices) &&
+    choices.ValueKind == JsonValueKind.Array && choices.EnumerateArray().Any(choice =>
+        choice.ValueKind == JsonValueKind.Object && choice.TryGetProperty("finish_reason", out var reason) &&
+        reason.ValueKind == JsonValueKind.String && reason.GetString() == "length");
 app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
 {
     var p = Principal(c); var a = Agent(c);
@@ -228,8 +232,10 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                 var total = Count("total_tokens");
                 collaboration?.RecordUsage(runId, p.Name, total);
                 if (total.HasValue) { ledger.RecordUsage(runId, total.Value); Admission.Tokens.Add(total.Value, new KeyValuePair<string, object?>("agent", p.Name)); }
-                Measure("completed", Count("prompt_tokens"), Count("completion_tokens"), total);
-                failures = 0; store.Audit(p.Name, runId, "inference", Decision.Executed, "response-completed", "inference"); return output;
+                var limited = OutputLimited(doc.RootElement);
+                Measure(limited ? "output-limit" : "completed", Count("prompt_tokens"), Count("completion_tokens"), total);
+                failures = 0; store.Audit(p.Name, runId, "inference", limited ? Decision.ExecutionFailed : Decision.Executed,
+                    limited ? "model-output-limit" : "response-completed", "inference"); return output;
             }
         }
         catch (OperationCanceledException)
@@ -252,7 +258,10 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
         }
         finally { Admission.Latency.Record(start.Elapsed.TotalSeconds); }
     }, deadline.Token);
-    return Results.Text(result, "application/json");
+    using var completion = JsonDocument.Parse(result);
+    return OutputLimited(completion.RootElement)
+        ? Results.Json(new { error = new { code = "model-output-limit", message = "The model output was truncated before completion." } }, statusCode: 422)
+        : Results.Text(result, "application/json");
 });
 await app.StartAsync();
 if (app.Urls.Any(url => !url.StartsWith("http://unix:", StringComparison.Ordinal) && url != "http://" + operatorHost + ":17640")) throw new InvalidOperationException("Unexpected listener.");

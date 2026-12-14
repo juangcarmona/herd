@@ -7,8 +7,8 @@ public sealed record InvestigationLimits(int MaxSeconds = 120, int MaxModelCalls
 public sealed record CollaborationConfig(bool Enabled, CommunicationGrant[] Grants, InvestigationLimits? Limits = null);
 public sealed record CreateInvestigation(string Question, string IdempotencyKey);
 public sealed record DelegateInvestigation(string TaskId, string ClaimId, string Message, string IdempotencyKey);
-public sealed record CompleteInvestigation(string TaskId, string ClaimId, string Answer);
-public sealed record FailInvestigation(string TaskId, string ClaimId, string Code);
+public sealed record CompleteInvestigation(string TaskId, string ClaimId, string Answer, string? Outcome = null);
+public sealed record FailInvestigation(string TaskId, string ClaimId, string Code, string? Summary = null);
 public sealed record ConversationEvidence(string Source, string Node, string Resource, string Classification, string Summary,
     DateTimeOffset? Timestamp = null, int? FreshnessSeconds = null);
 public sealed record ConversationMessage(long Sequence, string Sender, string Kind, string Text, DateTimeOffset Timestamp,

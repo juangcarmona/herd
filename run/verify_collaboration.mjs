@@ -86,7 +86,7 @@ try {
   await page.click('#refresh-investigations');
   await page.waitForFunction(() => !document.querySelector('#investigation-send').disabled);
   await page.click('#investigation-send');
-  await page.waitForFunction(() => document.querySelector('#investigation-status').textContent === 'completed', {timeout: 90000});
+  await page.waitForFunction(() => document.querySelector('#investigation-status').textContent === 'Execution complete', {timeout: 90000});
   assert.equal(submissionKeys[0], submissionKeys[1], 'A retry preserves the idempotency key.');
   assert.equal(submissionKeys[1], submissionKeys[2], 'A permission recovery preserves the idempotency key.');
   assert.equal(await page.$eval('#investigation-question', element => element.value), '');
@@ -99,10 +99,16 @@ try {
   assert.equal(await page.$('#conversation-messages img'), null);
   assert.equal(await page.evaluate(() => Boolean(window.__collaborationInjected)), false);
   assert.match(exchange, /<img src=x/);
+  assert.equal(await page.$eval('[data-investigation-progress]', element => element.open), false);
+  assert.equal(await page.$eval('#conversation-messages > li:nth-child(2)', element => element.dataset.kind), 'answer');
+  const summary = await page.$eval('#conversation-messages [data-kind="answer"] .conversation-text', element => element.textContent);
+  assert(summary.length <= 720 && summary.split(/\s+/).length < 100);
+  await page.click('[data-investigation-progress] > summary');
+  assert.equal(await page.$eval('[data-investigation-progress]', element => element.open), true);
   const selectedHash = await page.evaluate(() => location.hash);
   assert.match(selectedHash, /investigation=/);
   await page.reload({waitUntil: 'networkidle0'});
-  await page.waitForFunction(() => document.querySelector('#investigation-status').textContent === 'completed');
+  await page.waitForFunction(() => document.querySelector('#investigation-status').textContent === 'Execution complete');
   assert.equal(await page.evaluate(() => location.hash), selectedHash);
   assert.equal(await page.$eval('#conversation-messages', element => element.textContent), exchange);
   assert.equal(await page.evaluate(() => Object.values(localStorage).some(value => value.includes('Investigate the synthetic'))), false);
