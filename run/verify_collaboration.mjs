@@ -143,12 +143,16 @@ try {
     return {contract:JSON.parse(result.answer).contract,before:before.length,after:after.length};
   });
   assert.equal(legacy.contract,'preserved');assert.equal(legacy.after,legacy.before,'Legacy scheduled HTTP calls do not enter shared query history.');
-  let denyFirst=true;await personal.setRequestInterception(true);
-  personal.on('request',request=>{if(denyFirst && request.url().endsWith('/api/chat')){denyFirst=false;}else request.continue();});
+  let denyFirst=true,holdHistory=true;const pendingHistory=[];await personal.setRequestInterception(true);
+  personal.on('request',request=>{if(denyFirst && request.url().endsWith('/api/chat')){denyFirst=false;}else if(holdHistory && request.url().endsWith('/api/tasks'))pendingHistory.push(request);else request.continue();});
   await personal.type('#message','FIXTURE_TASK_CARD render fictional readings with unknown data');
   const held=personal.waitForRequest(request=>request.url().endsWith('/api/chat'));
+  const heldHistory=personal.waitForRequest(request=>request.url().endsWith('/api/tasks'));
   await personal.click('#send');const pendingRequest=await held;
   assert.equal(await personal.$eval('.task-card',e=>e.dataset.status),'submitting','An unacknowledged request is not labeled accepted.');
+  await heldHistory;await new Promise(resolve=>setTimeout(resolve,6500));
+  assert.equal(pendingHistory.length,1,'A stalled history read must not create overlapping polling requests.');
+  holdHistory=false;for(const request of pendingHistory)await request.respond({status:200,contentType:'application/json',body:'[]'});
   await pendingRequest.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Synthetic history admission unavailable.',code:'history-admission-blocked'})});
   await personal.waitForSelector('.task-card[data-status="not-accepted"]');
   await personal.waitForFunction(()=>!document.querySelector('#send').disabled);

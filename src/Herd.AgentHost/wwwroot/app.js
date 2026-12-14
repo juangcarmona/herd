@@ -65,16 +65,17 @@ function renderConversation(entry) {
     answer.append(footer);
   }
 }
-let requestKey=null, requestStarted=null, taskSelectionVersion=0, selectionPoll;
+let requestKey=null, requestStarted=null, taskSelectionVersion=0, selectionPoll, historyReadVersion=0;
 async function loadRequestHistory(follow = false) {
+  const version=++historyReadVersion;
   try {
     const response=await fetch('/api/tasks',{cache:'no-store'});if(!response.ok)throw Error();
-    const items=await response.json();
+    const items=await response.json();if(version!==historyReadVersion)return;
     const retained=items.map(item=>({key:item.id,executionId:item.id,question:item.question,at:item.created,status:item.status,requestKey:item.requestKey,retained:true}));
     const known=new Set(retained.map(item=>item.executionId));history=[...retained,...history.filter(item=>!known.has(item.executionId))].slice(0,1000);
     renderHistory();$('#query-history-note').hidden=true;
     if(follow && requestKey){const own=retained.find(item=>item.requestKey===requestKey);if(own){currentHistory=own.key;await openRequest(own,false);}}
-  } catch {$('#query-history-note').hidden=false;$('#query-history-note').textContent='No se pudo actualizar el historial del servidor. Se conserva la última vista recibida.';}
+  } catch {if(version===historyReadVersion){$('#query-history-note').hidden=false;$('#query-history-note').textContent='No se pudo actualizar el historial del servidor. Se conserva la última vista recibida.';}}
 }
 async function openRequest(entry, navigate = true) {
   clearTimeout(selectionPoll);const version=++taskSelectionVersion;
@@ -94,10 +95,15 @@ $('#query-form').addEventListener('submit', async event => {
   event.preventDefault(); const question = input.value.trim(); if (!agent || busy || !question) return;
   busy = true; $('#send').disabled = true; currentHistory = null; selection = null; tab('chat'); renderHistory();
   requestStarted=new Date().toISOString();requestKey='query-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
-  const key=requestKey;let queryError=null,rejectionStatus='uncertain';
+  const key=requestKey;let queryError=null,rejectionStatus='uncertain',stopPolling=false;
   updateTaskCard($('#messages'),{id:key,agent:agent.name,question,status:'submitting',created:requestStarted,events:[],evidence:[]});
   clearTimeout(selectionPoll);taskSelectionVersion++;
-  queryTimer=setInterval(()=>loadRequestHistory(true),5000);
+  async function pollQuery(){
+    if(stopPolling || requestKey!==key)return;
+    await loadRequestHistory(true);
+    if(!stopPolling && requestKey===key)queryTimer=setTimeout(pollQuery,5000);
+  }
+  queryTimer=setTimeout(pollQuery,5000);
   try {
     const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,requestId:key,retainPublicQuery:true})});
     const result=await response.json();if(!response.ok || !result.answer){if(['history-unavailable','history-admission-blocked','agent-busy'].includes(result.code))rejectionStatus='not-accepted';throw Error(result.error || 'No se pudo completar la consulta.');}
@@ -108,7 +114,10 @@ $('#query-form').addEventListener('submit', async event => {
     queryError=error.message || 'No se pudo contactar con el agente. Revisa el historial antes de enviar de nuevo.';
     updateTaskCard($('#messages'),{id:key,agent:agent.name,question,status:rejectionStatus,created:requestStarted,finished:new Date().toISOString(),events:[],evidence:[]});
   } finally {
-    clearInterval(queryTimer);await loadRequestHistory(true);busy=false;$('#send').disabled=false;requestKey=null;await refresh();
+    stopPolling=true;clearTimeout(queryTimer);await loadRequestHistory(true);busy=false;$('#send').disabled=false;requestKey=null;
+    const selected=history.find(entry=>entry.key===currentHistory);
+    if(selected?.taskData?.status==='running')selectionPoll=setTimeout(()=>openRequest(selected,false),5000);
+    await refresh();
     if(queryError)$('#messages').append(el('p',queryError,'error-message'));
   }
 
