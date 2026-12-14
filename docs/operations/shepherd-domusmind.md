@@ -12,17 +12,15 @@ the published application port and no service accepted connections on port 443.
 The application publication is not explicitly bound to a private interface.
 This does not certify external reachability or the absence of another proxy.
 
-No MCP OAuth, issuer/resource, Herd client/redirect or signing/encryption certificate
-environment settings were configured. The only observed persistent application
-mount was Data Protection state; that is not evidence of persistent OAuth signing
-or encryption certificates. No new credentials were issued or copied. The separate
-DomusMind MCP Product Change remains draft and its OAuth ADR remains proposed.
-Its issue-387 contract says the accepted family model does not yet define the
-household timezone source. These are concrete blockers before activation.
+At initial inspection no OAuth client/certificate settings or live consent were
+configured. The owner approved the narrow contracts, limited in-process OAuth
+pilot and Europe/Madrid on 2026-12-13; both native product changes are applied in
+review branches. The broader MCP/write proposal remains draft. See the
+[single coordinated activation plan](https://github.com/juangcarmona/domusmind/pull/390)
+for actual evidence, responsibilities and rollback across both repositories.
 
-1. Obtain the relevant owner product decisions; do not silently apply either
-   product's draft. Record the authoritative household timezone source and its
-   actual selected value. A server default or operator guess does not satisfy it.
+1. Verify the approved official zone is actually persisted in DomusMind's
+   manager-authorized household settings. Owner approval alone is not that proof.
 2. Select a stable HTTPS issuer/resource and a private HTTPS Herd callback URI.
    Verify DNS, normal certificate-chain/hostname validation from both Bastion and
    the adult's device, and exact LAN/VPN exposure. No TLS bypass is supported.
@@ -46,63 +44,33 @@ household timezone source. These are concrete blockers before activation.
    through the authenticated adult's `/oauth/authorizations` view. Do not copy a
    human session/password into Herd or claim selected-child consent from a label.
 
-## Private preparation and enrollment
+## Private supervised enrollment
 
-Use a new private directory; preparation refuses to replace existing operator files:
-
-```bash
-python3 run/domusmind_access.py prepare --directory "$HOME/.config/herd/domusmind"
-```
-
-This produces inactive connection and gate templates, without tokens or runtime
-writes. Replace reserved `.invalid` URI placeholders and null identifiers privately
-only after the corresponding decisions and verifications. Keep the directory 0700
-and its files 0600. The private plan is a supervision checklist, not proof by itself;
-retain actual transport, certificate, client and owner-decision evidence separately.
-
-Create a private candidate runtime based on the actual active configuration. Add
-`domusMindAgenda.shepherd` using the reviewed connection, and add exactly these two
-grants to the existing kernel-authenticated Shepherd principal:
-
-```json
-[
-  {"capability":"domusmind.children.resolve","node":"node-home","resource":"children-agenda"},
-  {"capability":"domusmind.agenda.read","node":"node-home","resource":"children-agenda"}
-]
-```
-
-Preserve other agents, grants and volumes. Update Shepherd's candidate manifest
-requests separately; a manifest never grants access. Do not mount the connection,
-token file or parent directory into AgentHost containers. Validate the candidate
-with the matching gateway before any service change. Candidate credentials are
-created only after private enrollment; missing token files fail closed at read time.
-
-After all independent preparation gates are backed by actual evidence:
+After independent review of the corrective PR, use `run/domusmind_enroll.py` with the private activation plan,
+connection template and a copy of the actual effective runtime configuration.
+The template needs exact public issuer/resource/client/callback values, not family
+identifiers. The plan must contain actual verified transport/key/client gates,
+approval references, `expectedHouseholdTimeZone`, and explicit private source CIDRs.
+The household-zone gate remains unproven until returned by the authenticated source.
 
 ```bash
-python3 run/domusmind_access.py preflight --directory "$HOME/.config/herd/domusmind" --runtime-config /PRIVATE/candidate.json
-python3 run/domusmind_access.py begin --directory "$HOME/.config/herd/domusmind" --runtime-config /PRIVATE/candidate.json
+python3 run/domusmind_enroll.py --directory /PRIVATE/enrollment --runtime-config /PRIVATE/current-runtime.json --certificate /PRIVATE/callback.crt --key /PRIVATE/callback.key
 ```
 
-Open the URL from private `authorization-request.json` on an authorized device.
-Authenticate directly to DomusMind and explicitly consent as an adult. Select only
-the reviewed children and name the integration `shepherd`. A private registered
-HTTPS callback receiver must save its full callback URL in a mode-0600 file as
-`{"callbackUrl":"..."}`. Do not use a public request-inspection service, shell
-arguments, terminal logs or this conversation for callback codes or tokens. The
-helper does not install a callback server; its verified private receiver remains
-an operational prerequisite. Export the matching single authorization record from
-the adult's authenticated listing to a second private JSON file.
+This opens only the exact private callback address for at most five minutes.
+Open its `/start` page through normally verified private HTTPS. The adult signs
+into DomusMind directly, checks the household, and selects children. No password,
+token, callback URL/code, child IDs or exported grant JSON is sent through chat.
+The source's `/oauth/herd-grant` endpoint supplies only that bearer grant's metadata
+and actual official zone; broad read tokens and revoked grants are rejected.
 
-```bash
-python3 run/domusmind_access.py finish --directory "$HOME/.config/herd/domusmind" --runtime-config /PRIVATE/candidate.json --callback-file /PRIVATE/callback.json --grant-file /PRIVATE/grant.json
-```
-
-The helper validates state, expiry, exact redirect, issuer, actor/policy binding,
-selected-child receipt and scope before privately storing issued credentials. A
-consumed callback cannot be replayed. Keep raw enrollment evidence private and
-remove the one-time callback file after successful supervision. The gateway
-refreshes only these delegated credentials and atomically persists rotation.
+The callback consumes a valid state/code once, without request or exception-body
+logging. A completed enrollment writes private `grant.json`, bound `tokens.json`,
+`runtime-candidate.json` and a receipt. It never replaces the live configuration.
+A failed/partial attempt is retained and cannot silently retry; revoke any issued
+grant at DomusMind `/oauth/grants` before preparing a new attempt. Preserve the
+original runtime and unrelated grants. The earlier `domusmind_access.py` manual
+path remains available for compatibility but is not the supervised default.
 
 ## Supervised activation and acceptance
 

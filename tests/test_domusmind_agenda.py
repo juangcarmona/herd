@@ -102,7 +102,8 @@ class McpSource(http.server.BaseHTTPRequestHandler):
             if self.server.mode == 'error':
                 result = dict(isError=True, structuredContent=dict(code='ACCESS_DENIED', message='SENSITIVE_SOURCE_ERROR'), content=[])
             elif params['name'] == 'household_members_list':
-                result = dict(structuredContent=dict(members=[dict(memberId=self.server.child, name='Fixture Child', role='Child')]), content=[])
+                result = dict(structuredContent=dict(members=[dict(memberId=self.server.child, name='Fixture Child', role='Child')],
+                              householdTimeZone=getattr(self.server, 'zone', 'Europe/Madrid'), timeZoneAuthority='domusmind:household-settings'), content=[])
             elif params['name'] == 'agenda_get':
                 result = dict(content=[], structuredContent=dict(events=[] if self.server.mode != 'broad' else [{'title': 'FORBIDDEN'}],
                               listItems=[], notes=[], memberAgendas=[dict(memberId=self.server.child, memberName='Fixture Child', events=self.server.events)]))
@@ -179,7 +180,7 @@ class DomusMindAgenda(unittest.TestCase):
         self.config['principals'][0].update(nodes=['node-home'], grants=[dict(capability=c, node='node-home', resource='children-agenda') for c in self.caps])
         self.connection = dict(node='node-home', issuer=self.source.issuer, resource=self.source.issuer+'mcp',
                                clientId='domusmind-herd-agent', credentialFile=str(self.file), householdId=HOME, memberIds=[CHILD],
-                               householdTimeZone='Europe/Madrid', timeZoneAuthority='owned-fixture-household-preference')
+                               householdTimeZone='Europe/Madrid', timeZoneAuthority='domusmind:household-settings')
         self.config['domusMindAgenda'] = dict(shepherd=self.connection)
         self.f.env['SSL_CERT_FILE'] = str(self.cert)
         self.restart()
@@ -353,6 +354,13 @@ class DomusMindAgenda(unittest.TestCase):
         result = self.call(self.caps[1], dict(when='next-tuesday'))
         self.assertEqual('household-time-zone-not-established', result['code'])
         self.assertEqual([], self.source.paths)
+
+    def test_changed_or_missing_source_time_zone_blocks_agenda(self):
+        for zone in ('Europe/London', None):
+            self.source.zone = zone
+            result = self.call(self.caps[1], dict(when='2026-12-15'))
+            self.assertEqual('household-time-zone-authority-mismatch', result['code'])
+        self.assertFalse(any(c['name'] == 'agenda_get' for c in self.source.calls))
 
     def test_write_and_model_supplied_identity_are_rejected(self):
         self.assertEqual('Denied', self.call('domusmind.agenda.write')['status'])

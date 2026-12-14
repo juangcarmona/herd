@@ -68,10 +68,10 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError('Redirect rejected.')
 
 
-def request_json(url, fields=None):
+def request_json(url, fields=None, headers=None):
     https(url)
     request = urllib.request.Request(url, data=urllib.parse.urlencode(fields).encode() if fields is not None else None,
-                                     headers={'Accept': 'application/json'})
+                                     headers={'Accept': 'application/json', **(headers or {})})
     # Normal platform CA validation; neither a proxy nor a TLS bypass is accepted.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     with opener.open(request, timeout=10) as response:
