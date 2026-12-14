@@ -116,6 +116,11 @@ init().finally(()=>{initializingDefinitions=false;showWorkspace(new URLSearchPar
 const activeInvestigationStatuses = new Set(['accepted', 'running', 'waiting-child']);
 let conversations = [], currentConversation = null, conversationId = null, pollTimer, pollCount = 0, selectionVersion = 0;
 let submittingInvestigation = false, cancellingInvestigation = false, retrySubmission = null;
+let investigationReady = false;
+function investigationButtons() {
+  $('#investigation-send').disabled = submittingInvestigation || !investigationReady;
+  $('#new-investigation').disabled = !investigationReady;
+}
 function showWorkspace(name) {
   for (const key of ['investigations', 'definitions']) {
     $('#' + key).hidden = key !== name;
@@ -143,6 +148,15 @@ async function conversationRequest(path = '', body) {
   let value;
   try { value = await response.json(); } catch { /* An older gateway can return an empty 404. */ }
   if (!response.ok) {
+    if (value?.code === 'communication-denied') {
+      investigationReady = false; investigationButtons();
+      $('#collaboration-state').textContent = 'Communication permissions changed. Refresh after configuration to check connectivity investigations again.';
+      throw Error('Communication permissions are incomplete. Your question is preserved; refresh after configuration.');
+    }
+    if (response.status === 503) {
+      investigationReady = false; investigationButtons();
+      $('#collaboration-state').textContent = 'Connectivity investigations are unavailable. Refresh to check the service again.';
+    }
     const unavailable = response.status === 503 || (response.status === 404 && (path === '' || path === '/directory'));
     throw Error(unavailable
       ? 'Collaborative investigations are unavailable in this environment. An operator must enable and configure the service. Agent definitions remain available.'
@@ -175,7 +189,12 @@ function renderHistory() {
 }
 function renderConversation(conversation) {
   currentConversation = conversation;
-  $('#investigation-status').textContent = conversation ? readableStatus(conversation.status) : 'No investigation selected';
+  $('#investigation-status').textContent = !conversation ? 'No investigation selected'
+    : conversation.code === 'unsupported-question' ? 'Outside connectivity scope'
+      : conversation.code === 'clarification-needed' ? 'Needs clarification'
+        : conversation.code === 'model-output-limit' ? 'Output limit reached'
+          : conversation.status === 'completed' ? 'Execution complete'
+            : readableStatus(conversation.status);
   $('#investigation-meta').textContent = conversation
     ? `Created ${displayTime(conversation.created)} · Deadline ${displayTime(conversation.deadline)}${conversation.code ? ' · ' + conversation.code : ''}`
     : 'Choose an investigation or ask a question.';
@@ -188,7 +207,7 @@ function renderConversation(conversation) {
     }
   }
   const messages = $('#conversation-messages'); messages.replaceChildren();
-  for (const message of conversation?.messages || []) {
+  function renderMessage(message) {
     const item = node('li', undefined, 'conversation-message'); item.dataset.sender = message.sender; item.dataset.kind = message.kind;
     const heading = node('div', undefined, 'message-heading'); heading.append(node('strong', message.sender), node('span', readableStatus(message.kind)), node('time', displayTime(message.timestamp)));
     item.append(heading, node('p', message.text, 'conversation-text'));
@@ -197,7 +216,19 @@ function renderConversation(conversation) {
       box.append(node('strong', `${evidence.classification || 'Unclassified'} evidence · ${evidence.source}`), node('p', evidence.summary), node('small', `${evidence.node} / ${evidence.resource} · Observed ${displayTime(evidence.timestamp)} · Freshness ${evidence.freshnessSeconds == null ? 'unknown' : evidence.freshnessSeconds + ' seconds'}`));
       item.append(box);
     }
-    messages.append(item);
+    return item;
+  }
+  const publicMessages = conversation?.messages || [];
+  const primaryKinds = new Set(['question', 'answer', 'limitation']);
+  for (const message of publicMessages.filter(message => primaryKinds.has(message.kind))) messages.append(renderMessage(message));
+  const progress = publicMessages.filter(message => !primaryKinds.has(message.kind));
+  if (progress.length) {
+    const item = node('li'), disclosure = node('details'), list = node('ol', undefined, 'conversation-messages');
+    disclosure.dataset.investigationProgress = 'true';
+    disclosure.open = activeInvestigationStatuses.has(conversation.status);
+    disclosure.append(node('summary', 'Execution details and evidence'));
+    for (const message of progress) list.append(renderMessage(message));
+    disclosure.append(list); item.append(disclosure); messages.append(item);
   }
   if (conversation && !conversation.messages?.length) messages.append(node('li', 'Accepted. Waiting for public progress.', 'muted'));
 }
@@ -234,17 +265,36 @@ async function selectConversation(id) {
 }
 async function refreshInvestigations() {
   investigationError();
+  investigationReady = false; investigationButtons();
+  $('#collaboration-state').textContent = 'Checking collaboration availability…';
   try {
+    const status = await conversationRequest('/status');
+    investigationReady = status.ready === true;
+    investigationButtons();
+    $('#collaboration-state').textContent = investigationReady
+      ? 'Ready for Hawk–Spider connectivity investigations.'
+      : status.enabled ? 'Connectivity investigations need configured Hawk and Spider agents, communication permission and Spider’s route-read permission. Refresh after configuration.'
+        : 'Connectivity investigations are disabled in this installation. Refresh after the service is enabled.';
+    if (!status.enabled) {
+      $('#history-state').textContent = 'History is unavailable while collaboration is disabled.';
+      $('#specialists').textContent = 'Hawk and Spider are not configured for collaborative work.';
+      return;
+    }
+    await loadSpecialists();
     conversations = await conversationRequest(); renderHistory();
     if (conversationId) await selectConversation(conversationId);
-  } catch (error) { $('#history-state').textContent = 'Server history unavailable.'; investigationError(error.message); }
+  } catch (error) {
+    investigationReady = false; investigationButtons();
+    $('#collaboration-state').textContent = 'The service could not be checked. Refresh to retry; your question is preserved.';
+    $('#history-state').textContent = 'Server history unavailable.'; investigationError(error.message);
+  }
 }
-$('#refresh-investigations').onclick = () => { refreshInvestigations(); loadSpecialists(); };
+$('#refresh-investigations').onclick = () => { refreshInvestigations(); };
 $('#new-investigation').onclick = () => {
   clearTimeout(pollTimer); selectionVersion++; rememberConversation(null); renderConversation(null); renderHistory(); investigationError(); $('#poll-state').textContent = ''; $('#investigation-question').focus();
 };
 $('#investigation-form').onsubmit = async event => {
-  event.preventDefault(); if (submittingInvestigation) return;
+  event.preventDefault(); if (submittingInvestigation || !investigationReady) return;
   const question = $('#investigation-question').value.trim(); if (!question) return;
   if (!retrySubmission || retrySubmission.question !== question) retrySubmission = {question, idempotencyKey: Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, '0')).join('')};
   submittingInvestigation = true; $('#investigation-send').disabled = true; $('#submit-state').textContent = 'Submitting…'; investigationError();
@@ -255,7 +305,7 @@ $('#investigation-form').onsubmit = async event => {
     retrySubmission = null; selectionVersion++; rememberConversation(conversation.id); pollCount = 0; renderConversation(conversation); upsertConversation(conversation); scheduleConversationPoll();
     $('#submit-state').textContent = 'Investigation accepted.';
   } catch (error) { investigationError(error.message); $('#submit-state').textContent = 'Question preserved. Retry uses the same request identifier.'; }
-  finally { submittingInvestigation = false; $('#investigation-send').disabled = false; }
+  finally { submittingInvestigation = false; investigationButtons(); }
 };
 $('#investigation-cancel').onclick = async () => {
   if (cancellingInvestigation || !currentConversation || !activeInvestigationStatuses.has(currentConversation.status)) return;
@@ -285,4 +335,3 @@ window.addEventListener('hashchange', () => {
   if (id) { showWorkspace('investigations'); selectConversation(id); }
 });
 refreshInvestigations();
-loadSpecialists();

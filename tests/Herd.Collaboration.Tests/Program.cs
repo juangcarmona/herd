@@ -59,6 +59,31 @@ using (var f = new Fixture())
     Check(f.Coordinator.Get(created.Id).Status == "completed" && f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null, "terminal restart no replay");
     Check(!f.Quarantined, "recorded unknown usage has no pending upstream reservation");
 }
+using (var f = new Fixture())
+{
+    var id = f.Coordinator.Create(new("Synthetic routes cannot establish live reachability", "insufficient")).Id;
+    var hawk = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
+    f.Coordinator.Delegate(f.Hawk, new(hawk.TaskId, hawk.ClaimId, "Read exact synthetic route scope", "child"));
+    var child = f.Coordinator.Claim(f.Spider, f.SpiderDefinition)!;
+    var request = f.Request(child);
+    Check(f.Coordinator.BeforeTool(f.Spider, request), "insufficient answer still requires exact authorization");
+    f.Coordinator.ToolCompleted(f.Spider, request, await f.Gateway.Invoke(f.Spider, f.SpiderDefinition, request, CancellationToken.None));
+    f.Coordinator.Complete(f.Spider, new(child.TaskId, child.ClaimId, "Synthetic routes only"));
+    var synthesis = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
+    Denied(() => f.Coordinator.Complete(f.Hawk, new(synthesis.TaskId, synthesis.ClaimId, "Answer", "invented")), "invalid-outcome");
+    var result = f.Coordinator.Complete(f.Hawk, new(synthesis.TaskId, synthesis.ClaimId, "Live reachability is unknown.", "insufficient-evidence"));
+    Check(result.Status == "insufficient-evidence" && result.Usage.ToolCalls == 1, "successful read does not imply a sufficient answer");
+    f.Restart();
+    Check(f.Coordinator.Get(id).Status == "insufficient-evidence" && f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null, "insufficient result survives restart without replay");
+}
+using (var f = new Fixture())
+{
+    var id = f.Coordinator.Create(new("Unsupported synthetic household question", "unsupported")).Id;
+    var hawk = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
+    var result = f.Coordinator.Fail(f.Hawk, new(hawk.TaskId, hawk.ClaimId, "unsupported-question", "Use the household specialist; no read was performed."));
+    Check(result.Status == "failed" && result.Usage.ToolCalls == 0 && result.Messages.Any(m => m.Kind == "limitation"), "unsupported question retains useful limitation without a read");
+    Check(f.Coordinator.Claim(f.Spider, f.SpiderDefinition) is null, "unsupported question does not dispatch child work");
+}
 using (var f = new Fixture(new(MaxModelCalls: 1)))
 {
     var id = f.Coordinator.Create(new("Budget", "budget")).Id;
@@ -109,8 +134,31 @@ using (var f = new Fixture())
 }
 using (var f = new Fixture())
 {
+    Check(f.Coordinator.IsConfigured, "exact collaboration and infrastructure grants are ready");
+    f.Config.Collaboration!.Grants[0] = f.Config.Collaboration.Grants[0] with { Resource = "other" };
+    Check(!f.Coordinator.IsConfigured, "missing communication grant is not ready");
+    Denied(() => f.Coordinator.Create(new("Unconfigured", "unconfigured")), "communication-denied");
+    Check(f.Coordinator.List().Length == 0, "unconfigured submission persists no investigation");
+}
+using (var f = new Fixture())
+{
+    f.Config.Principals[0] = f.Hawk with { Name = "unrelated-edge", Kind = "edge" };
+    Configuration.Validate(f.Config);
+    Check(!f.Coordinator.IsConfigured, "missing Hawk principal is not ready");
+    Denied(() => f.Coordinator.Create(new("Missing coordinator", "no-hawk")), "communication-denied");
+    Check(f.Coordinator.List().Length == 0, "missing coordinator persists no investigation");
+}
+using (var f = new Fixture(activeDefinition: definition => definition.Name == "hawk" ? null : definition))
+{
+    Check(!f.Coordinator.IsConfigured, "missing active Hawk definition is not ready");
+    Denied(() => f.Coordinator.Create(new("Missing definition", "no-hawk-definition")), "communication-denied");
+    Check(f.Coordinator.List().Length == 0, "missing coordinator definition persists no investigation");
+}
+using (var f = new Fixture())
+{
     var id = f.Coordinator.Create(new("Revoked", "revoked")).Id;
     f.Config.Collaboration!.Grants[0] = f.Config.Collaboration.Grants[0] with { Resource = "other" };
+    Check(f.Coordinator.Create(new("Revoked", "revoked")).Id == id, "accepted replay survives policy removal without new work");
     Check(f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null && f.Coordinator.Get(id).Status == "denied", "policy revocation at dispatch");
 }
 using (var f = new Fixture())

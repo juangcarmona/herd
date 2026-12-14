@@ -84,3 +84,66 @@ Browser screenshots are regenerable local artifacts under
 These checks establish this bounded synthetic journey and its failure cases.
 Real-model behavior, deployment, live policy and operator acceptance require
 their own authorized qualification.
+
+## Availability before submission
+
+The operator console checks `/operator/conversations/status` before enabling a new
+investigation. Disabled collaboration and missing effective communication or
+recipient read permission remain distinct from an empty history. Refresh checks
+configuration again without discarding the question. The gateway also rejects a
+new investigation before persistence when its exact communication/read policy is
+missing; replay of an already accepted request retains its existing identity.
+
+This workspace covers Hawk–Spider connectivity on `bastion/routes`. It does not
+route household questions to Shepherd. Home Assistant sensor tools and a broader
+collaboration flow require their own configuration and accepted scope.
+
+For local activation, preserve the current private runtime document and a
+consistent stopped-gateway state backup, then configure `collaboration.enabled`
+and the exact communication tuple above. Also grant Spider the independent
+`network.routes.read` tuple for `bastion/routes`; a grant for resource `network`
+does not satisfy resource `routes`. Keep all other grants, agent definitions,
+credentials and unrelated runtime settings intact. Restart only Herd through its
+existing Aspire service and check status readiness, authenticated worker
+heartbeats and the browser. Health alone does not qualify a real-model exchange.
+
+## Model budget awareness
+
+Standalone assessments and collaboration phases receive their configured agent
+budgets and server-issued deadline in the model instructions. These values are
+ceilings, not a live balance of shared investigation allowance. Enforcement stays
+in the gateway. The instruction asks for required tool calls before explanation
+and space for the result; it cannot guarantee model compliance or prevent a
+truncated response. Shared investigation limits remain independent and may end a
+phase earlier. No usage warning threshold or adaptive budget increase is implemented.
+
+Spider's default output ceiling is 2,000 tokens. Its instructions distinguish the
+exact delegated `bastion/routes` resource from legacy standalone `network` reads.
+This changes neither infrastructure grants nor the investigation's existing
+time, model-call and tool-call bounds. Local operator definitions can override
+source defaults and must be inspected separately when qualifying a deployment.
+
+## Question fit, short answers and incomplete output
+
+Before delegating, Hawk returns a validated scope decision: delegate, unsupported,
+or clarify. Unsupported and ambiguous questions terminate with a public limitation
+and no child read. The decision is model judgment; the exact gateway capability
+and communication policy remain the authority. This is not a general router and
+cannot invoke Shepherd or establish that a household integration is available.
+
+Synthesis returns an explicit answered/insufficient-evidence outcome and one to
+three summary strings, each at most 240 characters. Insufficient evidence has its
+own terminal state even after a successful route read. The UI shows the question
+and answer or limitation first, with execution details and evidence in a native
+disclosure. Existing history is not rewritten or retroactively judged answered.
+An execution-complete label describes the workflow, not independent verification
+of the operator's goal.
+
+The gateway recognizes an explicit provider `finish_reason: length`, retains actual
+usage, records output-limit telemetry and rejects the partial completion with 422.
+It neither retries that output nor quarantines known-completed upstream work.
+Workers report a public output-limit failure instead of accepting a truncated
+answer. Missing finish metadata is not inferred from word count or punctuation.
+Synthetic qualification covers unsupported/unclear questions without irrelevant
+reads, insufficient evidence, oversized summaries and explicit provider truncation.
+Real-model question fit and answer adequacy require separate operator acceptance.

@@ -153,7 +153,7 @@ try
     var ai = chat.AsAIAgent(new ChatClientAgentOptions
     {
         Name = agent.Name, AIContextProviders = skills.Provider is null ? [] : [skills.Provider],
-        ChatOptions = new() { Instructions = skills.RequiredInstructions + description.Instructions +
+        ChatOptions = new() { Instructions = skills.RequiredInstructions + description.Instructions + ExecutionBudgetContext.Describe(agent, ticket) +
             "\nAuthenticated runtime definition; use exact capability and node identifiers. Requested capabilities remain subject to independent gateway grants.\n" +
             JsonSerializer.Serialize(new { agent.Name, agent.Nodes, agent.RequestedCapabilities }, Wire.Json), Tools = tools,
             MaxOutputTokens = agent.Budgets.MaxOutputTokens, Temperature = 0.1f }

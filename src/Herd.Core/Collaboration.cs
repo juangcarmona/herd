@@ -114,6 +114,7 @@ public sealed class CollaborationCoordinator : IDisposable
                 name == "spider" && Policy() ? [ExactGrant()] : []);
         }).ToArray();
     });
+    public bool IsConfigured => Policy();
     public ConversationView[] List() => Change(all => all.OrderByDescending(i => i.Created).Select(View).ToArray());
     public ConversationView Get(string id, Principal? caller = null) => Change(all =>
     {
@@ -126,6 +127,7 @@ public sealed class CollaborationCoordinator : IDisposable
         Enabled(); Text(command.Question); Key(command.IdempotencyKey);
         var old = all.FirstOrDefault(i => i.Key == command.IdempotencyKey);
         if (old is not null) { if (old.Question != command.Question) Deny("idempotency-conflict"); return View(old); }
+        if (!Policy()) Deny("communication-denied");
         if (all.Count >= limits.MaxConversations || all.Count(Active) >= limits.QueueCapacity) Deny("capacity-exhausted");
         var item = new Investigation { Key = command.IdempotencyKey, Question = command.Question, Deadline = DateTimeOffset.UtcNow.AddSeconds(limits.MaxSeconds) };
         Add(item, "operator", "question", command.Question); all.Add(item); return View(item);
@@ -189,14 +191,24 @@ public sealed class CollaborationCoordinator : IDisposable
             Add(item, "spider", "result", command.Answer); item.ChildResult = command.Answer; item.Phase = "synthesize"; item.Status = "accepted"; Release(item);
         }
         else if (item.Phase == "synthesize" && caller.Name == "hawk")
-        { Add(item, "hawk", "answer", command.Answer); Terminal(item, "completed", null); }
+        {
+            if (command.Outcome is not (null or "answered" or "insufficient-evidence")) Deny("invalid-outcome");
+            Add(item, "hawk", "answer", command.Answer);
+            Terminal(item, command.Outcome == "insufficient-evidence" ? "insufficient-evidence" : "completed", null);
+        }
         else Deny("invalid-phase");
         return View(item);
     });
     public ConversationView Fail(Principal caller, FailInvestigation command) => Change(all =>
     {
         Authenticate(caller); var item = ByClaim(all, command.TaskId, command.ClaimId); Current(item, caller, command.TaskId, command.ClaimId);
-        if (!Configuration.IsId(command.Code)) Deny("invalid-failure-code"); Terminal(item, "failed", command.Code); return View(item);
+        if (!Configuration.IsId(command.Code)) Deny("invalid-failure-code");
+        if (command.Summary is not null)
+        {
+            Text(command.Summary);
+            if (item.Messages.Count < limits.MaxMessages - 1) Add(item, caller.Name, "limitation", command.Summary);
+        }
+        Terminal(item, "failed", command.Code); return View(item);
     });
     public ConversationView Cancel(string id) => Change(all => { var item = Find(all, id); if (Active(item)) Terminal(item, "cancelled", "operator-cancelled"); return View(item); });
     public bool BlocksStandalone(string principal) => Change(all => all.Any(Active) && principal is "hawk" or "spider");
@@ -286,6 +298,7 @@ public sealed class CollaborationCoordinator : IDisposable
     private bool Policy()
     {
         if (config.Collaboration?.Enabled != true || !config.Collaboration.Grants.Contains(ExactGrant())) return false;
+        if (!config.Principals.Any(p => p.Name == "hawk" && p.Kind == "agent") || Definition("hawk") is null) return false;
         var recipient = config.Principals.FirstOrDefault(p => p.Name == "spider" && p.Kind == "agent");
         var definition = Definition("spider");
         return recipient is not null && recipient.Nodes.Contains("bastion") && recipient.Grants.Any(g => g.Capability == Capability && g.Node == "bastion" && g.Resource == "routes" && !g.ApprovalRequired) &&

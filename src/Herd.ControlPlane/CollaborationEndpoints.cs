@@ -36,6 +36,12 @@ internal static class CollaborationEndpoints
             if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Any()) throw new JsonException("Empty object required.");
         }
 
+        app.MapGet("/operator/conversations/status", () =>
+        {
+            var ready = coordinator?.IsConfigured == true;
+            return Results.Json(new { enabled = coordinator is not null, ready,
+                code = coordinator is null ? "collaboration-disabled" : ready ? "ready" : "communication-denied" });
+        });
         app.MapGet("/operator/conversations/directory", () => Invoke(c => c.Directory(null)));
         app.MapGet("/operator/conversations", () => Invoke(c => c.List()));
         app.MapGet("/operator/conversations/{id}", (string id) => Invoke(c => c.Get(id)));
