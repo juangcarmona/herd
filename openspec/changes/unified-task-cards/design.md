@@ -12,7 +12,7 @@ separately from metadata-only telemetry. Its caller principal comes from the
 existing kernel identity. The operator listener reads a merged summary index;
 full individual records are retrieved on selection. AgentHost records acceptance
 before inference and persists the visible answer before reporting it to the caller.
-Only served operator queries are retained; scheduled CLI runs remain unchanged.
+Only operator queries explicitly opting into public history are retained; legacy HTTP and scheduled CLI runs remain unchanged.
 
 The shared DOM renderer owns safe text formatting and disclosure state. Existing
 agent-session entries remain readable as a legacy fallback; they are not imported

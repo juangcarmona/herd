@@ -27,3 +27,11 @@ cover both paths. Public responses and private reasoning remain separate.
 The complete local gate and actual two-container/browser fixture use fake
 inference and synthetic observations. They qualify source behavior and rendering,
 not live model answer quality or deployment. Local promotion remains separate.
+
+Presentation guidance is scoped to served operator queries and preserves each
+agent's declared machine-readable output contract. Actual model-input checks for
+Cricket and Dolphin keep scheduled CLI consumers outside that presentation change.
+
+Legacy HTTP callers, including the actual Cricket and Dolphin schedulers, default
+to no public retention and no operator presentation instructions. The browser
+explicitly opts in. A real AgentHost HTTP regression check verifies both channels.

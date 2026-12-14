@@ -136,6 +136,13 @@ try {
   const personal = await personalContext.newPage();
   await personal.goto(process.env.HERD_AGENT_UI_URL,{waitUntil:'networkidle0'});
   await personal.waitForFunction(()=>!document.querySelector('#send').disabled);
+  const legacy=await personal.evaluate(async()=>{
+    const before=await (await fetch('/api/tasks')).json();
+    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'FIXTURE_MACHINE_CONTRACT preserve legacy scheduled HTTP calls'})});
+    const result=await response.json(),after=await (await fetch('/api/tasks')).json();
+    return {contract:JSON.parse(result.answer).contract,before:before.length,after:after.length};
+  });
+  assert.equal(legacy.contract,'preserved');assert.equal(legacy.after,legacy.before,'Legacy scheduled HTTP calls do not enter shared query history.');
   let denyFirst=true;await personal.setRequestInterception(true);
   personal.on('request',request=>{if(denyFirst && request.url().endsWith('/api/chat')){denyFirst=false;request.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Synthetic history admission unavailable.',code:'history-admission-blocked'})});}else request.continue();});
   await personal.type('#message','FIXTURE_TASK_CARD render fictional readings with unknown data');
@@ -151,9 +158,9 @@ try {
   const replay=await personal.evaluate(async()=>{
     const records=await (await fetch('/api/tasks')).json(),latest=records[0];
     const before=await (await fetch('/api/telemetry')).json();
-    const cached=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'FIXTURE_TASK_CARD render fictional readings with unknown data',requestId:latest.requestKey})});
+    const cached=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'FIXTURE_TASK_CARD render fictional readings with unknown data',requestId:latest.requestKey,retainPublicQuery:true})});
     const body=await cached.json();
-    const conflict=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Different question',requestId:latest.requestKey})});
+    const conflict=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Different question',requestId:latest.requestKey,retainPublicQuery:true})});
     const after=await (await fetch('/api/telemetry')).json();
     return {id:latest.id,cached:body.executionId,conflict:conflict.status,samplesBefore:before.samples.length,samplesAfter:after.samples.length};
   });

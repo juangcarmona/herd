@@ -121,8 +121,8 @@ if (args.Contains("--serve"))
         ChatInput input;
         try { input = Wire.Parse<ChatInput>(await new StreamReader(context.Request.Body).ReadToEndAsync(context.RequestAborted)); }
         catch (JsonException) { return Results.BadRequest(new { error = "Solicitud inválida." }); }
-        if (string.IsNullOrWhiteSpace(input.Message) || input.Message.Length > 4096 || input.RequestId is not null && !Configuration.IsId(input.RequestId)) return Results.BadRequest(new { error = "Escribe una consulta de hasta 4096 caracteres con un identificador válido." });
-        if (input.RequestId is not null)
+        if (string.IsNullOrWhiteSpace(input.Message) || input.Message.Length > 4096 || (input.RequestId is not null && !Configuration.IsId(input.RequestId)) || (input.RetainPublicQuery && input.RequestId is null)) return Results.BadRequest(new { error = "Escribe una consulta de hasta 4096 caracteres con un identificador válido." });
+        if (input.RetainPublicQuery)
         {
             try
             {
@@ -143,7 +143,7 @@ if (args.Contains("--serve"))
             { return Results.Json(new { error = "No se pudo comprobar el historial. No se inició otra consulta al modelo.", code = "history-unavailable" }, statusCode: 503); }
         }
         if (!await busy.WaitAsync(0, context.RequestAborted)) return Results.Conflict(new { error = "El agente está atendiendo otra consulta.", code = "agent-busy" });
-        try { return Results.Json(await Run(input.Message, null, context.RequestAborted, input.RequestId)); }
+        try { return Results.Json(await Run(input.Message, null, context.RequestAborted, input.RequestId, input.RetainPublicQuery)); }
         catch (HistoryAdmissionException)
         { return Results.Json(new { error = "No se pudo guardar la petición. No se inició la consulta al modelo. Revisa la disponibilidad o capacidad del historial.", code = "history-admission-blocked" }, statusCode: 503); }
         catch (OperationCanceledException) { return Results.Json(new { error = "La consulta se ha cancelado o ha agotado su tiempo." }, statusCode: 408); }
@@ -163,7 +163,7 @@ if (args.Contains("--serve"))
     return;
 }
 Console.WriteLine((await Run(Value("--prompt") ?? "Read your authorized observations and provide one concise evidence-based assessment. State unavailable data explicitly.", Value("--event"), CancellationToken.None)).Answer);
-async Task<Assessment> Run(string prompt, string? eventOverride, CancellationToken requestCancellation, string? requestId = null)
+async Task<Assessment> Run(string prompt, string? eventOverride, CancellationToken requestCancellation, string? requestId = null, bool retainPublicQuery = false)
 {
     using var fresh = args.Contains("--serve") ? LocalTransport.Client(socket) : null;
     var client = fresh ?? startup;
@@ -175,7 +175,7 @@ var ticket = Wire.Parse<RunTicket>(await begin.Content.ReadAsStringAsync());
 client.DefaultRequestHeaders.Add("X-Herd-Execution", ticket.ExecutionId);
 using var cancel = new CancellationTokenSource(ticket.Deadline - DateTimeOffset.UtcNow);
 using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel.Token, requestCancellation);
-bool recordPublicQuery = args.Contains("--serve") && eventOverride is null;
+bool recordPublicQuery = retainPublicQuery && args.Contains("--serve") && eventOverride is null;
 bool historyAccepted = false, historyCompleted = false;
 string failureStatus = "failed";
 try
@@ -208,13 +208,16 @@ try
     using var chat = openai.GetChatClient(agent.InferenceProfile).AsIChatClient().AsBuilder()
         .UseFunctionInvocation(configure: c => c.MaximumIterationsPerRequest = agent.Budgets.MaxIterations).Build();
     using var skills = new AgentSkillContext(agent, description.Skills);
+    var presentation = recordPublicQuery
+        ? "\nHuman-facing operator presentation: preserve any declared machine-readable output contract; do not add prose outside it. " +
+            "Otherwise lead with a concise conclusion and use Markdown tables for repeated sensor readings or agenda entries when supported by evidence. " +
+            "Keep unknown values and missing evidence explicit; never invent rooms, times, readings or source freshness."
+        : "";
     var ai = chat.AsAIAgent(new ChatClientAgentOptions
     {
         Name = agent.Name, AIContextProviders = skills.Provider is null ? [] : [skills.Provider],
-        ChatOptions = new() { Instructions = skills.RequiredInstructions + description.Instructions + ExecutionBudgetContext.Describe(agent, ticket) +
-            "\nLead with a concise conclusion. Use a Markdown table for repeated sensor readings or agenda entries when the evidence supports it. " +
-            "Keep unknown values and missing evidence explicit; never invent rooms, times, readings or source freshness. " +
-            "Authenticated runtime definition; use exact capability and node identifiers. Requested capabilities remain subject to independent gateway grants.\n" +
+        ChatOptions = new() { Instructions = skills.RequiredInstructions + description.Instructions + ExecutionBudgetContext.Describe(agent, ticket) + presentation +
+            "\nAuthenticated runtime definition; use exact capability and node identifiers. Requested capabilities remain subject to independent gateway grants.\n" +
             JsonSerializer.Serialize(new { agent.Name, agent.Nodes, agent.RequestedCapabilities }, Wire.Json), Tools = tools,
             MaxOutputTokens = agent.Budgets.MaxOutputTokens, Temperature = 0.1f }
     });
@@ -251,7 +254,7 @@ finally
 }
 string? Value(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
 
-sealed record ChatInput(string Message, string? RequestId = null);
+sealed record ChatInput(string Message, string? RequestId = null, bool RetainPublicQuery = false);
 
 sealed record Assessment(string Answer, string ExecutionId);
 sealed class HistoryAdmissionException : InvalidOperationException { }

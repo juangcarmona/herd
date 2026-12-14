@@ -94,7 +94,13 @@ class SyntheticModel(BaseHTTPRequestHandler):
                 self.slow_started.set()
                 if not self.release_slow.wait(35):
                     raise AssertionError('Cancellation fixture did not release its upstream.')
-            if 'FIXTURE_TASK_CARD' in text:
+            if 'FIXTURE_MACHINE_CONTRACT' in text:
+                assert 'Human-facing operator presentation' not in system
+                assert 'Markdown table' not in system
+                message = {'role': 'assistant', 'content': json.dumps({'contract': 'preserved'})}
+            elif 'FIXTURE_TASK_CARD' in text:
+                assert 'Human-facing operator presentation' in system
+                assert 'preserve any declared machine-readable output contract' in system
                 message = {'role': 'assistant', 'content': 'Fictional example; no sensor read was performed.\n\n| Room | Reading |\n| --- | --- |\n| Example room | Unknown |\n\n<img src=x onerror="window.__taskInjected=true">'}
             elif data.get('tools') and not any(m['role'] == 'tool' for m in messages):
                 assert data['tools'][0]['function']['name'] == 'ReadCapability'

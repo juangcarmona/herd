@@ -99,7 +99,7 @@ $('#query-form').addEventListener('submit', async event => {
   clearTimeout(selectionPoll);taskSelectionVersion++;
   queryTimer=setInterval(()=>loadRequestHistory(true),5000);
   try {
-    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,requestId:key})});
+    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,requestId:key,retainPublicQuery:true})});
     const result=await response.json();if(!response.ok || !result.answer){if(['history-unavailable','history-admission-blocked','agent-busy'].includes(result.code))rejectionStatus='not-accepted';throw Error(result.error || 'No se pudo completar la consulta.');}
     const entry={key:result.executionId,at:new Date().toISOString(),started:requestStarted,question,answer:result.answer,executionId:result.executionId,status:'returned'};
     history=[entry,...history.filter(item=>item.executionId!==entry.executionId)].slice(0,1000);store('sessionStorage','herd.queries',history.filter(item=>typeof item.answer==='string').slice(0,20));

@@ -62,8 +62,9 @@ Served operator queries are retained as private product data at the gateway in
 capacity is shared across agents. Each public question is bounded to 4,096
 characters and each public response to 65,536 characters. Full or unavailable
 storage prevents new query inference; accepted records are never silently evicted.
-Only the authenticated execution owner can write a question or result. CLI and
-scheduled assessments are not added to this public query history.
+Only the authenticated execution owner can write a question or result. The browser
+explicitly sends `retainPublicQuery: true` with a request identifier. Legacy HTTP,
+CLI and scheduled assessments do not opt in and are not added to this public history.
 
 The specialist sees its own records through `/api/tasks`; the trusted-LAN operator
 workspace combines them with collaborative investigations through a summary index.
@@ -111,3 +112,7 @@ The shared card uses Lighthouse semantic roles mapped to Herd's existing product
 palette. Overall agent metrics are available in a native disclosure, keeping the
 request and result ahead of operational charts. Selecting a retained operator
 request folds the new-investigation composer without discarding its draft.
+
+Presentation guidance applies only to operator queries that explicitly opt into public history. Declared
+machine-readable output contracts take precedence; scheduled CLI consumers retain
+their existing model instructions and JSON output requirements.
