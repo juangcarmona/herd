@@ -85,7 +85,7 @@ private product content outside telemetry and Git. Reload is a read, not executi
 
 ### Requirement: Shared finite parent allowance
 The candidate SHALL reserve one durable parent allowance for all model attempts,
-reserved tokens, infrastructure reads, retries, time, child count and depth. Children
+infrastructure reads, retries, time, child count and depth, plus any explicitly configured token ceilings. Children
 SHALL obey remaining parent allowance and their own tighter limits. Failed/unknown
 attempts cannot create fresh budget. The prototype permits only one Hawk-to-Spider
 hop; idle polling and waiting SHALL hold no inference admission slot.
@@ -157,7 +157,7 @@ implementation acceptance. Test grants are temporary fixtures, never live policy
 ## Applied narrow product contract
 
 <!-- pdac:cite id="BR-COMMUNICATION-AUTHORITY" digest="sha256:9ce561207f4227f8633df964ca877a01f5a3463dc2b7bcf9d66e48031d246e73" -->
-<!-- pdac:cite id="BR-DELEGATION-BUDGET" digest="sha256:da405a8fe141704e52736dca2c6a8b6a6e6da87cc16dbaac16e06554c3bad759" -->
+<!-- pdac:cite id="BR-DELEGATION-BUDGET" digest="sha256:39663cb016cec81260079fc237e8f7b7ef9b4a0c6e0af72e58692d6695fc18f7" -->
 <!-- pdac:cite id="BR-DURABLE-EXCHANGE" digest="sha256:d9365f1709c1c518f021c3122120f0d304afd8c5f608b5562577fe68caf0495a" -->
 <!-- pdac:cite id="BR-HUMAN-CONTROL" digest="sha256:b753c69faca2282592dfc6e0764451e0f4fcbccd7cda5e792d1f156274bea1e7" -->
 <!-- pdac:cite id="UC-COLLABORATIVE-INVESTIGATION" digest="sha256:3d1df3468390fe429999ed4e8312db58a2170183138192724f987f234f7fbfa2" -->

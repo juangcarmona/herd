@@ -50,7 +50,7 @@ selected bodies/resources within finite per-run reads. Script execution is absen
 method text cannot grant gateway tools or override exact independent policy.
 
 A native loading attempt for unselected, corrupt or oversized content fails closed.
-Eight dynamic skill reads per assessment prevent tool loops, and existing model/input/output/run budgets continue
+Eight dynamic skill reads per assessment prevent tool loops, and configured model/input/run budgets and any explicit token ceilings continue
 to apply. Evidence must inspect actual model inputs, not merely catalog presence or
 a declaration that a development assistant read a skill. Supplied guidance does not
 prove model compliance, editorial quality or human acceptance.

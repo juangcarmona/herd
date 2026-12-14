@@ -71,9 +71,11 @@ using (var f = new Fixture())
     f.Coordinator.Complete(f.Spider, new(child.TaskId, child.ClaimId, "Synthetic routes only"));
     var synthesis = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
     Denied(() => f.Coordinator.Complete(f.Hawk, new(synthesis.TaskId, synthesis.ClaimId, "Answer", "invented")), "invalid-outcome");
-    var result = f.Coordinator.Complete(f.Hawk, new(synthesis.TaskId, synthesis.ClaimId, "Live reachability is unknown.", "insufficient-evidence"));
+    Denied(() => f.Coordinator.Complete(f.Hawk, new(synthesis.TaskId, synthesis.ClaimId, "Answer", "answered", new string('x', InvestigationLimits.MaximumMessageBytes + 1))), "invalid-message");
+    var result = f.Coordinator.Complete(f.Hawk, new(synthesis.TaskId, synthesis.ClaimId, "Live reachability is unknown.", "insufficient-evidence", "| Check | Result |\n| --- | --- |\n| Reachability | Unknown |"));
     Check(result.Status == "insufficient-evidence" && result.Usage.ToolCalls == 1, "successful read does not imply a sufficient answer");
     f.Restart();
+    Check(f.Coordinator.Get(id).Messages.Any(m => m.Kind == "answer-detail" && m.Text.Contains("| Reachability | Unknown |")), "formatted detail survives restart separately from the conclusion");
     Check(f.Coordinator.Get(id).Status == "insufficient-evidence" && f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null, "insufficient result survives restart without replay");
 }
 using (var f = new Fixture())
@@ -117,6 +119,14 @@ using (var f = new Fixture(new(MaxReservedTokens: 10)))
     var work = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
     Check(!f.Coordinator.BeforeModel(work.Ticket.ExecutionId, "hawk", 11), "parent tokens bounded");
     Check(f.Coordinator.Get(id).Usage.ReservedTokens == 0 && f.Coordinator.Get(id).Status == "budget-exceeded", "token refusal retained");
+}
+using (var f = new Fixture(new(MaxModelCalls: 1)))
+{
+    var id = f.Coordinator.Create(new("No default token ceiling", "uncapped-tokens")).Id;
+    var work = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
+    Check(f.Coordinator.BeforeModel(work.Ticket.ExecutionId, "hawk", 1000001), "default token ceiling remains");
+    Check(!f.Coordinator.BeforeModel(work.Ticket.ExecutionId, "hawk", 1), "uncapped tokens bypassed parent model limit");
+    Check(f.Coordinator.Get(id).Usage.ReservedTokens == 1000001, "uncapped token accounting lost");
 }
 using (var f = new Fixture(new(MaxConversations: 1)))
 {

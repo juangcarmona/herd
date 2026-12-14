@@ -26,6 +26,20 @@ Future OIDC adoption must use an actual shared provider, application client and 
 
 The proposed first pair is Hawk requesting connectivity evidence from Spider. Approve the exact permitted intent, target nodes/resources, membership visibility and cancellation principal through independent operator policy. An agent definition cannot issue those grants. Existing infrastructure grants are not widened by this proposal.
 
+## Decision 4: shared request cards and history — approved and applied locally
+
+On 2026-12-14 the owner approved the interactive task-card proposal and requested
+implementation. [CHG-TASK-CARDS](../product/changes/completed/chg-task-cards/change.md)
+was overlay-validated and applied through the installed ProductShape CLI. The
+scope includes public individual query history shared with trusted-LAN operators,
+consistent cards and bounded supporting detail. It excludes semantic model memory,
+scheduled CLI history, new grants and household connector activation. Human merge
+acceptance, source verification and local deployment remain separate facts.
+
+## Decision 5: response length — approved and applied locally
+
+On 2026-12-14 the owner requested concise guidance without token cutoffs for the local GPU agents. [CHG-SOFT-RESPONSE-LENGTH](../product/changes/completed/chg-soft-response-length/change.md) records that decision and its local apply. Token ceilings become optional and the six source agents leave them unset. Exact permissions, deadlines and model/tool-call limits are preserved. Merge, local promotion and real-model acceptance require their own evidence.
+
 ## Remaining scope boundaries
 
 The pinned [manage-product skill](../../.agents/skills/manage-product/SKILL.md) states: “Human product approval precedes explicitly authorized apply; apply materializes a branch result, and human merge accepts the resulting baseline.” This is also the installed ProductShape initial-change route. That approval and local apply have now been recorded. The [first-slice readiness](first-collaboration-readiness.md) document prepares the journey and tests, and the foundation OpenSpec citations now resolve to the applied canonical artifacts. Commits, branch pushes, draft PRs and review agents are authorized by the standing clarification in product-decisions.md. Broad future-product approval, live grant expansion, owner merge and deployment retain their separate gates.

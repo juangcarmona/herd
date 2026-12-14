@@ -9,9 +9,11 @@ internal static class ExecutionBudgetContext
             budgets = agent.Budgets,
             deadlineUtc = ticket.Deadline
         }, Wire.Json) +
-        "\nThese configured limits are hard ceilings, not a balance of remaining shared allowance. " +
+        "\nNon-null configured limits are hard ceilings, not a balance of remaining shared allowance. " +
+        "Null token limits mean Herd does not impose a token ceiling; the model context and execution deadline still apply. " +
         "The gateway can enforce stricter shared investigation limits. " +
-        "Invoke required tools before explanation, keep requests and summaries short, " +
-        "and reserve output space for the result. If evidence or allowance is insufficient, " +
+        "Invoke required tools before explanation. Aim for a concise answer: start with the conclusion, " +
+        "then include supporting detail only when useful. Brevity is a preference, not a reason to omit necessary facts or stop mid-answer. " +
+        "If evidence or allowance is insufficient, " +
         "state that limitation instead of claiming completion.\n";
 }

@@ -33,7 +33,7 @@ public static class Wire
 }
 
 public sealed record Budgets(int MaxToolCalls = 6, int MaxIterations = 4, int MaxRunSeconds = 120,
-    int MaxRunsPerHour = 12, int MaxInputBytes = 48000, int MaxOutputTokens = 1000, int MaxRetries = 1, long MaxReservedTokensPerRun = 200000);
+    int MaxRunsPerHour = 12, int MaxInputBytes = 48000, int? MaxOutputTokens = null, int MaxRetries = 1, long? MaxReservedTokensPerRun = null);
 public sealed record SkillBindings(string[] Required, string[] Optional);
 public sealed record SkillResource(string Name, string Content, string Sha256);
 public sealed record AgentSkillBundle(string Name, string Version, string Description, string Content, string Sha256, SkillResource[] Resources, bool Required = false);

@@ -94,7 +94,15 @@ class SyntheticModel(BaseHTTPRequestHandler):
                 self.slow_started.set()
                 if not self.release_slow.wait(35):
                     raise AssertionError('Cancellation fixture did not release its upstream.')
-            if data.get('tools') and not any(m['role'] == 'tool' for m in messages):
+            if 'FIXTURE_MACHINE_CONTRACT' in text:
+                assert 'Human-facing operator presentation' not in system
+                assert 'Markdown table' not in system
+                message = {'role': 'assistant', 'content': json.dumps({'contract': 'preserved'})}
+            elif 'FIXTURE_TASK_CARD' in text:
+                assert 'Human-facing operator presentation' in system
+                assert 'preserve any declared machine-readable output contract' in system
+                message = {'role': 'assistant', 'content': 'Fictional example; no sensor read was performed.\n\n| Room | Reading |\n| --- | --- |\n| Example room | Unknown |\n\n<img src=x onerror="window.__taskInjected=true">'}
+            elif data.get('tools') and not any(m['role'] == 'tool' for m in messages):
                 assert data['tools'][0]['function']['name'] == 'ReadCapability'
                 message = {'role': 'assistant', 'content': None, 'tool_calls': [{
                     'id': 'synthetic-read', 'type': 'function', 'function': {
@@ -107,9 +115,11 @@ class SyntheticModel(BaseHTTPRequestHandler):
                 assert 'Spider result' in text
                 outcome = 'insufficient-evidence' if 'FIXTURE_INSUFFICIENT' in text else 'answered'
                 message = {'role': 'assistant', 'content': json.dumps({'outcome': outcome, 'summary': [
-                    'Investigation complete: synthetic route evidence received from Spider.', 'Live connectivity remains unknown.']})}
+                    'Investigation complete: synthetic route evidence received from Spider.', 'Live connectivity remains unknown.'], 'details': '## Supporting records\n\n| Check | Observation |\n| --- | --- |\n| Fixture | Synthetic |\n| Live connectivity | Unknown |'})}
+                if 'FIXTURE_LONG_DETAIL' in text:
+                    message['content'] = json.dumps({'outcome': 'answered', 'summary': ['Synthetic evidence only.'], 'details': 'x' * 12000})
                 if 'FIXTURE_LONG_SUMMARY' in text:
-                    message['content'] = json.dumps({'outcome': 'answered', 'summary': ['x' * 241]})
+                    message['content'] = json.dumps({'outcome': 'answered', 'summary': ['x' * 600] * 4})
             else:
                 assert 'directory' in text and 'spider' in text
                 decision = 'unsupported' if 'FIXTURE_UNSUPPORTED_HOME' in text else 'clarify' if 'FIXTURE_CLARIFY' in text else 'delegate'
@@ -310,10 +320,12 @@ def verify(fixture, browser):
     assert status in (200, 202)
     limited = wait_for(lambda: http('/operator/conversations/' + created['id'])[1], lambda value: value['status'] in TERMINAL)
     assert limited['status'] == 'insufficient-evidence' and limited['usage']['toolCalls'] == 1
-    status, created = http('/operator/conversations', dict(question='FIXTURE_LONG_SUMMARY', idempotencyKey=uuid.uuid4().hex))
-    assert status in (200, 202)
-    limited = wait_for(lambda: http('/operator/conversations/' + created['id'])[1], lambda value: value['status'] in TERMINAL)
-    assert limited['status'] == 'failed' and limited['code'] == 'invalid-answer-summary'
+    for marker, kind, minimum in [('FIXTURE_LONG_SUMMARY', 'answer', 2400), ('FIXTURE_LONG_DETAIL', 'answer-detail', 12000)]:
+        status, created = http('/operator/conversations', dict(question=marker, idempotencyKey=uuid.uuid4().hex))
+        assert status in (200, 202)
+        completed = wait_for(lambda: http('/operator/conversations/' + created['id'])[1], lambda value: value['status'] in TERMINAL)
+        assert completed['status'] == 'completed', completed
+        assert any(m['kind'] == kind and len(m['text']) >= minimum for m in completed['messages'])
     if browser:
         subprocess.run(['node', str(ROOT / 'run/verify_collaboration.mjs')], cwd=ROOT,
             env={**os.environ, 'HERD_OPERATOR_URL': URL + '/', 'HERD_AGENT_UI_URL': fixture.agent_ui_url}, check=True)

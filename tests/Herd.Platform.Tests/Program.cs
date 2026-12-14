@@ -9,6 +9,7 @@ var root = Path.GetFullPath(args.Length > 0 ? args[0] : ".");
 var temp = Path.Combine(Path.GetTempPath(), "herd-unit-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(temp);
 try
 {
+    passed += TaskHistoryChecks.Run(root, temp);
     var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(Path.Combine(root, "config/runtime.example.json"))) with { AgentsDirectory = Path.Combine(root, "agents"), SkillCatalogFile = Path.Combine(root, ".state/runtime-skills.json") };
     Configuration.Validate(config);
     Check(RuntimeSkillCatalog.Resolve(config with { SkillCatalogFile = null }, null).Length == 0, "legacy agents require a catalog");
@@ -201,6 +202,13 @@ try
     var limitedRun = ledger.Begin(p, limitedAgent, "token-budget-event");
     Check(!ledger.Charge(limitedRun.ExecutionId, p, limitedAgent, true, 1001), "token reservation ceiling bypassed");
     ledger.Close(limitedRun.ExecutionId, p.Name);
+    var uncappedAgent = suricata with { Budgets = suricata.Budgets with { MaxOutputTokens = null, MaxReservedTokensPerRun = null } };
+    Configuration.ValidateAgent(uncappedAgent, config);
+    var uncappedRun = ledger.Begin(p, uncappedAgent, "uncapped-token-event");
+    for (int i = 0; i < uncappedAgent.Budgets.MaxIterations; i++)
+        Check(ledger.Charge(uncappedRun.ExecutionId, p, uncappedAgent, true, 1000001), "optional token ceiling still enforced");
+    Check(!ledger.Charge(uncappedRun.ExecutionId, p, uncappedAgent, true), "uncapped tokens bypassed model iteration limit");
+    ledger.Close(uncappedRun.ExecutionId, p.Name);
     Check(ledger.TryDrain(), "idle runtime cannot enter deployment drain");
     Reject(() => ledger.Begin(p, suricata, "during-deployment"), "new assessment admitted during deployment");
     ledger.Resume();

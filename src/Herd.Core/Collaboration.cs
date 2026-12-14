@@ -95,7 +95,7 @@ public sealed class CollaborationCoordinator : IDisposable
     {
         if (limits.MaxSeconds is < 1 or > 300 || limits.MaxModelCalls is < 1 or > 8 || limits.MaxToolCalls is < 1 or > 20 ||
             limits.MaxReservedTokens is < 1 or > 1000000 || limits.MaxConversations is < 1 or > 100 ||
-            limits.MaxMessages is < 8 or > 32 || limits.MaxMessageBytes is < 128 or > 4096 ||
+            limits.MaxMessages is < 8 or > 32 || limits.MaxMessageBytes is < 128 or > InvestigationLimits.MaximumMessageBytes ||
             limits.QueueCapacity is < 1 or > 8 || limits.MaxChildren != 1 || limits.MaxDepth != 1 || limits.HeartbeatSeconds is < 1 or > 60)
             throw new CollaborationException("invalid-collaboration-limits");
         if (config.Collaboration?.Grants is null && config.Collaboration?.Enabled == true) throw new CollaborationException("invalid-communication-policy");
@@ -194,6 +194,11 @@ public sealed class CollaborationCoordinator : IDisposable
         {
             if (command.Outcome is not (null or "answered" or "insufficient-evidence")) Deny("invalid-outcome");
             Add(item, "hawk", "answer", command.Answer);
+            if (!string.IsNullOrWhiteSpace(command.Details))
+            {
+                Text(command.Details);
+                Add(item, "hawk", "answer-detail", command.Details);
+            }
             Terminal(item, command.Outcome == "insufficient-evidence" ? "insufficient-evidence" : "completed", null);
         }
         else Deny("invalid-phase");
@@ -218,7 +223,7 @@ public sealed class CollaborationCoordinator : IDisposable
         var item = all.FirstOrDefault(i => i.Bindings.Any(b => b.Execution == executionId));
         if (item is null) return AllowsStandalone(all, executionId, principal);
         if (!Bound(item, executionId, principal) || tokens < 0) return false;
-        if (item.Models >= limits.MaxModelCalls || tokens > limits.MaxReservedTokens - item.Tokens)
+        if (item.Models >= limits.MaxModelCalls || limits.MaxReservedTokens is { } tokenLimit && tokens > tokenLimit - item.Tokens)
         { Terminal(item, "budget-exceeded", "parent-model-budget"); return false; }
         item.Models++; item.Tokens += tokens; item.PendingUsage++; item.Revision++; return true;
     });
