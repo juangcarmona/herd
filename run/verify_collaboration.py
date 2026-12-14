@@ -94,7 +94,9 @@ class SyntheticModel(BaseHTTPRequestHandler):
                 self.slow_started.set()
                 if not self.release_slow.wait(35):
                     raise AssertionError('Cancellation fixture did not release its upstream.')
-            if data.get('tools') and not any(m['role'] == 'tool' for m in messages):
+            if 'FIXTURE_TASK_CARD' in text:
+                message = {'role': 'assistant', 'content': 'Fictional example; no sensor read was performed.\n\n| Room | Reading |\n| --- | --- |\n| Example room | Unknown |\n\n<img src=x onerror="window.__taskInjected=true">'}
+            elif data.get('tools') and not any(m['role'] == 'tool' for m in messages):
                 assert data['tools'][0]['function']['name'] == 'ReadCapability'
                 message = {'role': 'assistant', 'content': None, 'tool_calls': [{
                     'id': 'synthetic-read', 'type': 'function', 'function': {
@@ -107,7 +109,9 @@ class SyntheticModel(BaseHTTPRequestHandler):
                 assert 'Spider result' in text
                 outcome = 'insufficient-evidence' if 'FIXTURE_INSUFFICIENT' in text else 'answered'
                 message = {'role': 'assistant', 'content': json.dumps({'outcome': outcome, 'summary': [
-                    'Investigation complete: synthetic route evidence received from Spider.', 'Live connectivity remains unknown.']})}
+                    'Investigation complete: synthetic route evidence received from Spider.', 'Live connectivity remains unknown.'], 'details': '## Supporting records\n\n| Check | Observation |\n| --- | --- |\n| Fixture | Synthetic |\n| Live connectivity | Unknown |'})}
+                if 'FIXTURE_LONG_DETAIL' in text:
+                    message['content'] = json.dumps({'outcome': 'answered', 'summary': ['Synthetic evidence only.'], 'details': 'x' * 2401})
                 if 'FIXTURE_LONG_SUMMARY' in text:
                     message['content'] = json.dumps({'outcome': 'answered', 'summary': ['x' * 241]})
             else:

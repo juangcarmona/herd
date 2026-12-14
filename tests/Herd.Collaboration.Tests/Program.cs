@@ -71,9 +71,11 @@ using (var f = new Fixture())
     f.Coordinator.Complete(f.Spider, new(child.TaskId, child.ClaimId, "Synthetic routes only"));
     var synthesis = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
     Denied(() => f.Coordinator.Complete(f.Hawk, new(synthesis.TaskId, synthesis.ClaimId, "Answer", "invented")), "invalid-outcome");
-    var result = f.Coordinator.Complete(f.Hawk, new(synthesis.TaskId, synthesis.ClaimId, "Live reachability is unknown.", "insufficient-evidence"));
+    Denied(() => f.Coordinator.Complete(f.Hawk, new(synthesis.TaskId, synthesis.ClaimId, "Answer", "answered", new string('x', 4097))), "invalid-message");
+    var result = f.Coordinator.Complete(f.Hawk, new(synthesis.TaskId, synthesis.ClaimId, "Live reachability is unknown.", "insufficient-evidence", "| Check | Result |\n| --- | --- |\n| Reachability | Unknown |"));
     Check(result.Status == "insufficient-evidence" && result.Usage.ToolCalls == 1, "successful read does not imply a sufficient answer");
     f.Restart();
+    Check(f.Coordinator.Get(id).Messages.Any(m => m.Kind == "answer-detail" && m.Text.Contains("| Reachability | Unknown |")), "formatted detail survives restart separately from the conclusion");
     Check(f.Coordinator.Get(id).Status == "insufficient-evidence" && f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null, "insufficient result survives restart without replay");
 }
 using (var f = new Fixture())

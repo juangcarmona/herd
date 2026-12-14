@@ -36,8 +36,11 @@ export async function verifyTextSize(browser, operator, agentUrl) {
               `${name} ${width}px ${theme} at ${size}% must reflow without page overflow.`);
             assert.equal(await page.$eval('#text-size', element => element.getBoundingClientRect().width > 0), true);
             if (name === 'agent') {
+              await page.$eval('.agent-metrics',element=>element.open=true);
               assert.equal(await page.$$eval('.metric', elements => elements.every(element => element.scrollWidth <= element.clientWidth + 1)), true,
                 `Metric content must fit its card at ${width}px and ${size}%.`);
+              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+              await page.$eval('.agent-metrics',element=>element.open=false);
             }
             if (width === 390 || width === 1500) {
               await page.screenshot({path: `.state/collaboration-previews/${name}-${width}-${theme}-${size}.png`});

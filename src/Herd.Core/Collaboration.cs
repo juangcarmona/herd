@@ -194,6 +194,11 @@ public sealed class CollaborationCoordinator : IDisposable
         {
             if (command.Outcome is not (null or "answered" or "insufficient-evidence")) Deny("invalid-outcome");
             Add(item, "hawk", "answer", command.Answer);
+            if (!string.IsNullOrWhiteSpace(command.Details))
+            {
+                Text(command.Details);
+                Add(item, "hawk", "answer-detail", command.Details);
+            }
             Terminal(item, command.Outcome == "insufficient-evidence" ? "insufficient-evidence" : "completed", null);
         }
         else Deny("invalid-phase");

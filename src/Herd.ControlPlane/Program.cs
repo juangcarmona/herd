@@ -40,6 +40,7 @@ await GatewaySocket.RemoveStaleAsync(config.SocketPath);
 var ledger = new ExecutionLedger(store);
 using var collaboration = config.Collaboration?.Enabled == true ? new CollaborationCoordinator(config, store, ledger, name => manifests.GetValueOrDefault(name)) : null;
 var telemetry = new InferenceTelemetry(store);
+var taskHistory = new TaskHistory(store, ledger, telemetry);
 var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config), config);
 var edges = new EdgeRegistry(store);
 await using var admission = new Admission(config.InferenceConcurrency, config.QueueCapacity);
@@ -88,7 +89,7 @@ app.Use(async (context, next) =>
     {
         if (operatorHost is null || context.Connection.LocalPort != 17640 ||
             context.Request.Host.Value != operatorHost + ":17640" ||
-            (!managementPath && context.Request.Path != "/" && context.Request.Path != "/console.js" && context.Request.Path != "/console.css" && context.Request.Path != "/console-licenses.txt" && context.Request.Path != "/text-size.js"))
+            (!managementPath && context.Request.Path != "/" && context.Request.Path != "/console.js" && context.Request.Path != "/console.css" && context.Request.Path != "/console-licenses.txt" && context.Request.Path != "/text-size.js" && context.Request.Path != "/task-card.css"))
         { context.Response.StatusCode = 403; return; }
         bool navigation = context.Request.Method == "GET" && context.Request.Path == "/" && context.Request.Headers["Sec-Fetch-Mode"] == "navigate";
         if ((context.Request.Headers["Sec-Fetch-Site"] == "cross-site" && !navigation) ||
@@ -100,7 +101,7 @@ app.Use(async (context, next) =>
     }
     var p = config.Principals.SingleOrDefault(p => p.Uid == peer?.Uid);
     if (p is null) { context.Response.StatusCode = 403; return; }
-    if (managementPath || context.Request.Path == "/console.js" || context.Request.Path == "/console.css" || context.Request.Path == "/console-licenses.txt" || context.Request.Path == "/text-size.js" || context.Request.Path == "/")
+    if (managementPath || context.Request.Path == "/console.js" || context.Request.Path == "/console.css" || context.Request.Path == "/console-licenses.txt" || context.Request.Path == "/text-size.js" || context.Request.Path == "/task-card.css" || context.Request.Path == "/")
     { context.Response.StatusCode = 403; return; }
     context.Items["principal"] = p;
     try { await next(context); }
@@ -115,6 +116,7 @@ Principal Principal(HttpContext c) => (Principal)c.Items["principal"]!;
 AgentDefinition Agent(HttpContext c) => manifests.TryGetValue(Principal(c).Name, out var a) ? a : throw new InvalidDataException("Agent identity required.");
 async Task<T> Read<T>(HttpContext c) => Wire.Parse<T>(await new StreamReader(c.Request.Body).ReadToEndAsync(c.RequestAborted));
 CollaborationEndpoints.Map(app, collaboration, Principal, Agent);
+TaskHistoryEndpoints.Map(app, taskHistory, collaboration, Principal);
 app.MapGet("/health/live", () => new { status = "alive" });
 app.MapGet("/health/ready", () => new { policy = "loaded", inference = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured-not-probed", nodes = edges.Health() });
 app.MapGet("/telemetry", (HttpContext c) =>

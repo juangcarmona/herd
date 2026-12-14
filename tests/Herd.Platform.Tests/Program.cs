@@ -9,6 +9,7 @@ var root = Path.GetFullPath(args.Length > 0 ? args[0] : ".");
 var temp = Path.Combine(Path.GetTempPath(), "herd-unit-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(temp);
 try
 {
+    passed += TaskHistoryChecks.Run(root, temp);
     var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(Path.Combine(root, "config/runtime.example.json"))) with { AgentsDirectory = Path.Combine(root, "agents"), SkillCatalogFile = Path.Combine(root, ".state/runtime-skills.json") };
     Configuration.Validate(config);
     Check(RuntimeSkillCatalog.Resolve(config with { SkillCatalogFile = null }, null).Length == 0, "legacy agents require a catalog");

@@ -147,3 +147,15 @@ answer. Missing finish metadata is not inferred from word count or punctuation.
 Synthetic qualification covers unsupported/unclear questions without irrelevant
 reads, insufficient evidence, oversized summaries and explicit provider truncation.
 Real-model question fit and answer adequacy require separate operator acceptance.
+
+
+## Shared request history and cards
+
+The operator history also includes served individual queries, even when
+collaboration is disabled. Selecting an individual record is a readonly operation
+and does not route it through Hawk or Spider. Both consoles use the same card,
+with the public response before activity/evidence and usage disclosures. The
+collaborative conclusion remains short; optional supporting Markdown detail is a
+separate bounded public message. Data remains literal text, including model HTML.
+See [the request history contract](agent-console.md#request-cards) for private
+storage, authenticated ownership, limits and recovery.

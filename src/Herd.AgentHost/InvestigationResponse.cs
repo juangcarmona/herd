@@ -10,7 +10,7 @@ internal sealed class InvestigationResponseException(string code) : InvalidOpera
 internal static class InvestigationResponse
 {
     internal sealed record Plan(string Decision, string Message);
-    internal sealed record Answer(string Outcome, string[] Summary);
+    internal sealed record Answer(string Outcome, string[] Summary, string? Details = null);
 
     public static Plan ReadPlan(string value)
     {
@@ -27,6 +27,8 @@ internal static class InvestigationResponse
         if (answer.Outcome is not ("answered" or "insufficient-evidence") || answer.Summary is not { Length: >= 1 and <= 3 } ||
             answer.Summary.Any(line => string.IsNullOrWhiteSpace(line) || line.Contains('\0') || line.Length > 240))
             throw new InvestigationResponseException("invalid-answer-summary");
+        if (answer.Details is { } details && (details.Contains('\0') || Encoding.UTF8.GetByteCount(details) > 2400))
+            throw new InvestigationResponseException("invalid-answer-detail");
         return answer;
     }
 
