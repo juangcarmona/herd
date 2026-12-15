@@ -71,6 +71,7 @@ public sealed class Gateway
             var fingerprint = StateStore.Digest(JsonSerializer.Serialize(r, Wire.Json));
             if (receipts.TryGetValue(key, out var previous))
                 return DomusMindReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-domusmind-authorization-required") :
+                    HomeAssistantReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-household-authorization-required") :
                     previous.Fingerprint == fingerprint ? End(previous.Result.Status, "idempotent-replay", previous.Result.Data)
                     : End(Decision.Denied, "idempotency-conflict");
             if (receipts.Count >= 8192) return End(Decision.BudgetExceeded, "receipt-capacity-requires-operator-rotation");
@@ -101,7 +102,7 @@ public sealed class Gateway
             catch (Exception ex) when (ex is IOException or InvalidOperationException or JsonException)
             { result = End(Decision.ExecutionFailed, "adapter-unavailable"); }
             // Do not retain family payloads or replay stale evidence after a delegated grant is revoked.
-            receipts[key] = new(fingerprint, DomusMindReads.Handles(r.Capability) ? result with { Data = null } : result);
+            receipts[key] = new(fingerprint, DomusMindReads.Handles(r.Capability) || HomeAssistantReads.Handles(r.Capability) ? result with { Data = null } : result);
             store.Write("receipts.json", receipts); return result;
         }
         finally { gate.Release(); }

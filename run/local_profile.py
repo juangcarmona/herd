@@ -19,6 +19,13 @@ os.chmod(directory, 0o700)
 config = json.loads((root/'config/runtime.example.json').read_text())
 config.update(socketPath=str(directory/'gateway.sock'), stateDirectory=str(directory/'control'),
               agentsDirectory=str(root/'agents'), collectorDirectory=str(root/'src/collector'))
+definition = json.loads((root/'agents'/a.agent/'agent.json').read_text())
+bindings = definition.get('skills') or {}
+if bindings.get('required') or bindings.get('optional'):
+    catalog = root/'.state/runtime-skills.json'
+    if not catalog.is_file():
+        p.error('Run python3 run/build_skill_catalog.py before creating a profile with skill bindings')
+    config['skillCatalogFile'] = str(catalog)
 config['principals'] = [v for v in config['principals'] if v['name'] == a.agent]
 config['principals'][0]['uid'] = os.getuid()
 if a.observation_file:

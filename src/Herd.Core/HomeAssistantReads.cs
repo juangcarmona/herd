@@ -50,7 +50,9 @@ public static partial class HomeAssistantReads
                 endpoint.Scheme is not ("http" or "https") || endpoint.UserInfo.Length != 0 ||
                 endpoint.Query.Length != 0 || endpoint.Fragment.Length != 0 || endpoint.AbsolutePath != "/" ||
                 (endpoint.Scheme == "http" && !PrivateOrLoopback(endpoint.Host)) ||
-                connection.TokenEnvironment is null || !EnvironmentPattern().IsMatch(connection.TokenEnvironment) ||
+                (connection.CredentialFile is null
+                    ? connection.TokenEnvironment is null || !EnvironmentPattern().IsMatch(connection.TokenEnvironment)
+                    : connection.TokenEnvironment is not null || !Path.IsPathFullyQualified(connection.CredentialFile)) ||
                 connection.EntityIds is not { Length: > 0 and <= 64 } || connection.EntityIds.Any(e => !IsEntity(e)) ||
                 connection.EntityIds.Distinct(StringComparer.Ordinal).Count() != connection.EntityIds.Length)
                 throw new InvalidDataException("Invalid household connection or entity scope.");

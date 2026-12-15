@@ -5,6 +5,23 @@ pinned operational catalog. Required guidance is supplied on every model request
 optional skills load through native Microsoft Agent Framework tools when needed.
 These selections grant no operational capabilities or credential access.
 
+Shepherd also selects Herd's first-party `home-assistant` skill as required.
+Its source is [SKILL.md](../../skills/home-assistant/SKILL.md); the reviewed
+gateway assembly embeds its exact bytes and supplies the selected bundle through
+the same native MAF path. This adds no mutable filesystem import or catalog mount.
+The original 18-skill lock, hashes and export remain unchanged. A pinned external
+catalog cannot replace the packaged `home-assistant` name. Deploying a new skill
+version requires a matching gateway assembly; rolling back also requires the
+previous Shepherd definition if that gateway does not support this name.
+
+The skill covers room-based reads, ambiguity, freshness and the procedure for
+authorized device changes. Current typed Home Assistant tools support sensor reads;
+no action tool is added by this change. A write request must explain that it was
+not executed. A real device change needs a separately implemented and authorized
+tool, its exact device/operation grant, and state verification. The existing
+[private API configuration](home-assistant-api.md) still needs an actual credential,
+permitted sensor IDs and independent grants before a fresh household read works.
+
 ## Trusted catalog
 
 The existing operational lock remains `.agents/skills.lock.json`: 18 skills from

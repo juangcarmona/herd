@@ -29,6 +29,18 @@ class Source(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def do_POST(self):
+        import urllib.parse
+        fields = urllib.parse.parse_qs(self.rfile.read(int(self.headers['Content-Length'])).decode())
+        self.server.calls.append(self.path)
+        if self.path != '/auth/token' or self.server.mode == 'revoked' or fields.get('refresh_token') != ['synthetic-refresh-token']:
+            self.reply({'error': 'invalid_grant'}, 400)
+            return
+        if self.server.mode == 'bad-token-response':
+            self.reply({'access_token': 'synthetic-ha-token', 'token_type': 'Bearer', 'expires_in': 'not-an-integer'})
+            return
+        self.reply({'access_token': 'synthetic-ha-token', 'token_type': 'Bearer', 'expires_in': 1800})
+
     def do_GET(self):
         self.server.calls.append(self.path)
         if self.server.mode == 'redirect':
@@ -39,7 +51,7 @@ class Source(http.server.BaseHTTPRequestHandler):
         if self.path == '/api/websocket':
             self.websocket()
             return
-        if self.headers.get('Authorization') != 'Bearer synthetic-ha-token':
+        if self.server.mode == 'revoked' or self.headers.get('Authorization') != 'Bearer synthetic-ha-token':
             self.reply({'error': 'synthetic authentication failure'}, 401)
             return
         entity = self.path.removeprefix('/api/states/')
@@ -94,7 +106,7 @@ class Source(http.server.BaseHTTPRequestHandler):
         try:
             send({'type': 'auth_required', 'ha_version': 'synthetic'})
             auth = receive()
-            if auth != {'type': 'auth', 'access_token': 'synthetic-ha-token'}:
+            if self.server.mode == 'revoked' or auth != {'type': 'auth', 'access_token': 'synthetic-ha-token'}:
                 send({'type': 'auth_invalid'})
                 return
             send({'type': 'auth_ok', 'ha_version': 'synthetic'})
@@ -232,13 +244,31 @@ class HomeAssistantReads(unittest.TestCase):
         self.assertTrue(result['lastReported'].startswith('2026-01-02T03:04:07'))
         self.assertEqual(['/api/states/sensor.room_temperature'], self.source.calls)
 
+    def test_typed_read_replay_cannot_return_old_payload_after_revocation(self):
+        request = dict(executionId=self.ticket['executionId'], capability='homeassistant.state.read', node='node-home',
+            resource='entities', arguments=dict(entityId='sensor.room_temperature'), correlationId='revoke-fixture',
+            idempotencyKey='owned-state-read', deadline=self.ticket['deadline'], evidence=[])
+        status, raw = uds(self.f.socket, '/capabilities', request)
+        self.assertEqual(200, status)
+        self.assertEqual('available', json.loads(raw)['data']['status'])
+        self.source.mode = 'revoked'
+        status, raw = uds(self.f.socket, '/capabilities', request)
+        self.assertEqual('PreconditionFailed', json.loads(raw)['status'])
+        self.assertEqual('fresh-household-authorization-required', json.loads(raw)['code'])
+        self.assertIsNone(json.loads(raw)['data'])
+        request['idempotencyKey'] = 'owned-fresh-state-read'
+        status, raw = uds(self.f.socket, '/capabilities', request)
+        self.assertEqual('unavailable', json.loads(raw)['data']['status'])
+        self.assertEqual(2, len(self.source.calls), 'Replay invoked the source or a fresh read used cached evidence')
+        self.assertNotIn('21.4', (self.f.dir/'control/receipts.json').read_text())
+
     def test_denies_entities_nodes_and_unknown_arguments_before_source_access(self):
         for entity in ['sensor.secret', 'sensor.not_in_scope']:
             result = self.call('homeassistant.state.read', dict(entityId=entity))
             self.assertEqual('Denied', result['status'])
         result = self.call('homeassistant.sensors.find', dict(room='Salón', measurement='temperature'), node='node-almorox')
         self.assertEqual('Denied', result['status'])
-        for arguments in [dict(entityId='sensor.room_temperature', url='http://elsewhere/'), dict(entityId='../api/config'), dict(entityId='sensor.room_temperature\n')]:
+        for arguments in [dict(entityId='sensor.room_temperature', url='http://elsewhere/'), dict(entityId='../api/config'), dict(entityId='sensor.room_temperature\n'), dict(entityId='light.living_room')]:
             self.assertEqual('InvalidRequest', self.call('homeassistant.state.read', arguments)['status'])
         self.assertEqual([], self.source.calls)
 
@@ -357,7 +387,13 @@ class HomeAssistantReads(unittest.TestCase):
         self.assertNotIn('synthetic-ha-token', result.stdout)
         self.assertEqual(3, len(self.f.server.calls))
         names = {t['function']['name'] for t in self.f.server.calls[0]['tools']}
-        self.assertEqual({'FindHomeSensors', 'ReadHomeEntityState'}, names)
+        self.assertTrue({'FindHomeSensors', 'ReadHomeEntityState'}.issubset(names))
+        self.assertLessEqual(names, {'FindHomeSensors', 'ReadHomeEntityState', 'load_skill', 'read_skill_resource'})
+        skill = (ROOT/'skills/home-assistant/SKILL.md').read_text().strip()
+        for request in self.f.server.calls:
+            system = '\n'.join(m['content'] for m in request['messages'] if m['role'] == 'system')
+            self.assertIn(skill, system)
+            self.assertLess(system.index(skill), system.index('# Shepherd'))
         first_user = next(m['content'] for m in self.f.server.calls[0]['messages'] if m['role'] == 'user')
         self.assertNotIn('sensor.', first_user)
         self.assertTrue(all('synthetic-ha-token' not in json.dumps(call) for call in self.f.server.calls))

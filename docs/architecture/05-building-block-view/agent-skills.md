@@ -1,4 +1,5 @@
 # Per-agent pinned skills
+<!-- pdac:cite id="FR-SHEPHERD-HOME-ASSISTANT-SKILL" digest="sha256:6ae6d544cb8721c7a2c5aab8fad3805062523a6c4df974e5c58b87d987c15923" -->
 
 <!-- pdac:cite id="UC-CONFIGURE-AGENT-SKILLS" digest="sha256:bd9b57e0105a44d9fec380d2a6eb4b26ceb08d40048cb46bd65253b3c15968c6" -->
 <!-- pdac:cite id="FR-AGENT-SKILL-BINDINGS" digest="sha256:cf53bbfabe90b4870f10ae128bdb7fd5294d3d3b8d828aa6a2abdacae43b59a6" -->
@@ -64,3 +65,16 @@ matching prior image/configuration/definition while idle, preserving independent
 policy and private agent state. Publication and schedules do not change.
 
 See the [operations guide](../../operations/agent-skills.md).
+
+## First-party household guidance
+
+The Home Assistant skill is maintained in Herd under `skills/home-assistant` and
+embedded as a read-only resource in `Herd.Core`. The gateway resolves that explicit
+name from its own reviewed assembly and uses the existing bundle integrity, size,
+selection and native MAF delivery contracts. An external snapshot containing the
+same selected name is rejected instead of shadowing assembly-owned guidance.
+The original operational lock and exported catalog remain unchanged. No general
+plugin loader, additional configuration path, script tool or Home Assistant write
+authority is introduced. Guidance about managing a device applies only when an
+authorized typed action tool is actually available; today's household adapters
+remain read-only.

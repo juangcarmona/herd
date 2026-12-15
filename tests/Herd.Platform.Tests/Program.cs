@@ -16,6 +16,12 @@ try
     var selectedSkills = RuntimeSkillCatalog.Resolve(config, new(["write-like-human"], ["write-for-llms"]));
     Check(selectedSkills.Length == 2 && selectedSkills[0].Required && !selectedSkills[1].Required, "required/optional bindings lost");
     Check(RuntimeSkillCatalog.Read(config.SkillCatalogFile!).Skills.Length == 18, "operational catalog changed");
+    var homeSkill = RuntimeSkillCatalog.Resolve(config, new(["home-assistant"], [])).Single();
+    Check(homeSkill.Required && homeSkill.Resources.Length == 0 && homeSkill.Content == File.ReadAllText(Path.Combine(root, "skills/home-assistant/SKILL.md")), "packaged household guidance differs from source");
+    var shadowed = RuntimeSkillCatalog.Read(config.SkillCatalogFile!);
+    var shadowPath = Path.Combine(temp, "shadow-skills.json");
+    File.WriteAllText(shadowPath, JsonSerializer.Serialize(shadowed with { Skills = [..shadowed.Skills, homeSkill] }, Wire.Json));
+    Reject(() => RuntimeSkillCatalog.Resolve(config with { SkillCatalogFile = shadowPath }, new(["home-assistant"], [])), "external catalog shadowed packaged household guidance");
     Reject(() => RuntimeSkillCatalog.Resolve(config, new(["missing-skill"], [])), "unknown skill accepted");
     Reject(() => RuntimeSkillCatalog.Resolve(config, new(["write-like-human"], ["write-like-human"])), "duplicate skill accepted");
     Reject(() => RuntimeSkillCatalog.Resolve(config with { SkillCatalogFile = null }, new(["write-like-human"], [])), "required skill missing catalog accepted");

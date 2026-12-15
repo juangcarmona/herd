@@ -62,6 +62,9 @@ public static partial class RuntimeSkillCatalog
         if (names.Length == 0) return [];
         if (config.SkillCatalogFile is null) throw new InvalidDataException("Configure the runtime skill catalog before assigning skills.");
         var catalog = Read(config.SkillCatalogFile).Skills.ToDictionary(s => s.Name);
+        foreach (var name in names)
+            if (HerdSkills.Find(name) is { } owned && !catalog.TryAdd(name, owned))
+                throw new InvalidDataException("Pinned catalog shadows a packaged Herd skill: " + name);
         var selected = names.Select(name => catalog.TryGetValue(name, out var skill)
             ? skill with { Required = bindings.Required.Contains(name) }
             : throw new InvalidDataException("Assigned skill is absent from the pinned runtime catalog: " + name)).ToArray();

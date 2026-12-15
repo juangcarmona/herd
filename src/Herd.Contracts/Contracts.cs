@@ -44,7 +44,7 @@ public sealed record AgentDefinition(string ApiVersion, string Name, string Inst
 public sealed record InferenceProfile(string Provider, string Endpoint, string Model, int TimeoutSeconds = 120, string? ApiKeyEnvironment = null);
 public sealed record Grant(string Capability, string Node, string Resource, bool ApprovalRequired = false);
 public sealed record Principal(uint Uid, string Name, string Kind, Grant[] Grants, string[] Nodes);
-public sealed record HomeAssistantConnection(string Endpoint, string TokenEnvironment, string[] EntityIds);
+public sealed record HomeAssistantConnection(string Endpoint, string? TokenEnvironment, string[] EntityIds, string? CredentialFile = null);
 public sealed record DomusMindAgendaConnection(string Node, string Issuer, string Resource, string ClientId,
     string CredentialFile, Guid HouseholdId, Guid[] MemberIds, string? HouseholdTimeZone = null, string? TimeZoneAuthority = null);
 public sealed record RuntimeConfig(string SocketPath, string StateDirectory, string AgentsDirectory,
