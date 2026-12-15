@@ -8,10 +8,19 @@ routines require explicit confirmation. See the [pack runbook](pack-conversation
 and the [revision-bound delivery record](pack-delivery-2026-12-15.md) for deployment and
 qualification evidence.
 
-Home Assistant still needs the operator's provider sign-in. DomusMind still needs
-its real HTTPS and adult-consent prerequisites. No real household reading or
-revocation is certified by this delivery. HouseholdWrites remains disabled and no
-production routine was created. The checkpoints below describe earlier revisions.
+On 2026-12-15, Herd revision `c4a89102af5372d90127745b7148609672fbf2c5`
+was deployed locally. The operator completed Home Assistant authorization in its
+provider page. Shepherd then completed a real permitted sensor catalog request
+without a room filter and a real sensor state read. The private runtime retains
+that conversation and its source activity; sensor identifiers and readings are
+not published here. A successful read does not prove revocation.
+
+DomusMind is not configured in the active Herd runtime. Its source correction
+and supervised activation work remain in DomusMind PR #390 and issue #387.
+Private certificate and configuration preparation has been checked against the
+existing deployment; active HTTPS, adult consent, agenda reading and revocation
+remain unverified. HouseholdWrites remains disabled in Herd and no production
+routine was created. The checkpoints below describe earlier revisions.
 
 Historical native-skills checkpoint (2026-12-13): the supervised local runtime had
 six healthy agents and a shared pinned skill catalog. Dolphin receives

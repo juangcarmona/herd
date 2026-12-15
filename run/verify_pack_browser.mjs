@@ -54,12 +54,31 @@ try {
   await page.click('#routine-confirm'); await page.click('#create-routine'); await text('Owned read routine');
   await button('Pause future runs'); await button('Resume'); await button('Delete');
   await page.waitForFunction(()=>!document.querySelector('#routine-list h3'));
-  for (const width of [393,1440]) for (const theme of ['light','dark']) for (const size of ['100','125','200']) {
+  // A real three-column answer must remain readable without widening the phone page.
+  await page.evaluate(async () => {
+    const {markdown} = await import('/operator/pack/markdown.js');
+    const article = document.createElement('article'); article.className = 'message'; article.id = 'table-fixture';
+    article.append(markdown('| Category | Status | Detail |\n| --- | --- | --- |\n| Home sensors | Available | Sensor readings include units and source timestamps. |\n| Agenda | Not configured | No agenda access has been established. |\n| Entity | Available | `sensor.owned_long_identifier_for_narrow_viewports_temperature` |'));
+    document.getElementById('transcript').append(article);
+  });
+  for (const width of [320,393,1440]) for (const theme of ['light','dark']) for (const size of ['100','125','200']) {
     await page.setViewport({width,height:900,deviceScaleFactor:1});
     await page.evaluate(theme=>document.documentElement.dataset.lhTheme=theme,theme);
     await page.select('#text-size',size);
     const layout = await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
     assert.ok(layout.scroll<=layout.width,JSON.stringify({width,theme,size,layout}));
+    const table = await page.$('#table-fixture .table-scroll');
+    const geometry = await table.evaluate(node => ({width:node.clientWidth, scroll:node.scrollWidth,
+      headerLines:[...node.querySelectorAll('th')].map(cell=>{const range=document.createRange();range.selectNodeContents(cell);return range.getClientRects().length;})}));
+    assert.ok(geometry.headerLines.every(lines=>lines===1), 'Single-word headers still break across lines: '+JSON.stringify(geometry));
+    if (width <= 393) {
+      assert.ok(geometry.scroll > geometry.width, 'The answer columns still collapse to the phone width');
+      await table.focus();
+      assert.equal(await table.evaluate(node=>document.activeElement===node && node.getAttribute('role')==='region' && Boolean(node.getAttribute('aria-label'))), true);
+      await table.evaluate(node=>node.scrollLeft=0);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction(()=>document.querySelector('#table-fixture .table-scroll').scrollLeft>0);
+    }
     await page.screenshot({path:`${out}/${width}-${theme}-${size}.png`,fullPage:true});
   }
   // Idle and background tabs must leave capacity for other operator devices.
@@ -106,8 +125,8 @@ try {
   }
   await writeFile(out+'/result.json',JSON.stringify({result:'pass',source:'owned fixture only',journeys:[
     'Owl clarification and restart-safe follow-up','HA browser authorization, explicit read and provider revoke',
-    'confirmed routine pause, resume and delete','12 mobile/desktop theme/text combinations','Escape focus return',
+    'confirmed routine pause, resume and delete','18 mobile/desktop theme/text combinations and keyboard-scrollable response tables','Escape focus return',
     'catalog recovery after a rate limit','idle polling reduction, hidden-tab pause and foreground refresh',
     'shared appearance and text preference across pack and agent definitions'],errors},null,2));
-  console.log('PASS actual Chromium pack conversation, browser HA read/revoke, routine controls, 12 viewport/theme/text combinations and background polling.');
+  console.log('PASS actual Chromium pack conversation, browser HA read/revoke, routine controls, 18 viewport/theme/text combinations, readable response tables and background polling.');
 } finally {await browser.close();}
