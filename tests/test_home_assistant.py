@@ -51,7 +51,7 @@ class Source(http.server.BaseHTTPRequestHandler):
         if self.path == '/api/websocket':
             self.websocket()
             return
-        if self.headers.get('Authorization') != 'Bearer synthetic-ha-token':
+        if self.server.mode == 'revoked' or self.headers.get('Authorization') != 'Bearer synthetic-ha-token':
             self.reply({'error': 'synthetic authentication failure'}, 401)
             return
         entity = self.path.removeprefix('/api/states/')
@@ -106,7 +106,7 @@ class Source(http.server.BaseHTTPRequestHandler):
         try:
             send({'type': 'auth_required', 'ha_version': 'synthetic'})
             auth = receive()
-            if auth != {'type': 'auth', 'access_token': 'synthetic-ha-token'}:
+            if self.server.mode == 'revoked' or auth != {'type': 'auth', 'access_token': 'synthetic-ha-token'}:
                 send({'type': 'auth_invalid'})
                 return
             send({'type': 'auth_ok', 'ha_version': 'synthetic'})
@@ -243,6 +243,24 @@ class HomeAssistantReads(unittest.TestCase):
         self.assertIsNone(result['measurementObservedAt'])
         self.assertTrue(result['lastReported'].startswith('2026-01-02T03:04:07'))
         self.assertEqual(['/api/states/sensor.room_temperature'], self.source.calls)
+
+    def test_typed_read_replay_cannot_return_old_payload_after_revocation(self):
+        request = dict(executionId=self.ticket['executionId'], capability='homeassistant.state.read', node='node-home',
+            resource='entities', arguments=dict(entityId='sensor.room_temperature'), correlationId='revoke-fixture',
+            idempotencyKey='owned-state-read', deadline=self.ticket['deadline'], evidence=[])
+        status, raw = uds(self.f.socket, '/capabilities', request)
+        self.assertEqual(200, status)
+        self.assertEqual('available', json.loads(raw)['data']['status'])
+        self.source.mode = 'revoked'
+        status, raw = uds(self.f.socket, '/capabilities', request)
+        self.assertEqual('PreconditionFailed', json.loads(raw)['status'])
+        self.assertEqual('fresh-household-authorization-required', json.loads(raw)['code'])
+        self.assertIsNone(json.loads(raw)['data'])
+        request['idempotencyKey'] = 'owned-fresh-state-read'
+        status, raw = uds(self.f.socket, '/capabilities', request)
+        self.assertEqual('unavailable', json.loads(raw)['data']['status'])
+        self.assertEqual(2, len(self.source.calls), 'Replay invoked the source or a fresh read used cached evidence')
+        self.assertNotIn('21.4', (self.f.dir/'control/receipts.json').read_text())
 
     def test_denies_entities_nodes_and_unknown_arguments_before_source_access(self):
         for entity in ['sensor.secret', 'sensor.not_in_scope']:
