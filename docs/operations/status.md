@@ -1,6 +1,19 @@
 # Implementation and qualification status
 
-Current native-skills checkpoint (2026-12-13): the supervised local runtime has
+The 2026-12-15 pack delivery adds Owl to the supervised seven-agent local runtime.
+The operator root opens a persistent conversation with authorized specialist
+consultation, clarification, progress and steering. Connections distinguish
+configuration, credential presence and actual source verification; read-only
+routines require explicit confirmation. See the [pack runbook](pack-conversations.md)
+and the [revision-bound delivery record](pack-delivery-2026-12-15.md) for deployment and
+qualification evidence.
+
+Home Assistant still needs the operator's provider sign-in. DomusMind still needs
+its real HTTPS and adult-consent prerequisites. No real household reading or
+revocation is certified by this delivery. HouseholdWrites remains disabled and no
+production routine was created. The checkpoints below describe earlier revisions.
+
+Historical native-skills checkpoint (2026-12-13): the supervised local runtime had
 six healthy agents and a shared pinned skill catalog. Dolphin receives
 `write-like-human` as required through native MAF integration; the remaining
 animals have no skill bindings. [Revision-bound qualification and recovery](agent-skills.md#qualification-observed-on-2026-12-13)
@@ -163,7 +176,8 @@ semantic memory and full CRUD for every inventory kind remain deferred.
 5. Design exact-bound approval receipts/recovery, then test a chosen real bounded
    action independently. All real repairs, climate/VPN changes remain unavailable.
 
-Owl, Beaver, Elephant and Fox are documented future roles only. No Keycloak,
+Beaver, Elephant and Fox are documented future roles only. Owl is implemented by
+the later pack delivery described above. No Keycloak,
 SPIRE, Kubernetes, mandatory RabbitMQ or graph database was introduced.
 
 ## Shepherd delegated DomusMind agenda candidate (2026-12-13)

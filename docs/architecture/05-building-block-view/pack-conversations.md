@@ -8,7 +8,7 @@
 <!-- pdac:cite id="UC-READ-ROUTINE" digest="sha256:8a9772e1c1939bc538b3f5e3b382ff02e2f47b1bd27c0fd6fe797ebf0de83e79" -->
 <!-- pdac:cite id="FR-PACK-PROGRESS" digest="sha256:7ad106d3a92761fdd4b379504c807df46e6fb23b278b523cbbf65235e8dea80a" -->
 
-The owner approved the bounded pack conversation outcomes on 2026-12-14/15. ProductShape materialized [CHG-PACK-CONVERSATIONS](../../product/changes/completed/chg-pack-conversations/change.md). Delivery is tracked in Herd #29 and the [OpenSpec change](../../../openspec/changes/pack-conversations/design.md). Implementation and runtime qualification remain distinct.
+The owner approved the bounded pack conversation outcomes on 2026-12-14/15. ProductShape materialized [CHG-PACK-CONVERSATIONS](../../product/changes/completed/chg-pack-conversations/change.md). Delivery is tracked in Herd #29 and the [archived OpenSpec change](../../../openspec/changes/archive/2026-12-15-pack-conversations/design.md). Implementation and runtime qualification remain distinct.
 
 ```mermaid
 flowchart LR
