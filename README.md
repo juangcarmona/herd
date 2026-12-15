@@ -3,29 +3,33 @@
 **Observe. Reason. Protect. Act.**
 
 A distributed infrastructure agent platform using .NET 10 and Microsoft Agent
-Framework 1.28.0. Four declarative agents run through a kernel-authenticated Unix
+Framework 1.28.0. Seven declarative agents run through a kernel-authenticated Unix
 socket gateway. Independent policy grants exact capabilities; a shared bounded
 broker protects the existing local inference service. Infrastructure remains
 independent of AI. Real automatic repairs are disabled.
 
-The active Bastion deployment runs four separate agent containers and a host
+The active Bastion deployment runs seven separate agent containers and a host
 gateway under Aspire from this repository. The original DevUI is stopped; its
 source is retained for compatibility tests. [Current status](docs/operations/status.md) distinguishes
 verified behavior, deployment prerequisites and deferred work.
 
-The candidate also implements [bounded Hawk–Spider investigations](docs/operations/investigations.md), including durable operator history and cancellation. This opt-in feature has no live runtime grant by default.
+[Conversations with the pack](docs/operations/pack-conversations.md) retain context across follow-ups, use Owl as the default interlocutor and let independently authorized specialists ask questions and report progress. The browser also shows household connections and explicitly confirmed read-only routines. Provider login and actual source verification remain separate steps. [Bounded Hawk–Spider investigations](docs/operations/investigations.md) remain available with their own communication and source grants.
 
 ## Active Aspire deployment
 
 Open [Aspire](https://192.168.0.3:18888/) from the home LAN/VPN. Its application
-resources are `gateway`, `suricata`, `hawk`, `spider` and `shepherd`. The agents
-are four containers, not four entries in the former single-process DevUI.
+resources are `gateway`, `suricata`, `hawk`, `spider`, `shepherd`, `cricket`,
+`dolphin` and `owl`. Each agent runs in its own container and authenticated identity.
 
-- [Manage agents](http://192.168.0.3:17640/) — create animals and edit validated JSON/Markdown definitions.
+- [Talk to Owl and the pack](http://192.168.0.3:17640/)
+- [Manage agents and requests](http://192.168.0.3:17640/operator/requests) — create animals and edit validated JSON/Markdown definitions.
 - [Suricata](http://192.168.0.3:17641/)
 - [Hawk](http://192.168.0.3:17642/)
 - [Spider](http://192.168.0.3:17643/)
 - [Shepherd](http://192.168.0.3:17644/)
+- [Cricket](http://192.168.0.3:17645/)
+- [Dolphin](http://192.168.0.3:17646/)
+- [Owl](http://192.168.0.3:17647/)
 
 The agent console includes query history for the browser session, execution
 inspection, definition editing, new animals and real per-agent tokens, latency, throughput,
@@ -34,7 +38,8 @@ queue and tool/policy events. See [console metrics and limits](docs/operations/a
 The dashboard requires its private login link and local certificate trust. Agent
 pages trust LAN clients; they have no Internet publication or per-user login.
 The gateway independently authorizes every agent operation. Each query starts a
-bounded assessment; browser conversations do not provide semantic memory.
+bounded assessment. Pack conversations supply explicit retained thread context;
+the interface remains a shared trusted-operator workspace.
 
 Build the image and host applications with `./run/build_containers.sh`. Qualify
 four temporary containers without GPU calls using `python3 run/verify_containers.py`.
@@ -112,11 +117,16 @@ reads. Systemd adds dedicated UIDs, cgroups and protected application paths.
 | Suricata | Host health, resources, services, containers | Read local observations |
 | Hawk | Network inventory, discovery and topology | Read; discovery requires an additional exact target grant |
 | Spider | Routes, VPN and connectivity analysis | Read and propose |
-| Shepherd | Home Assistant/Zigbee observations | Read configured cached observations |
+| Shepherd | Home Assistant/Zigbee observations | Read cached observations or explicitly authorized Home Assistant sensors |
+| Cricket | Conference and CFP discovery | Read approved public sources |
+| Dolphin | Prepare a source-linked newsletter | Read approved sources; publication requires its separate explicit authority |
+| Owl | Default interlocutor and specialist coordination | Consult only independently authorized recipients; no inherited household authority |
 
 Suri, Castor and Raven remain in the stopped compatibility application;
-see [migration](docs/operations/migration.md). Owl, Beaver, Elephant and Fox are
-future roles, not implemented agents.
+see [migration](docs/operations/migration.md). Shepherd also has typed Home Assistant
+sensor tools and a required native skill; live reads need exact policy, a configured
+sensor scope and actual provider authorization. Beaver, Elephant and Fox remain
+future roles.
 
 - [Architecture and decisions](docs/architecture/README.md)
 - [Discovery and source provenance](docs/discovery/current-state.md)
@@ -134,7 +144,8 @@ The local engineering candidate adopts Lighthouse and retains the existing runti
 See [authority adoption and evidence](docs/engineering/adoption.md), the
 [proposed roadmap](docs/engineering/roadmap.md) and the
 [required product decisions](docs/engineering/product-review.md). The owner-approved initial ProductShape baseline is applied locally, with
-canonical citations. Collaborative execution is not yet implemented. The complete
+canonical citations. The approved pack conversation scope is implemented; the
+broader collaborative-Herd proposal retains its own product decisions. The complete
 verification gate checks product citations, authority ownership, source secrets
 and the non-destructive runtime suite. See the recorded product decisions before
 expanding the prototype or operational scope.
@@ -144,5 +155,5 @@ Spanish editions and supports explicit publication to its bound Telegram channel
 Its first slice has no activated unattended publication schedule.
 
 [Shepherd's delegated DomusMind agenda connector](docs/operations/shepherd-domusmind.md)
-is an opt-in implementation candidate. Its private enrollment and read-only
+is an opt-in implementation. Its private enrollment and read-only
 activation remain blocked on the documented product and operational prerequisites.
