@@ -5,7 +5,7 @@ The operator root opens a persistent conversation with authorized specialist
 consultation, clarification, progress and steering. Connections distinguish
 configuration, credential presence and actual source verification; read-only
 routines require explicit confirmation. See the [pack runbook](pack-conversations.md)
-and the revision-bound delivery record linked there for current deployment and
+and the [revision-bound delivery record](pack-delivery-2026-12-15.md) for deployment and
 qualification evidence.
 
 Home Assistant still needs the operator's provider sign-in. DomusMind still needs

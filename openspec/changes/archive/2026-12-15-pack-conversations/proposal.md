@@ -8,6 +8,12 @@
 
 # Continue a conversation with the pack
 
+## Why
+
+The earlier operator pages started independent assessments and kept query history in the browser session. Operators need continuing context, specialist consultation, visible waiting and provider authorization from the mobile browser.
+
+## What Changes
+
 Herd #29 delivers a continuing operator conversation with Owl and named specialists. It builds on retained task cards, native MAF skills and kernel-authenticated gateway operations. The owner approved the six outcomes and authorized local implementation and delivery on 2026-12-14/15; the applied Product Change is CHG-PACK-CONVERSATIONS.
 
 The delivery covers persistent explicit context, exact-authorized consultations, clarification/steering and progress, truthful source connections and browser authorization, confirmed read-only routines and revision-bound local qualification. Provider login remains a real human interaction. HouseholdWrites and device actions remain unavailable.

@@ -14,6 +14,8 @@
 - [x] #32: questions, idempotent resumption, progress, stop/queue/steer and mobile rendering.
 - [x] #33: truthful connection status and provider browser authorization.
 - [x] #34: confirmed read-only routines, timezone, durable occurrence and explicit outcomes.
-- [ ] #35: complete checks, owned process/browser E2E, independent review and exact-head CI.
-- [ ] #35: merge with valid review/checks, observe exact merge CI and supervised local deployment/rollback.
-- [ ] #35: bounded real-model acceptance; record real source consent/read/revocation separately when available.
+- [x] #35: complete checks, owned process/browser E2E, independent review and exact-head CI.
+- [x] #35: merge with valid review/checks, observe exact merge CI and supervised local deployment/rollback.
+- [x] #35: bounded real-model acceptance; record real source consent/read/revocation separately when available.
+
+The qualification checkpoint is recorded in `docs/operations/pack-delivery-2026-12-15.md`. Actual provider sign-in, household reading and household revocation are not certified by the owned fixtures or by a truthful missing-authorization conversation. DomusMind #387 remains open for its real acceptance.
