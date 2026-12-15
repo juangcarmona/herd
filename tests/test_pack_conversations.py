@@ -198,5 +198,5 @@ class PackProcessJourney(unittest.TestCase):
         self.start_worker()
         self.http(f'/operator/pack/threads/{thread}/messages', dict(message='LONG_CASE', requestKey='fixture-long'))
         detail = self.wait(lambda:self.http(f'/operator/pack/threads/{thread}')[1], lambda d:d['turns'][0]['status']=='completed')
-        self.assertEqual(300031,len(detail['turns'][0]['answer']))
+        self.assertEqual('A retained long fixture answer. ' + 'x' * 300000,detail['turns'][0]['answer'])
         self.assertEqual(detail['turns'][0]['answer'],detail['thread']['messages'][-1]['text'])

@@ -23,7 +23,8 @@ try {
   await page.waitForFunction(()=>!document.getElementById('send').disabled);
   await send('CHOICE_CASE'); await button('Window');
   await text('Chosen Window in the owned fixture; no real household reading.');
-  await page.reload(); await send('FOLLOWUP_CASE'); await text('Follow-up retained Window.');
+  await page.reload(); await page.waitForFunction(()=>!document.getElementById('send').disabled);
+  await send('FOLLOWUP_CASE'); await text('Follow-up retained Window.');
   const thread = await page.evaluate(()=>localStorage.getItem('herd.pack.thread'));
   await page.click('#connections-toggle'); await button('Authorize in Home Assistant');
   await button('Approve owned fixture');
