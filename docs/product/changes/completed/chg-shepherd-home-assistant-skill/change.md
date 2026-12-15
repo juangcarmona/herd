@@ -2,7 +2,7 @@
 id: CHG-SHEPHERD-HOME-ASSISTANT-SKILL
 type: product-change
 title: Give Shepherd reusable Home Assistant guidance
-status: draft
+status: applied
 base-revision: '8b3f4a2b030c13336a354530d25d94f96f761acd'
 operations:
   add:
@@ -35,6 +35,10 @@ Juan subsequently requested an alternative to terminal provisioning from his
 mobile. The supervised authorization handoff uses Home Assistant's own login,
 stages a gateway-only refresh credential and preserves the existing agent read
 scope. It does not activate the runtime or enable device actions.
+
+## Approval and Apply Authority
+
+On 2026-12-14/15 the owner confirmed the proposed work and requested end-to-end implementation and local delivery of the pack epic, approving the related mobile household connection flow. Together with the earlier explicit request to create and test Shepherd's Home Assistant skill, this authorizes this narrow native guidance requirement and its ProductShape apply. This records the actual chat decision; it does not invent provider login, adult consent, device-action authority or approval of the broader Council proposal.
 
 ## Affected Product Areas
 

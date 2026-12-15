@@ -2,7 +2,7 @@
 id: FR-SHEPHERD-HOME-ASSISTANT-SKILL
 type: functional-requirement
 title: Give Shepherd required Home Assistant guidance
-status: draft
+status: active
 derived-from:
 - UC-CONFIGURE-AGENT-SKILLS
 - UC-QUERY-HOME-SENSOR

@@ -1,4 +1,5 @@
 <!-- pdac-scope: cited -->
+<!-- pdac:cite id="FR-SHEPHERD-HOME-ASSISTANT-SKILL" digest="sha256:6ae6d544cb8721c7a2c5aab8fad3805062523a6c4df974e5c58b87d987c15923" -->
 <!-- pdac:cite id="UC-QUERY-HOME-SENSOR" digest="sha256:ec48fda5e37995a037a3414da89a27ae9ca2290089dd2dce33937f07dcde2913" -->
 
 ## ADDED Requirements
