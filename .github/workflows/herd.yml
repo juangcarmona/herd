@@ -29,6 +29,10 @@ jobs:
         with:
           global-json-file: global.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify the committed operator bundle
+        run: |
+          npm run build:operator
+          git diff --exit-code -- src/Herd.ControlPlane/wwwroot/console.js src/Herd.ControlPlane/wwwroot/console-licenses.txt
       - run: ./run/check.sh
       - name: Hawk–Spider process and browser journey
         env:

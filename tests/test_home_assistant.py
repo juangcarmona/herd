@@ -244,6 +244,28 @@ class HomeAssistantReads(unittest.TestCase):
         self.assertTrue(result['lastReported'].startswith('2026-01-02T03:04:07'))
         self.assertEqual(['/api/states/sensor.room_temperature'], self.source.calls)
 
+    def test_missing_credential_is_authorization_required_without_a_source_call(self):
+        credential = self.f.dir/'private-ha'/'tokens.json'
+        self.config['homeAssistant']['node-home'].update(tokenEnvironment=None,credentialFile=str(credential))
+        self.start_gateway()
+        status,raw=uds(self.f.socket,'/runs',dict(eventId='missing-credential-'+uuid.uuid4().hex))
+        self.assertEqual(200,status)
+        self.ticket=json.loads(raw)
+        result=self.find()
+        self.assertEqual('unavailable',result['status'])
+        self.assertEqual('household-credential-unavailable',result['reason'])
+        self.assertEqual('required',result['authorization'])
+        self.assertFalse(result['providerAuthorizationEstablished'])
+        self.assertIn('Connections',result['operatorAction'])
+        self.assertEqual([],self.source.calls,'Missing credentials contacted the source or used the environment fallback')
+
+    def test_provider_rejection_is_authorization_required_for_http_and_websocket(self):
+        self.source.mode='revoked'
+        for result in (self.find(),self.call('homeassistant.state.read',dict(entityId='sensor.room_temperature'))['data']):
+            self.assertEqual('household-authorization-required',result['reason'])
+            self.assertEqual('required',result['authorization'])
+            self.assertFalse(result['providerAuthorizationEstablished'])
+
     def test_typed_read_replay_cannot_return_old_payload_after_revocation(self):
         request = dict(executionId=self.ticket['executionId'], capability='homeassistant.state.read', node='node-home',
             resource='entities', arguments=dict(entityId='sensor.room_temperature'), correlationId='revoke-fixture',
