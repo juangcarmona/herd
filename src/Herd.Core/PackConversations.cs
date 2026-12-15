@@ -162,8 +162,8 @@ public sealed partial class PackConversations
         foreach (var expired in d.Turns.Where(t => Active(t) && t.Deadline <= DateTimeOffset.UtcNow).ToArray())
             Replace(d, expired with { Status = "expired", Code = "deadline-exceeded" });
         var turn = d.Turns.FirstOrDefault(t => t.Agent == caller.Name && t.Status == "queued" &&
-            (t.ParentId is not null || !d.Turns.Any(other => other.ThreadId == t.ThreadId && other.Id != t.Id &&
-                other.ParentId is null && Active(other) && other.Created < t.Created)));
+            (t.ParentId is not null || !d.Turns.TakeWhile(other => other.Id != t.Id).Any(other => other.ThreadId == t.ThreadId &&
+                other.ParentId is null && Active(other))));
         if (turn is null) return null;
         var ticket = ledger.Begin(caller, agent, "pack-" + turn.Id + "-" + turn.Attempt, turn.Deadline);
         turn = turn with { Status = "running", ClaimId = Id(), Ticket = ticket, Attempt = turn.Attempt + 1,
@@ -265,7 +265,7 @@ public sealed partial class PackConversations
             return t;
         }
         if (t.Status != "waiting-user" || q.ExpiresAt <= DateTimeOffset.UtcNow) throw new PackException("question-no-longer-waiting");
-        if (!q.Options.Contains(command.Answer, StringComparer.Ordinal)) throw new PackException("invalid-question-choice");
+        Text(command.Answer, 1000);
         t = t with { Status = "queued", Question = q with { Answer = command.Answer }, ClaimId = null, Ticket = null,
             Deadline = DateTimeOffset.UtcNow.AddMinutes(30) };
         Replace(d, t); Message(d, threadId, "choice", null, command.Answer, t.Id); return t;
@@ -298,6 +298,7 @@ public sealed partial class PackConversations
                 if (current.Ticket is { } ticket) ledger.Close(ticket.ExecutionId, current.Agent);
             }
         Message(d, t.ThreadId, "status", t.Agent, "Work cancelled. An upstream computation may still be stopping.", t.Id);
+        WakeParent(d, Turn(d, t.Id));
     }
 
     private static void WakeParent(Data d, PackTurn child)

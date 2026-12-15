@@ -56,6 +56,13 @@ function renderConversation() {
         button.onclick = () => action(async () => {button.disabled = true; try {await api('/threads/' + selected + '/answers', {questionId:turn.question.id, answer:option, requestKey:'answer-' + turn.question.id});} finally {button.disabled = false;}});
         card.append(button);
       }
+      const other = el('form');
+      const label = el('label', 'Another answer');
+      const input = el('input'); input.type = 'text'; input.maxLength = 1000; input.required = true;
+      input.id = 'question-other-' + turn.question.id; label.htmlFor = input.id; label.append(input);
+      const submit = el('button', 'Use this answer'); submit.type = 'submit'; other.append(label, submit);
+      other.onsubmit = event => {event.preventDefault(); action(() => api('/threads/' + selected + '/answers', {questionId:turn.question.id, answer:input.value.trim(), requestKey:'answer-' + turn.question.id}));};
+      card.append(other);
       $('questions').append(card);
     }
   }
@@ -142,6 +149,7 @@ async function connections() {
       const card = el('section', undefined, 'connection');
       card.append(el('h3', connection.name), el('p', connection.state), el('p', connection.message, 'muted'));
       if (connection.lastVerifiedAt) card.append(el('p', 'Last verified: ' + new Date(connection.lastVerifiedAt).toLocaleString(), 'muted'));
+      if (connection.lastVerification) card.append(el('p', 'Last check: ' + connection.lastVerification + (connection.lastVerificationCode ? ' · ' + connection.lastVerificationCode : ''), 'muted'));
       if (connection.authorizePath) {const button = el('button','Authorize in Home Assistant'); button.type = 'button'; button.onclick = () => action(async () => {const response = await fetch(connection.authorizePath, {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}); const result = await response.json(); if (!response.ok) throw new Error(result.code || 'Authorization could not start.'); location.assign(result.url);}); card.append(button);}
       if (connection.verifyPath) {const button = el('button','Verify one permitted read'); button.type = 'button'; button.onclick = () => action(async () => {button.disabled = true; try {const response = await fetch(connection.verifyPath,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}); if (!response.ok) throw new Error('Source verification failed.'); await connections();} finally {button.disabled=false;}}); card.append(button);}
       if (connection.revokePath) {const button = el('button','Revoke this connection'); button.type = 'button'; button.onclick = () => action(async () => {const response = await fetch(connection.revokePath,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}); if (!response.ok) throw new Error('Revocation was not confirmed. The credential has been kept for recovery.'); await connections();}); card.append(button);}

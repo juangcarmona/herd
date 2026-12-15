@@ -162,3 +162,5 @@ promotion provisions the actual credential/endpoint/entity scope, checks its
 transport, follows the existing [container runbook](aspire-containers.md), and
 repeats one bounded room question. Record source, image/package identity and actual
 result separately from synthetic success; no new model-server operation is needed.
+
+The [pack conversation interface](pack-conversations.md#household-connections-from-the-mobile-browser) also hosts HA authorization, explicit source verification and revocation on the existing private operator listener. The standalone bounded helper remains available for supervised staging.

@@ -53,9 +53,11 @@ var builder = WebApplication.CreateBuilder(Array.Empty<string>());
 // The only server configuration is the validated operator document; no implicit TCP endpoints from appsettings/environment.
 builder.Configuration.Sources.Clear();
 builder.Logging.ClearProviders(); builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
+// OAuth callback query values are credentials; never send request URLs to console logs.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.Services.AddHostedService(services => new PackRoutineScheduler(pack, services.GetRequiredService<ILogger<PackRoutineScheduler>>()));
 builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("herd-control-plane"))
-    .WithTracing(t => t.AddSource("Herd.Platform").AddAspNetCoreInstrumentation().AddOtlpExporter())
+    .WithTracing(t => t.AddSource("Herd.Platform").AddAspNetCoreInstrumentation(o => o.Filter = context => context.Request.Path != HouseholdConnections.CallbackPath).AddOtlpExporter())
     .WithMetrics(m => m.AddMeter("Herd.Platform").AddOtlpExporter());
 builder.Services.AddRateLimiter(options =>
 {
@@ -93,7 +95,9 @@ app.Use(async (context, next) =>
             context.Request.Host.Value != operatorHost + ":17640" ||
             (!managementPath && context.Request.Path != "/" && context.Request.Path != "/console.js" && context.Request.Path != "/console.css" && context.Request.Path != "/console-licenses.txt" && context.Request.Path != "/text-size.js" && context.Request.Path != "/task-card.css"))
         { context.Response.StatusCode = 403; return; }
-        bool navigation = context.Request.Method == "GET" && context.Request.Path == "/" && context.Request.Headers["Sec-Fetch-Mode"] == "navigate";
+        bool navigation = context.Request.Method == "GET" &&
+            (context.Request.Path == "/" || context.Request.Path == "/operator/pack" || context.Request.Path == HouseholdConnections.CallbackPath) &&
+            context.Request.Headers["Sec-Fetch-Mode"] == "navigate";
         if ((context.Request.Headers["Sec-Fetch-Site"] == "cross-site" && !navigation) ||
             (context.Request.Method != "GET" && context.Request.Headers.Origin != "http://" + operatorHost + ":17640"))
         { context.Response.StatusCode = 403; return; }
@@ -120,6 +124,7 @@ async Task<T> Read<T>(HttpContext c) => Wire.Parse<T>(await new StreamReader(c.R
 CollaborationEndpoints.Map(app, collaboration, Principal, Agent);
 TaskHistoryEndpoints.Map(app, taskHistory, collaboration, Principal);
 PackEndpoints.Map(app, pack, Principal, Agent);
+new HouseholdConnections(config, store, operatorHost, name => manifests.GetValueOrDefault(name)).Map(app);
 app.MapGet("/health/live", () => new { status = "alive" });
 app.MapGet("/health/ready", () => new { policy = "loaded", inference = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured-not-probed", nodes = edges.Health() });
 app.MapGet("/telemetry", (HttpContext c) =>

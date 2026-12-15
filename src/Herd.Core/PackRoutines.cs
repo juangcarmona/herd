@@ -132,7 +132,7 @@ public sealed partial class PackConversations
         if (t is null || !t.IsRoutine) return false;
         bool unavailable = result.Status != Decision.Executed;
         if (result.Data is { ValueKind: System.Text.Json.JsonValueKind.Object } source && source.TryGetProperty("status", out var status))
-            unavailable |= status.ValueKind != System.Text.Json.JsonValueKind.String || status.GetString() is "unavailable" or "unknown" or "partial" or "ambiguous";
+            unavailable |= status.ValueKind != System.Text.Json.JsonValueKind.String || status.GetString() is "unavailable" or "unknown" or "partial" or "ambiguous" or "not-found" or "cached";
         Replace(d, t with { HasRead = true, ReadUnavailable = t.ReadUnavailable || unavailable });
         return true;
         });
