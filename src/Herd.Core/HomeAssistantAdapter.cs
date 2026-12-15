@@ -63,8 +63,6 @@ public sealed class HomeAssistantAdapter(RuntimeConfig config) : ICapabilityAdap
         status = "unavailable", reason, node, authorization = "required", providerAuthorizationEstablished = false,
         operatorAction = "Open Connections in Herd and authorize Home Assistant. Tool permission alone does not establish provider authorization." });
 
-    private sealed class HomeAssistantAuthorizationException : Exception { }
-
     private static async Task<JsonElement> Find(HttpClient http, string token, HomeAssistantConnection connection,
         CapabilityRequest request, CancellationToken cancellation)
     {

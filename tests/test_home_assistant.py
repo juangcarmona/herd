@@ -33,6 +33,9 @@ class Source(http.server.BaseHTTPRequestHandler):
         import urllib.parse
         fields = urllib.parse.parse_qs(self.rfile.read(int(self.headers['Content-Length'])).decode())
         self.server.calls.append(self.path)
+        if self.server.mode == 'token-unavailable':
+            self.reply({'error': 'temporarily_unavailable'}, 503)
+            return
         if self.path != '/auth/token' or self.server.mode == 'revoked' or fields.get('refresh_token') != ['synthetic-refresh-token']:
             self.reply({'error': 'invalid_grant'}, 400)
             return
