@@ -6,6 +6,8 @@ description: The system boundary, its users, and its external interfaces.
 
 # Context and scope
 
+The [household agent ecosystem proposal](household-agent-ecosystem-proposal.md) records the owner's broader direction, proposed C4 views and journey delivery order. It is not the accepted deployed scope described below.
+
 ```mermaid
 flowchart TB
   O[Operator: owns manifests and independent grants]

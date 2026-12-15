@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "C4 level 1 - Herd system context",
+    "locale": "en",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto"
+    }
+  },
+  "components": [
+    {
+      "id": "people",
+      "type": "external",
+      "label": "Authorized person",
+      "sublabel": "Own mission and audience",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "receiver",
+      "type": "external",
+      "label": "Telegram receiver",
+      "sublabel": "DomusMind: existing owner",
+      "pos": [
+        40,
+        300
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "herd",
+      "type": "backend",
+      "label": "Herd",
+      "sublabel": "Whole system, including observers",
+      "pos": [
+        430,
+        300
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "models",
+      "type": "external",
+      "label": "Model providers",
+      "sublabel": "Local or permitted hosted",
+      "pos": [
+        820,
+        60
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "sources",
+      "type": "external",
+      "label": "Source systems",
+      "sublabel": "DomusMind, HA and school",
+      "pos": [
+        820,
+        300
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "nodes",
+      "type": "external",
+      "label": "Managed hosts",
+      "sublabel": "OS state and allowed operations",
+      "pos": [
+        820,
+        540
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "hosting",
+      "type": "external",
+      "label": "Private artifact hosting",
+      "sublabel": "Approved pages over LAN/VPN",
+      "pos": [
+        430,
+        540
+      ],
+      "size": [
+        210,
+        82
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "e0",
+      "from": "people",
+      "to": "herd",
+      "label": "Private mission",
+      "variant": "dashed"
+    },
+    {
+      "id": "e1",
+      "from": "receiver",
+      "to": "herd",
+      "label": "Verified scoped request",
+      "variant": "dashed"
+    },
+    {
+      "id": "e2",
+      "from": "herd",
+      "to": "receiver",
+      "label": "Authorized reply",
+      "variant": "dashed"
+    },
+    {
+      "id": "e3",
+      "from": "herd",
+      "to": "models",
+      "label": "Eligible inference",
+      "variant": "default"
+    },
+    {
+      "id": "e4",
+      "from": "herd",
+      "to": "sources",
+      "label": "Reads or approved changes",
+      "variant": "dashed"
+    },
+    {
+      "id": "e5",
+      "from": "herd",
+      "to": "nodes",
+      "label": "Observe and operate",
+      "variant": "dashed"
+    },
+    {
+      "id": "e6",
+      "from": "nodes",
+      "to": "herd",
+      "label": "Evidence",
+      "variant": "dashed"
+    },
+    {
+      "id": "e7",
+      "from": "herd",
+      "to": "hosting",
+      "label": "Publish approved artifact",
+      "variant": "dashed"
+    },
+    {
+      "id": "e8",
+      "from": "people",
+      "to": "hosting",
+      "label": "Open private link",
+      "variant": "dashed"
+    }
+  ],
+  "boundaries": [],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Proposal, 2026-12-15",
+      "items": [
+        "Target scope; new grants and integrations remain proposed.",
+        "Dashed links are proposed interactions; boxes may already exist."
+      ]
+    }
+  ]
+}
+

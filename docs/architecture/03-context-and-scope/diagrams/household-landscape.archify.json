@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "C4 landscape - household ecosystem",
+    "locale": "en",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto"
+    }
+  },
+  "components": [
+    {
+      "id": "people",
+      "type": "external",
+      "label": "Household people",
+      "sublabel": "Adults and children",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "telegram",
+      "type": "cloud",
+      "label": "Telegram",
+      "sublabel": "Existing bot and destinations",
+      "pos": [
+        40,
+        300
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "herd",
+      "type": "backend",
+      "label": "Herd",
+      "sublabel": "Agents, missions and policy",
+      "pos": [
+        400,
+        300
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "domus",
+      "type": "backend",
+      "label": "DomusMind",
+      "sublabel": "Household records and receiver",
+      "pos": [
+        750,
+        60
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "ha",
+      "type": "backend",
+      "label": "Home Assistant",
+      "sublabel": "One instance per house",
+      "pos": [
+        750,
+        300
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "backend",
+      "label": "Model providers",
+      "sublabel": "Local first; eligible paid routes",
+      "pos": [
+        750,
+        540
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "identity",
+      "type": "security",
+      "label": "Identity provider",
+      "sublabel": "Shared human login proposed",
+      "pos": [
+        400,
+        60
+      ],
+      "size": [
+        210,
+        82
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "e0",
+      "from": "people",
+      "to": "telegram",
+      "label": "Messages",
+      "variant": "default"
+    },
+    {
+      "id": "e1",
+      "from": "people",
+      "to": "herd",
+      "label": "Private browser",
+      "variant": "dashed"
+    },
+    {
+      "id": "e2",
+      "from": "telegram",
+      "to": "domus",
+      "label": "Sole inbound receiver",
+      "variant": "default"
+    },
+    {
+      "id": "e3",
+      "from": "domus",
+      "to": "herd",
+      "label": "Authorized pack bridge",
+      "variant": "dashed"
+    },
+    {
+      "id": "e4",
+      "from": "herd",
+      "to": "domus",
+      "label": "Scoped proposals and reads",
+      "variant": "dashed"
+    },
+    {
+      "id": "e5",
+      "from": "herd",
+      "to": "ha",
+      "label": "Typed reads and actions",
+      "variant": "dashed"
+    },
+    {
+      "id": "e6",
+      "from": "herd",
+      "to": "ai",
+      "label": "Policy-filtered inference",
+      "variant": "dashed"
+    },
+    {
+      "id": "e7",
+      "from": "identity",
+      "to": "herd",
+      "label": "Human login",
+      "variant": "dashed"
+    },
+    {
+      "id": "e8",
+      "from": "identity",
+      "to": "domus",
+      "label": "Human login",
+      "variant": "dashed"
+    }
+  ],
+  "boundaries": [],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Proposal, 2026-12-15",
+      "items": [
+        "Target scope; new grants and integrations remain proposed.",
+        "Dashed links are proposed interactions; boxes may already exist."
+      ]
+    }
+  ]
+}
+

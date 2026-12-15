@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "C4 level 2 - Herd containers",
+    "locale": "en",
+    "visual_preset": "blueprint",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto"
+    }
+  },
+  "components": [
+    {
+      "id": "receiver",
+      "type": "external",
+      "label": "Telegram receiver",
+      "sublabel": "DomusMind, outside Herd",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Browser workspace",
+      "sublabel": "Served assets; sessions proposed",
+      "pos": [
+        400,
+        60
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "control",
+      "type": "backend",
+      "label": "Herd control plane",
+      "sublabel": "Policy, adapters, jobs and broker",
+      "pos": [
+        400,
+        300
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "agents",
+      "type": "backend",
+      "label": "AgentHost processes",
+      "sublabel": "Isolated specialist containers",
+      "pos": [
+        780,
+        300
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "state",
+      "type": "database",
+      "label": "Private durable state",
+      "sublabel": "Existing files and named volumes",
+      "pos": [
+        400,
+        540
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "edges",
+      "type": "backend",
+      "label": "Node observer services",
+      "sublabel": "Proposed; deterministic runtime",
+      "pos": [
+        400,
+        780
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "builder",
+      "type": "backend",
+      "label": "Temporary artifact builder",
+      "sublabel": "Proposed isolated static build",
+      "pos": [
+        780,
+        540
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "systems",
+      "type": "external",
+      "label": "Authoritative sources",
+      "sublabel": "HA, DomusMind and school",
+      "pos": [
+        1160,
+        300
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "models",
+      "type": "external",
+      "label": "Inference providers",
+      "sublabel": "Local or explicitly eligible paid",
+      "pos": [
+        1160,
+        60
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "hosting",
+      "type": "external",
+      "label": "Private hosting",
+      "sublabel": "Separate origin, infrastructure-owned",
+      "pos": [
+        1160,
+        600
+      ],
+      "size": [
+        210,
+        82
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "e0",
+      "from": "receiver",
+      "to": "control",
+      "label": "Scoped bridge",
+      "variant": "dashed"
+    },
+    {
+      "id": "e1",
+      "from": "web",
+      "to": "control",
+      "label": "Authenticated mission API",
+      "variant": "dashed"
+    },
+    {
+      "id": "e2",
+      "from": "agents",
+      "to": "control",
+      "label": "Kernel-authenticated tools",
+      "variant": "default"
+    },
+    {
+      "id": "e3",
+      "from": "control",
+      "to": "agents",
+      "label": "Bounded mission work",
+      "variant": "dashed"
+    },
+    {
+      "id": "e4",
+      "from": "control",
+      "to": "state",
+      "label": "Persist scoped state",
+      "variant": "default"
+    },
+    {
+      "id": "e5",
+      "from": "control",
+      "to": "systems",
+      "label": "Authorized adapters",
+      "variant": "dashed"
+    },
+    {
+      "id": "e6",
+      "from": "control",
+      "to": "models",
+      "label": "Budgeted model requests",
+      "variant": "default"
+    },
+    {
+      "id": "e7",
+      "from": "edges",
+      "to": "control",
+      "label": "Observations and results",
+      "variant": "dashed"
+    },
+    {
+      "id": "e8",
+      "from": "control",
+      "to": "edges",
+      "label": "Exact permitted operation",
+      "variant": "dashed"
+    },
+    {
+      "id": "e9",
+      "from": "control",
+      "to": "builder",
+      "label": "Credential-free build job",
+      "variant": "dashed"
+    },
+    {
+      "id": "e10",
+      "from": "builder",
+      "to": "control",
+      "label": "Artifact and checks",
+      "variant": "dashed"
+    },
+    {
+      "id": "e11",
+      "from": "control",
+      "to": "hosting",
+      "label": "Admit approved output",
+      "variant": "dashed"
+    },
+    {
+      "id": "e12",
+      "from": "web",
+      "to": "hosting",
+      "label": "Open private activity",
+      "variant": "dashed"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Herd system - proposed extensions",
+      "wraps": [
+        "web",
+        "control",
+        "agents",
+        "state",
+        "edges",
+        "builder"
+      ],
+      "pad": 28
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Proposal, 2026-12-15",
+      "items": [
+        "Target scope; new grants and integrations remain proposed.",
+        "Dashed links are proposed interactions; boxes may already exist."
+      ]
+    }
+  ]
+}
