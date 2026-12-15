@@ -77,3 +77,5 @@ native progressive resource loading without granting operational permissions.
 
 [Shepherd delegated DomusMind agenda](shepherd-domus-agenda.md) describes the
 trusted read-only connector, private credentials and blocked activation gates.
+
+[Continuing pack conversations](pack-conversations.md) describes Owl, authorized specialist consultations, clarification, explicit context and confirmed read-only routines.

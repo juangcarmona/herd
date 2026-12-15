@@ -5,13 +5,15 @@
   "inferenceProfile": "local",
   "nodes": [
     "node-home",
-    "node-almorox"
+    "node-almorox",
+    "bastion"
   ],
   "requestedCapabilities": [
     "homeassistant.entities.read",
     "climate.status.read",
     "domusmind.children.resolve",
-    "domusmind.agenda.read"
+    "domusmind.agenda.read",
+    "operator.questions.ask"
   ],
   "budgets": {
     "maxToolCalls": 6,
@@ -24,7 +26,9 @@
   },
   "scheduleSeconds": 300,
   "skills": {
-    "required": ["home-assistant"],
+    "required": [
+      "home-assistant"
+    ],
     "optional": []
   }
 }

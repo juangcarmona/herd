@@ -6,7 +6,7 @@ function inline(host, text) {
   host.append(document.createTextNode(text.slice(end)));
 }
 export function markdown(text) {
-  const root = el('div'); const lines = String(text).slice(0, 65536).split('\n');
+  const root = el('div'); const lines = String(text).split('\n');
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]; if (!line.trim()) continue;
     if (/^\s*```/.test(line)) { const code = []; while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i]); const pre = el('pre'); pre.append(el('code', code.join('\n'))); root.append(pre); continue; }

@@ -1,0 +1,29 @@
+namespace Herd.Contracts;
+
+public sealed record PackGrant(string Sender, string Recipient);
+public sealed record PackConfig(bool Enabled = false, string FirstResponder = "owl", PackGrant[]? Grants = null,
+    string? TimeZone = null, bool RoutinesEnabled = false);
+public sealed record CreatePackThread(string Title, string RequestKey);
+public sealed record SendPackMessage(string Message, string RequestKey, string? Agent = null, string BusyAction = "queue");
+public sealed record PackMessage(string Id, string Kind, string? Agent, string Text, DateTimeOffset At, string? TurnId = null);
+public sealed record PackQuestion(string Id, string Text, string[] Options, DateTimeOffset ExpiresAt, string? Answer = null);
+public sealed record PackThread(string Id, string Title, DateTimeOffset Created, int ContextStart, PackMessage[] Messages);
+public sealed record PackTurn(string Id, string ThreadId, string Agent, string Prompt, string RequestKey, string Status,
+    DateTimeOffset Created, DateTimeOffset Deadline, string? ParentId = null, string? ClaimId = null,
+    RunTicket? Ticket = null, string? Answer = null, string? Code = null, PackQuestion? Question = null,
+    string[]? Steering = null, int Attempt = 0, bool IsRoutine = false, string? RoutineId = null,
+    string? Outcome = null, string? Summary = null, bool HasRead = false, bool ReadUnavailable = false,
+    RunTicket[]? Executions = null);
+public sealed record PackContextMessage(string Kind, string? Agent, string Text);
+public sealed record PackWork(PackTurn Turn, PackContextMessage[] Context, int OmittedExchanges, string[] ConsultableAgents);
+public sealed record PackClaimCommand(string TurnId, string ClaimId);
+public sealed record CompletePackTurn(string TurnId, string ClaimId, string Answer, string Status = "completed", string? Code = null);
+public sealed record ConsultPackAgent(string TurnId, string ClaimId, string Agent, string Question, string RequestKey);
+public sealed record AskPackQuestion(string TurnId, string ClaimId, string Question, string[] Options);
+public sealed record AnswerPackQuestion(string QuestionId, string Answer, string RequestKey);
+public sealed record PackRoutine(string Id, string ThreadId, string Name, string Prompt, string Agent,
+    string TimeZone, string LocalTime, int[] Days, bool Paused, DateTimeOffset Created, string? LastSlot = null,
+    string? LastTurnId = null, int Failures = 0);
+public sealed record CreatePackRoutine(string Name, string Prompt, string Agent, string TimeZone,
+    string LocalTime, int[] Days, bool Confirmed);
+public sealed record ReportPackRoutine(string TurnId, string ClaimId, string Outcome, string Summary);
