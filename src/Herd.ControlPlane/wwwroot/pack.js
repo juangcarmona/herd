@@ -14,12 +14,19 @@ const friendly = {'pack-disabled':'Pack conversations are not enabled in this de
 let selected = localStorage.getItem('herd.pack.thread') || null;
 let status = null, detail = null, threads = [], pendingMessage = null, createKey = key('thread'), refreshing = false;
 let questionSignature = '', workSignature = '', routineSignature = '';
+let refreshTimer, retryAfterUntil = 0, rosterLoaded = false;
 
-async function api(path, body) {
-  const response = await fetch('/operator/pack' + path, {method:body === undefined ? 'GET' : 'POST', headers:body === undefined ? {} : {'Content-Type':'application/json'}, body:body === undefined ? undefined : JSON.stringify(body), cache:'no-store'});
+async function responseValue(response) {
   const value = response.status === 204 ? null : await response.json();
+  if (response.status === 429 && value?.code === 'operator-rate-limited') {
+    retryAfterUntil = Date.now() + Math.max(1, Number(response.headers.get('Retry-After')) || 60) * 1000;
+    throw new Error(value.message);
+  }
   if (!response.ok) throw new Error(friendly[value?.code] || value?.code || 'The request could not be completed. Your message has been kept.');
   return value;
+}
+async function api(path, body) {
+  return responseValue(await fetch('/operator/pack' + path, {method:body === undefined ? 'GET' : 'POST', headers:body === undefined ? {} : {'Content-Type':'application/json'}, body:body === undefined ? undefined : JSON.stringify(body), cache:'no-store'}));
 }
 function showError(error) {$('error').textContent = error.message || 'The connection is unavailable.'; $('error').hidden = false;}
 function clearError() {$('error').hidden = true; $('error').textContent = '';}
@@ -121,14 +128,25 @@ async function refresh() {
     $('routine-zone').value = status.timeZone || '';
     $('routine-state').textContent = status.routinesEnabled ? 'Only this explicit confirmation enables a new routine.' : 'Routine scheduling is not enabled, or its timezone has not been configured.';
     if (!status.enabled) return;
+    if (!rosterLoaded) await roster();
     threads = await api('/threads'); renderThreads();
     if (selected) {
       if (!threads.some(thread => thread.id === selected)) {selected = null; localStorage.removeItem('herd.pack.thread'); return;}
       detail = await api('/threads/' + selected); renderConversation();
     }
-  } catch (error) {$('pack-state').textContent = 'Connection unavailable. The last visible conversation is kept; no request is retried automatically.';}
-  finally {refreshing = false;}
+  } catch (error) {$('pack-state').textContent = error.message || 'Connection unavailable. The last visible conversation is kept.';}
+  finally {refreshing = false; scheduleRefresh();}
 }
+function scheduleRefresh() {
+  clearTimeout(refreshTimer);
+  if (document.hidden) return;
+  const working = detail?.turns.some(turn => active.has(turn.status));
+  refreshTimer = setTimeout(refresh, Math.max(working ? 1500 : 10000, retryAfterUntil - Date.now()));
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearTimeout(refreshTimer);
+  else refresh();
+});
 $('composer').onsubmit = event => {
   event.preventDefault();
   action(async () => {
@@ -170,5 +188,13 @@ document.addEventListener('keydown', event => {if (event.key === 'Escape' && !$(
 $('theme').onclick = () => {const next = document.documentElement.dataset.lhTheme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.lhTheme = next; localStorage.setItem('herd.pack.theme',next);};
 document.documentElement.dataset.lhTheme = localStorage.getItem('herd.pack.theme') || 'system';
 for (const button of document.querySelectorAll('[data-prompt]')) button.onclick = () => {$('message').value = button.dataset.prompt; $('message').focus();};
-async function roster() {try {const response = await fetch('/operator/catalog'); const catalog = await response.json(); for (const agent of catalog.agents.filter(agent => agent.running)) {if (agent.name !== 'owl') {const option = el('option', agent.name); option.value = agent.name; $('recipient').append(option);} const option = el('option', agent.name); option.value = agent.name; $('routine-agent').append(option);} if ([...$('routine-agent').options].some(option=>option.value==='shepherd')) $('routine-agent').value='shepherd';} catch {}}
-await roster(); await refresh(); setInterval(refresh, 1500);
+async function roster() {
+  const catalog = await responseValue(await fetch('/operator/catalog', {cache:'no-store'}));
+  for (const agent of catalog.agents.filter(agent => agent.running)) {
+    if (agent.name !== 'owl') {const option = el('option', agent.name); option.value = agent.name; $('recipient').append(option);}
+    const option = el('option', agent.name); option.value = agent.name; $('routine-agent').append(option);
+  }
+  if ([...$('routine-agent').options].some(option=>option.value==='shepherd')) $('routine-agent').value='shepherd';
+  rosterLoaded = true;
+}
+await refresh();
