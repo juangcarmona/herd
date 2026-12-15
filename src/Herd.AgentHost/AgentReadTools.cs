@@ -7,10 +7,12 @@ using Microsoft.Extensions.AI;
 
 internal static class AgentReadTools
 {
-    public static List<AITool> Create(AgentDefinition agent, RunTicket ticket, HttpClient client, CancellationToken ct)
+    public static List<AITool> Create(AgentDefinition agent, RunTicket ticket, HttpClient client, CancellationToken ct,
+        HouseholdSourceStatus[]? sources = null)
     {
-        var tools = HomeAssistantTools.Create(agent, ticket, client, ct);
-        tools.AddRange(DomusMindTools.Create(agent, ticket, client, ct));
+        var household = HouseholdSourceContext.ForTools(agent, sources);
+        var tools = HomeAssistantTools.Create(household, ticket, client, ct);
+        tools.AddRange(DomusMindTools.Create(household, ticket, client, ct));
         var generic = agent.RequestedCapabilities.Where(capability =>
             !HomeAssistantReads.Handles(capability) && !DomusMindReads.Handles(capability) &&
             capability is not (PackConversations.ConsultCapability or PackConversations.QuestionCapability) &&

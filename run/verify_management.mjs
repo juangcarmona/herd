@@ -47,7 +47,7 @@ try {
  await page.click('#theme');await page.click('#tab-manifest');
  await page.screenshot({path:'.state/management-previews/desktop-light.png',fullPage:true});
  for(const theme of ['light','dark']){
-  await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);await page.setViewport({width:390,height:844,deviceScaleFactor:1});
+  await page.evaluate(t=>document.documentElement.dataset.lhTheme = document.documentElement.dataset.theme = t,theme);await page.setViewport({width:390,height:844,deviceScaleFactor:1});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow');
   await page.screenshot({path:`.state/management-previews/mobile-${theme}.png`,fullPage:true});
  }

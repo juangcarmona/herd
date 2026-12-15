@@ -41,12 +41,14 @@ WebSocket command, shell command or credential argument reaches the model.
 
 | Tool | Capability / resource | Typed arguments | Result |
 | --- | --- | --- | --- |
-| `FindHomeSensors` | `homeassistant.sensors.find` / `entities` | Logical node, room, measurement | Matching permitted sensor identities and effective area, or explicit ambiguity/unavailability |
+| `FindHomeSensors` | `homeassistant.sensors.find` / `entities` | Logical node, measurement, optional room | Permitted sensor catalog and effective areas, or a room-filtered match, ambiguity or unavailability |
 | `ReadHomeEntityState` | `homeassistant.state.read` / `entities` | Logical node, exact entity ID | One permitted entity's state, unit, availability and source/retrieval timestamps |
 
 Measurement values are `temperature`, `humidity`, `battery` or `any`. Room matching
 uses normalized exact area names, not model
-guesses or arbitrary regular expressions. Duplicate area names return ambiguity.
+guesses or arbitrary regular expressions. Duplicate area names return ambiguity
+when a room is selected. An omitted or null room lists only the configured sensor
+scope, including unassigned sensors; multiple rooms are expected in that catalog.
 Lookup returns at most 20 matches with explicit truncation; Shepherd refines the
 query rather than assuming a truncated list proves absence. Sensor domain and
 measured-property metadata determine eligibility; SONOFF branding is not required.
@@ -58,6 +60,14 @@ capabilities retain their current argument contracts. Lookup and state reads use
 different operations and payloads, avoiding the present duplicate full-map reads.
 
 ## Source mapping and bounded API access
+
+The authenticated agent description includes caller-specific household source
+metadata: configuration presence, effective read capabilities, permitted sensor
+count and credential presence. It exposes no endpoint, credential path, token or
+family/grant identifier. AgentHost reloads it before each run, so provider sign-in
+does not need an agent restart. Unconfigured or ungranted typed sources are omitted
+from that run's tools. The gateway still authorizes every actual invocation; a
+credential's presence does not establish a successful source read.
 
 Home Assistant remains authoritative for display names, registry relationships and
 area assignments. Lookup joins entity, device and area registries. An entity's

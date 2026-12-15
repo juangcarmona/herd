@@ -29,7 +29,7 @@ export async function verifyTextSize(browser, operator, agentUrl) {
       for (const width of [320, 390, 768, 1500]) {
         await page.setViewport({width, height: 1000, deviceScaleFactor: 1});
         for (const theme of ['light', 'dark']) {
-          await page.evaluate(value => {document.documentElement.dataset.theme = value;}, theme);
+          await page.evaluate(value => {document.documentElement.dataset.lhTheme = document.documentElement.dataset.theme = value;}, theme);
           for (const size of ['100', '125', '150', '200']) {
             await page.select('#text-size', size);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false,

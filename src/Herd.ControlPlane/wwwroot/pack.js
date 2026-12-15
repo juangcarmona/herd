@@ -48,11 +48,19 @@ function renderConversation() {
   $('transcript').querySelector('.welcome')?.remove();
   const existing = new Set([...$('transcript').children].map(node => node.dataset.messageId));
   for (const message of detail.thread.messages) {
+    if (['activity','guidance','consult'].includes(message.kind)) continue;
     if (existing.has(message.id)) continue;
     const article = el('article', undefined, 'message'); article.dataset.messageId = message.id; article.dataset.kind = message.kind;
     const who = message.agent || (['user','steer','choice'].includes(message.kind) ? 'You' : 'Herd');
     article.append(el('small', who + ' · ' + new Date(message.at).toLocaleString()));
-    if (message.kind === 'answer') article.append(markdown(message.text)); else article.append(el('p', message.text));
+    if (message.kind === 'answer') {
+      const turn = detail.turns.find(turn => turn.id === message.turnId);
+      if (turn?.parentId) {
+        const contribution = el('details');
+        contribution.append(el('summary', 'Read ' + who + '’s contribution'), markdown(message.text));
+        article.append(contribution);
+      } else article.append(markdown(message.text));
+    } else article.append(el('p', message.text));
     $('transcript').append(article);
   }
   const unfinished = detail.turns.filter(turn => active.has(turn.status));
@@ -94,7 +102,8 @@ function renderConversation() {
     }
   }
   $('usage').textContent = detail.usage ? `${detail.usage.modelRequests} retained model requests · ${detail.usage.totalTokens ?? 'Unknown'} measured tokens. ${detail.usage.meaning}` : 'Usage unavailable.';
-  const activities = detail.activity || [];
+  const activities = [...detail.thread.messages.filter(message=>['activity','guidance','consult'].includes(message.kind))
+    .map(message=>({agent:message.agent,kind:message.kind,text:message.text,timestamp:message.at})), ...(detail.activity || [])];
   const activitySignature = JSON.stringify(activities);
   if ($('activity-list').dataset.signature !== activitySignature) {
     $('activity-list').dataset.signature = activitySignature;
@@ -185,8 +194,6 @@ $('connections-toggle').onclick = connections;
 function closeConnections() {$('connections').hidden = true; $('connections-toggle').setAttribute('aria-expanded','false'); $('connections-toggle').focus();}
 $('connections-close').onclick = closeConnections;
 document.addEventListener('keydown', event => {if (event.key === 'Escape' && !$('connections').hidden) closeConnections();});
-$('theme').onclick = () => {const next = document.documentElement.dataset.lhTheme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.lhTheme = next; localStorage.setItem('herd.pack.theme',next);};
-document.documentElement.dataset.lhTheme = localStorage.getItem('herd.pack.theme') || 'system';
 for (const button of document.querySelectorAll('[data-prompt]')) button.onclick = () => {$('message').value = button.dataset.prompt; $('message').focus();};
 async function roster() {
   const catalog = await responseValue(await fetch('/operator/catalog', {cache:'no-store'}));

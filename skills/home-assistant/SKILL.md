@@ -4,7 +4,7 @@ description: Read household sensors and manage explicitly authorized Home Assist
 license: MIT
 metadata:
   author: Juan G. Carmona
-  version: "0.1.1"
+  version: "0.2.0"
 ---
 
 # Home Assistant
@@ -17,6 +17,13 @@ Do not request images or infer HVAC control authority from household observation
 
 ## Identify the target
 
+For an availability overview, start with the authenticated `householdSources`
+runtime context. It describes configuration, effective tool grants and credential
+presence, not successful source access. A missing connection is setup work; a
+missing credential needs provider authorization through Herd's Connections panel.
+Report these prerequisites before asking for a room or date. Do not invoke a
+different provider or propose an arbitrary Tuesday to answer an availability question.
+
 Use the configured logical house, such as `node-home`, rather than a URL. Ask which
 house when the request and available context leave more than one possibility.
 Home Assistant's entity area overrides its device area. An unassigned device has
@@ -24,8 +31,12 @@ an unknown room. Neither SONOFF branding nor an entity ID establishes a room.
 
 ## Read a sensor
 
-Use `FindHomeSensors(node, room, measurement)` with the user's room name and
-`temperature`, `humidity`, `battery` or `any`. Use `ReadHomeEntityState(node,
+Use `FindHomeSensors(node, measurement, room)` with `temperature`, `humidity`,
+`battery` or `any`. The room is optional: omit it or pass null to discover the
+permitted catalog across rooms, including unassigned sensors. A request to list
+available sensors does not require the user to know their room names. A `listed`
+result is a catalog, not an ambiguous single-sensor selection or a current reading.
+Use the user's exact room name when narrowing a room query. Use `ReadHomeEntityState(node,
 entityId)` for one unambiguous permitted match. Never select the first of several
 matches or average them without a request to do so. Explain the candidates and ask
 which sensor is intended. A standalone follow-up needs enough information to

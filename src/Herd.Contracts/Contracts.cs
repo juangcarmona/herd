@@ -38,7 +38,10 @@ public sealed record SkillBindings(string[] Required, string[] Optional);
 public sealed record SkillResource(string Name, string Content, string Sha256);
 public sealed record AgentSkillBundle(string Name, string Version, string Description, string Content, string Sha256, SkillResource[] Resources, bool Required = false);
 public sealed record SkillCatalogSnapshot(string Schema, string Source, string Revision, string License, AgentSkillBundle[] Skills);
-public sealed record AgentDescription(AgentDefinition Definition, string Instructions, AgentSkillBundle[]? Skills = null);
+public sealed record HouseholdSourceStatus(string Source, string? Node, bool Configured, string Authorization,
+    string[] PermittedCapabilities, int? PermittedSensors = null);
+public sealed record AgentDescription(AgentDefinition Definition, string Instructions, AgentSkillBundle[]? Skills = null,
+    HouseholdSourceStatus[]? HouseholdSources = null);
 public sealed record AgentDefinition(string ApiVersion, string Name, string Instructions, string InferenceProfile,
     string[] Nodes, string[] RequestedCapabilities, Budgets Budgets, int ScheduleSeconds = 300, SkillBindings? Skills = null);
 public sealed record InferenceProfile(string Provider, string Endpoint, string Model, int TimeoutSeconds = 120, string? ApiKeyEnvironment = null);

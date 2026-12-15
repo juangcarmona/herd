@@ -87,9 +87,9 @@ public sealed class HomeAssistantAdapter(RuntimeConfig config) : ICapabilityAdap
             if (areaId is not null && areaName is null) incomplete = true;
             permitted.Add((id, entry, deviceId, device, areaId, areaName, entityArea is not null ? "entity" : deviceArea is not null ? "device" : "unassigned"));
         }
-        var matching = permitted.Where(x => x.AreaName is not null && SameRoom(x.AreaName, args.Room)).ToArray();
+        var matching = permitted.Where(x => args.Room is null || x.AreaName is not null && SameRoom(x.AreaName, args.Room)).ToArray();
         var roomIds = matching.Select(x => x.AreaId).Distinct(StringComparer.Ordinal).ToArray();
-        if (roomIds.Length > 1)
+        if (args.Room is not null && roomIds.Length > 1)
             return Result(new { status = "ambiguous", reason = "area-name-not-unique", source = "home-assistant-api", node = request.Node,
                 retrievedAt = DateTimeOffset.UtcNow, areas = matching.Select(x => new { areaId = x.AreaId, name = x.AreaName }).Distinct().Take(MaximumMatches),
                 truncated = roomIds.Length > MaximumMatches });
@@ -111,7 +111,7 @@ public sealed class HomeAssistantAdapter(RuntimeConfig config) : ICapabilityAdap
             matches.Add(new { entityId = item.EntityId, name, deviceId = item.DeviceId, deviceName,
                 areaId = item.AreaId, area = item.AreaName, areaSource = item.AreaSource, measurement });
         }
-        return Result(new { status = incomplete ? "partial" : matches.Count == 0 ? "not-found" : matches.Count > 1 ? "ambiguous" : "matched",
+        return Result(new { status = incomplete ? "partial" : matches.Count == 0 ? "not-found" : args.Room is null ? "listed" : matches.Count > 1 ? "ambiguous" : "matched",
             source = "home-assistant-api", node = request.Node, retrievedAt = DateTimeOffset.UtcNow,
             room = args.Room, measurement = args.Measurement, matches = matches.Take(MaximumMatches),
             truncated = matches.Count > MaximumMatches, incomplete,

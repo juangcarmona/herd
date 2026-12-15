@@ -19,9 +19,6 @@ function time(value, seconds = false) { const date = new Date(value); return Num
 function duration(ms) { return Number.isFinite(ms) ? (ms < 1000 ? nf.format(ms) + ' ms' : nf.format(ms / 1000) + ' s') : '—'; }
 function readStorage(storage, key, fallback) { try { return JSON.parse(window[storage].getItem(key)) ?? fallback; } catch { return fallback; } }
 function store(storage, key, value) { try { window[storage].setItem(key, JSON.stringify(value)); } catch { /* A disabled or full browser store must not prevent a query. */ } }
-const preference = readStorage('localStorage', 'herd.theme', null);
-if (preference === 'light' || preference === 'dark') document.documentElement.dataset.theme = preference;
-$('#theme').addEventListener('click', () => { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; const next = dark ? 'light' : 'dark'; document.documentElement.dataset.theme = next; store('localStorage', 'herd.theme', next); });
 function roleInfo(name) {
   return roles[name] ?? (roles[name] = {name:name.charAt(0).toUpperCase()+name.slice(1),mark:name.slice(0,2).toUpperCase(),subtitle:'Agente de Herd',purpose:'Agente definido por el operador. Consulta su definición para ver la misión y los límites.',greeting:'¿En qué puedo ayudarte?',prompts:[['Ámbito del agente','Resume tu misión, los nodos y las capacidades que tienes disponibles.']]});
 }

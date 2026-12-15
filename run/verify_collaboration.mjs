@@ -33,7 +33,7 @@ try {
   assert.equal(blockedPosts, 0, 'Disabled collaboration cannot submit even through the form API.');
   for (const theme of ['dark', 'light']) {
     await page.setViewport({width: 390, height: 844});
-    await page.evaluate(value => {document.documentElement.dataset.theme = value;}, theme);
+    await page.evaluate(value => {document.documentElement.dataset.lhTheme = document.documentElement.dataset.theme = value;}, theme);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({path: `.state/collaboration-previews/disabled-390-${theme}.png`, fullPage: true});
   }
@@ -116,7 +116,7 @@ try {
   for (const [width, height] of [[1500, 1100], [390, 844]]) {
     await page.setViewport({width, height, deviceScaleFactor: 1});
     for (const theme of ['dark', 'light']) {
-      await page.evaluate(value => {document.documentElement.dataset.theme = value;}, theme);
+      await page.evaluate(value => {document.documentElement.dataset.lhTheme = document.documentElement.dataset.theme = value;}, theme);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}px ${theme}: no horizontal page overflow`);
       await page.screenshot({path: `.state/collaboration-previews/${width}-${theme}.png`, fullPage: true});
     }
@@ -181,7 +181,7 @@ try {
   assert.match(await fresh.$eval('.task-card',e=>e.textContent),/Example room/);
   await fresh.setViewport({width:390,height:1000});
   for(const theme of ['light','dark']){
-    await fresh.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    await fresh.evaluate(theme=>document.documentElement.dataset.lhTheme = document.documentElement.dataset.theme = theme,theme);
     assert.equal(await fresh.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await fresh.$eval('.task-card',element=>element.scrollIntoView({block:'start'}));
     await fresh.screenshot({path:`.state/collaboration-previews/individual-390-${theme}.png`});
