@@ -106,8 +106,6 @@ $('#activate').onclick=async()=>{
   }catch(error){notice(error.message);}finally{pending=false;buttons();}
 };
 window.addEventListener('beforeunload',event=>{if(dirty()){event.preventDefault();event.returnValue='';}});
-try {const theme=localStorage.getItem('herd.operator.theme');if(theme==='dark'||theme==='light')document.documentElement.dataset.theme=theme;}catch{}
-$('#theme').onclick=()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;const theme=dark?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('herd.operator.theme',theme);}catch{}};
 $('#aspire').href=`https://${location.hostname}:18888/`;$('#back-console').href=`http://${location.hostname}:17641/`;
 async function init(){try{catalog=await request('/operator/catalog');for(const key of ['profiles','nodes','capabilities']){for(const text of catalog[key])$('#'+key).append(node('span',text));}renderRoster();const params=new URLSearchParams(location.search);if(params.has('new'))addAgent();else await open(params.get('agent') || catalog.agents[0]?.name,true);if(!catalog.canApply && !$('#notice').textContent)notice('Activación deshabilitada en este entorno. Puedes validar y guardar borradores.');}catch(error){notice(error.message);}}
 let initializingDefinitions = true;

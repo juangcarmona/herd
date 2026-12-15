@@ -4,7 +4,7 @@ using Herd.Contracts;
 
 namespace Herd.Core;
 
-public sealed record FindHomeSensorsArguments(string Room, string Measurement);
+public sealed record FindHomeSensorsArguments(string? Room, string Measurement);
 public sealed record ReadHomeEntityArguments(string EntityId);
 
 public static partial class HomeAssistantReads
@@ -27,8 +27,8 @@ public static partial class HomeAssistantReads
             if (request.Capability == Find)
             {
                 var args = Wire.Parse<FindHomeSensorsArguments>(request.Arguments.GetRawText());
-                return args.Room is { Length: > 0 and <= 128 } && !string.IsNullOrWhiteSpace(args.Room) &&
-                    !args.Room.Any(char.IsControl) && args.Measurement is "temperature" or "humidity" or "battery" or "any";
+                return (args.Room is null || args.Room is { Length: > 0 and <= 128 } && !string.IsNullOrWhiteSpace(args.Room) &&
+                    !args.Room.Any(char.IsControl)) && args.Measurement is "temperature" or "humidity" or "battery" or "any";
             }
             return IsEntity(Wire.Parse<ReadHomeEntityArguments>(request.Arguments.GetRawText()).EntityId);
         }

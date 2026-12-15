@@ -96,7 +96,8 @@ internal sealed class PackWorker(HttpClient client, AgentDescription description
         var ticket = turn.Ticket!;
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(ct);
         bool yielded = false;
-        var tools = AgentReadTools.Create(agent, ticket, client, waiting.Token);
+        var householdSources = Wire.Parse<AgentDescription>(await client.GetStringAsync("/agent", waiting.Token)).HouseholdSources;
+        var tools = AgentReadTools.Create(agent, ticket, client, waiting.Token, householdSources);
         if (turn.IsRoutine) tools.Add(AIFunctionFactory.Create(async (
             [Description("One of news, no-news or unavailable. Missing source data is unavailable, never unchanged.")] string outcome,
             [Description("A concise public result of at most 280 characters.")] string summary) =>
@@ -161,7 +162,7 @@ internal sealed class PackWorker(HttpClient client, AgentDescription description
                     "Do not repeat a question already answered in the supplied conversation. " +
                     (turn.IsRoutine ? "Nobody is present. Use authorized read tools, never ask or write. Finish by calling ReportRoutine with news, no-news or unavailable and a short public summary. A requested daily summary is news; lack of evidence is unavailable, never no-news. " : "") +
                     "This turn's authenticated definition and consultation directory:\n" +
-                    JsonSerializer.Serialize(new { agent.Name, agent.Nodes, agent.RequestedCapabilities, work.ConsultableAgents, work.OmittedExchanges }, Wire.Json),
+                    JsonSerializer.Serialize(new { agent.Name, agent.Nodes, agent.RequestedCapabilities, householdSources, work.ConsultableAgents, work.OmittedExchanges }, Wire.Json),
                 Tools = tools, MaxOutputTokens = agent.Budgets.MaxOutputTokens, Temperature = 0.1f } });
         var prompt = JsonSerializer.Serialize(new { context = work.Context, question = turn.Prompt, routine = turn.IsRoutine }, Wire.Json);
         try

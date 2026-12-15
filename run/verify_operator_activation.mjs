@@ -27,7 +27,7 @@ try {
  await page.screenshot({path:'.state/management-previews/live-desktop-dark.png',fullPage:true});
  await page.click('#theme');await page.screenshot({path:'.state/management-previews/live-desktop-light.png',fullPage:true});
  await page.setViewport({width:390,height:844});
- for(const theme of ['light','dark']){await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:`.state/management-previews/live-mobile-${theme}.png`,fullPage:true});}
+ for(const theme of ['light','dark']){await page.evaluate(t=>document.documentElement.dataset.lhTheme = document.documentElement.dataset.theme = t,theme);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:`.state/management-previews/live-mobile-${theme}.png`,fullPage:true});}
  const receipt={agent:'hawk',manifestSemanticsUnchanged:true,instructionsUnchanged:true,savedRevision:saved.revision,activeRevision:after.activeRevision,operatorUiSave:true,aspireActivation:true,containerReadiness:'verify separately',timestamp:new Date().toISOString()};
  await writeFile('.state/management-live-receipt.json',JSON.stringify(receipt,null,2)+'\n');
  console.log(JSON.stringify(receipt));

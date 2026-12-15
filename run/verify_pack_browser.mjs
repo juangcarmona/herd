@@ -63,6 +63,8 @@ try {
     await page.screenshot({path:`${out}/${width}-${theme}-${size}.png`,fullPage:true});
   }
   // Idle and background tabs must leave capacity for other operator devices.
+  assert.equal(await page.$eval('#transcript', node=>node.textContent.includes('Working on the conversation.')), false);
+  assert.equal(await page.$eval('#activity-list', node=>node.textContent.includes('Working on the conversation.')), true);
   await page.click('#new-thread');
   let polls = 0;
   page.on('request', request => {if (request.url().startsWith(root+'/operator/pack/status')) polls++;});
@@ -79,6 +81,22 @@ try {
   await page.bringToFront();
   assert.equal((await resumed).status(), 200);
   await foreground.close();
+  // The same appearance and text preference must survive switching workspaces.
+  await page.click('#theme');
+  const palette = () => ({theme:document.documentElement.dataset.lhTheme,
+    background:getComputedStyle(document.body).backgroundColor,
+    font:getComputedStyle(document.body).fontFamily});
+  const packPalette = await page.evaluate(palette);
+  await page.goto(root+'/operator/requests?agent=shepherd');
+  await page.waitForSelector('.cm-editor');
+  assert.deepEqual(await page.evaluate(palette), packPalette);
+  assert.equal(await page.$eval('#text-size', control=>control.value), '200');
+  await page.click('#theme');
+  const editorPalette = await page.evaluate(palette);
+  await page.goto(root+'/operator/pack');
+  await page.waitForFunction(()=>!document.getElementById('send').disabled);
+  assert.deepEqual(await page.evaluate(palette), editorPalette);
+  await page.screenshot({path:out+'/shared-appearance.png',fullPage:true});
   assert.deepEqual(errors,[]);
   for (const kind of ['task','investigation']) {
     const fragment = '#' + kind + '=00000000000000000000000000000001';
@@ -89,6 +107,7 @@ try {
   await writeFile(out+'/result.json',JSON.stringify({result:'pass',source:'owned fixture only',journeys:[
     'Owl clarification and restart-safe follow-up','HA browser authorization, explicit read and provider revoke',
     'confirmed routine pause, resume and delete','12 mobile/desktop theme/text combinations','Escape focus return',
-    'catalog recovery after a rate limit','idle polling reduction, hidden-tab pause and foreground refresh'],errors},null,2));
+    'catalog recovery after a rate limit','idle polling reduction, hidden-tab pause and foreground refresh',
+    'shared appearance and text preference across pack and agent definitions'],errors},null,2));
   console.log('PASS actual Chromium pack conversation, browser HA read/revoke, routine controls, 12 viewport/theme/text combinations and background polling.');
 } finally {await browser.close();}

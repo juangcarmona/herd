@@ -61,6 +61,7 @@ if (args.Contains("--serve"))
     });
     web.MapGet("/", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/index.html")), "text/html"));
     web.MapGet("/app.css", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/app.css")), "text/css"));
+    web.MapGet("/tokens.css", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/tokens.css")), "text/css"));
     web.MapGet("/task-card.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/task-card.js")), "text/javascript"));
     web.MapGet("/task-card.css", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/task-card.css")), "text/css"));
     web.MapGet("/app.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/app.js")), "text/javascript"));
@@ -197,7 +198,8 @@ try
         if (!recorded.IsSuccessStatusCode) throw new HistoryAdmissionException();
         historyAccepted = true;
     }
-    var tools = AgentReadTools.Create(agent, ticket, client, linked.Token);
+    var householdSources = Wire.Parse<AgentDescription>(await client.GetStringAsync("/agent", linked.Token)).HouseholdSources;
+    var tools = AgentReadTools.Create(agent, ticket, client, linked.Token, householdSources);
     var openai = new OpenAIClient(new ApiKeyCredential("gateway-no-secret"), new OpenAIClientOptions
     {
         Endpoint = new Uri("http://herd.local/v1"), Transport = new HttpClientPipelineTransport(client), RetryPolicy = new ClientRetryPolicy(0)
@@ -215,7 +217,7 @@ try
         Name = agent.Name, AIContextProviders = skills.Provider is null ? [] : [skills.Provider],
         ChatOptions = new() { Instructions = skills.RequiredInstructions + description.Instructions + ExecutionBudgetContext.Describe(agent, ticket) + presentation +
             "\nAuthenticated runtime definition; use exact capability and node identifiers. Requested capabilities remain subject to independent gateway grants.\n" +
-            JsonSerializer.Serialize(new { agent.Name, agent.Nodes, agent.RequestedCapabilities }, Wire.Json), Tools = tools,
+            JsonSerializer.Serialize(new { agent.Name, agent.Nodes, agent.RequestedCapabilities, householdSources }, Wire.Json), Tools = tools,
             MaxOutputTokens = agent.Budgets.MaxOutputTokens, Temperature = 0.1f }
     });
     var input = prompt;

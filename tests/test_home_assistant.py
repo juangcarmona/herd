@@ -238,6 +238,42 @@ class HomeAssistantReads(unittest.TestCase):
         self.assertEqual('sensor.study_temperature', study['matches'][0]['entityId'])
         self.assertEqual('entity', study['matches'][0]['areaSource'])
 
+    def test_catalog_does_not_require_a_room_and_preserves_unassigned_sensors(self):
+        result = self.find(room=None, measurement='any')
+        self.assertEqual('listed', result['status'])
+        self.assertEqual(set(self.config['homeAssistant']['node-home']['entityIds']),
+                         {item['entityId'] for item in result['matches']})
+        self.assertEqual({'Salón', 'Estudio', None}, {item['area'] for item in result['matches']})
+        self.assertNotIn('PRIVATE_SOURCE_ENTITY', json.dumps(result))
+        self.assertFalse(result['truncated'])
+
+    def test_source_context_distinguishes_setup_from_provider_authorization(self):
+        agentpath = Path(self.config['agentsDirectory'])/'shepherd/agent.json'
+        agent = json.loads(agentpath.read_text())
+        agent['requestedCapabilities'] += ['domusmind.children.resolve', 'domusmind.agenda.read']
+        agentpath.write_text(json.dumps(agent))
+        connection = self.config['homeAssistant']['node-home']
+        connection.pop('tokenEnvironment')
+        credential = self.f.dir/'private-credential.json'
+        connection['credentialFile'] = str(credential)
+        self.start_gateway()
+        def context():
+            status, body = uds(self.f.socket, '/agent')
+            self.assertEqual(200, status)
+            sources = json.loads(body)['householdSources']
+            self.assertNotIn(str(credential), json.dumps(sources))
+            self.assertNotIn(connection['endpoint'], json.dumps(sources))
+            return {source['source']:source for source in sources}
+        before = context()
+        self.assertEqual('authorization-required', before['homeassistant']['authorization'])
+        self.assertEqual(4, before['homeassistant']['permittedSensors'])
+        self.assertEqual('not-configured', before['domusmind']['authorization'])
+        self.assertEqual([], before['domusmind']['permittedCapabilities'])
+        # Presence can change without restarting, and still proves no source read.
+        credential.write_text('{}')
+        self.assertEqual('credential-present-unverified', context()['homeassistant']['authorization'])
+        self.assertEqual([], self.source.calls)
+
     def test_state_and_time_semantics(self):
         result = self.call('homeassistant.state.read', dict(entityId='sensor.room_temperature'))['data']
         self.assertEqual('available', result['status'])
@@ -402,6 +438,10 @@ class HomeAssistantReads(unittest.TestCase):
         self.f.server.calls = []
         threading.Thread(target=self.f.server.serve_forever, daemon=True).start()
         self.config['inferenceProfiles']['local']['endpoint'] = f'http://127.0.0.1:{self.f.server.server_port}/v1'
+        agentpath = Path(self.config['agentsDirectory'])/'shepherd/agent.json'
+        agent = json.loads(agentpath.read_text())
+        agent['requestedCapabilities'] += ['domusmind.children.resolve', 'domusmind.agenda.read']
+        agentpath.write_text(json.dumps(agent))
         self.start_gateway()
         # Only the gateway inherits the synthetic credential; the agent receives no HA secret.
         self.f.env.pop('HERD_TEST_HA_TOKEN')
@@ -419,6 +459,9 @@ class HomeAssistantReads(unittest.TestCase):
             system = '\n'.join(m['content'] for m in request['messages'] if m['role'] == 'system')
             self.assertIn(skill, system)
             self.assertLess(system.index(skill), system.index('# Shepherd'))
+            self.assertIn('householdSources', system)
+            self.assertIn('not-configured', system)
+            self.assertNotIn('ResolveAuthorizedChildren', names)
         first_user = next(m['content'] for m in self.f.server.calls[0]['messages'] if m['role'] == 'user')
         self.assertNotIn('sensor.', first_user)
         self.assertTrue(all('synthetic-ha-token' not in json.dumps(call) for call in self.f.server.calls))

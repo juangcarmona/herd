@@ -160,7 +160,8 @@ app.MapGet("/telemetry", (HttpContext c) =>
         inferenceStatus = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured",
         admission = admission.Snapshot(p.Name), runs = ledger.Snapshot(p.Name), samples = telemetry.Read(p.Name), events = store.AuditTail(p.Name) }, Wire.Json);
 });
-app.MapGet("/agent", (HttpContext c) => Results.Json(new AgentDescription(Agent(c), catalog.Running(Principal(c).Name).Instructions, assignedSkills[Principal(c).Name]), Wire.Json));
+app.MapGet("/agent", (HttpContext c) => Results.Json(new AgentDescription(Agent(c), catalog.Running(Principal(c).Name).Instructions,
+    assignedSkills[Principal(c).Name], HouseholdSourceContext.Describe(config, Principal(c), Agent(c))), Wire.Json));
 app.MapGet("/roster", () => Results.Json(catalog.Deployments.Select(e => new { e.Name, e.Port }), Wire.Json));
 app.MapPost("/runs", async Task<IResult> (HttpContext c) =>
 {
