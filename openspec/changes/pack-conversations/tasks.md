@@ -9,11 +9,11 @@
 # Delivery
 
 - [x] Create epic #29 and children #30–#35; record approved scope and apply ProductShape through its native route.
-- [ ] #30: persistent thread, bounded explicit context, reset, replay protection and restart uncertainty.
-- [ ] #31: Owl, exact consultation grants, recipient identity, provenance and shared admission.
-- [ ] #32: questions, idempotent resumption, progress, stop/queue/steer and mobile rendering.
-- [ ] #33: truthful connection status and provider browser authorization.
-- [ ] #34: confirmed read-only routines, timezone, durable occurrence and explicit outcomes.
+- [x] #30: persistent thread, bounded explicit context, reset, replay protection and restart uncertainty.
+- [x] #31: Owl, exact consultation grants, recipient identity, provenance and shared admission.
+- [x] #32: questions, idempotent resumption, progress, stop/queue/steer and mobile rendering.
+- [x] #33: truthful connection status and provider browser authorization.
+- [x] #34: confirmed read-only routines, timezone, durable occurrence and explicit outcomes.
 - [ ] #35: complete checks, owned process/browser E2E, independent review and exact-head CI.
 - [ ] #35: merge with valid review/checks, observe exact merge CI and supervised local deployment/rollback.
 - [ ] #35: bounded real-model acceptance; record real source consent/read/revocation separately when available.

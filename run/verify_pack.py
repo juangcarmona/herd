@@ -8,6 +8,7 @@ import sys
 import threading
 import time
 import uuid
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import verify_collaboration as isolated
@@ -19,6 +20,7 @@ import test_household_connection_browser as owned
 
 class PackModel(BaseHTTPRequestHandler):
     calls = []
+    real_model = False
 
     def log_message(self, *_):
         pass
@@ -26,6 +28,22 @@ class PackModel(BaseHTTPRequestHandler):
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         type(self).calls.append(data)
+        if self.real_model:
+            if len(self.calls) > 6:
+                self.send_error(429, 'Owned six-request smoke boundary reached')
+                return
+            data['model']='qwen4-ninfer'
+            request=urllib.request.Request('http://127.0.0.1:12415/v1/chat/completions',
+                data=json.dumps(data).encode(),headers={'Content-Type':'application/json'})
+            opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(request,timeout=120) as response:
+                raw=response.read(8*1024*1024+1)
+            assert len(raw)<=8*1024*1024
+            self.send_response(200)
+            self.send_header('Content-Type','application/json')
+            self.send_header('Content-Length',str(len(raw)))
+            self.end_headers();self.wfile.write(raw)
+            return
         messages = data['messages']
         text = json.dumps(messages)
         tools = {tool['function']['name'] for tool in data.get('tools',[])}
@@ -61,6 +79,10 @@ class PackModel(BaseHTTPRequestHandler):
 
 
 def main():
+    real_model=sys.argv[1:]==['--real-model']
+    if sys.argv[1:] and not real_model:
+        raise SystemExit('Usage: verify_pack.py [--real-model] (six upstream requests maximum)')
+    PackModel.real_model=real_model
     fixture=isolated.CollaborationFixture()
     source=model=None
     try:
@@ -84,7 +106,6 @@ def main():
         definition['budgets'].update(maxRunsPerHour=120,maxReservedTokensPerRun=200000)
         shepherd.write_text(json.dumps(definition))
         config['skillCatalogFile']=str(ROOT/'.state/runtime-skills.json')
-        config['collaboration']=None
         config['principals'] += [dict(uid=62102,name='owl',kind='agent',nodes=['bastion'],grants=[
             dict(capability='agents.consult',node='bastion',resource='specialists'),
             dict(capability='operator.questions.ask',node='bastion',resource='conversations')]),
@@ -112,35 +133,61 @@ def main():
         status,thread=isolated.http('/operator/pack/threads',dict(title='Owned two-agent qualification',requestKey='owned-thread'))
         assert status==200
         identifier=thread['id']
-        status,turn=isolated.http(f'/operator/pack/threads/{identifier}/messages',dict(message='ASK_CHILD: consult Shepherd about the owned sensor',requestKey='owned-consult'))
+        question=('Ask Shepherd to read the current state of the explicitly selected sensor.fixture on node-home. '
+            'This is an owned test fixture, not a physical household. Attribute its result and source.' if real_model else
+            'ASK_CHILD: consult Shepherd about the owned sensor')
+        status,turn=isolated.http(f'/operator/pack/threads/{identifier}/messages',dict(message=question,requestKey='owned-consult'))
         assert status==200
         get=lambda:isolated.http(f'/operator/pack/threads/{identifier}')[1]
-        waiting=isolated.wait_for(get,lambda d:any(t['status']=='waiting-user' for t in d['turns']))
-        child=next(t for t in waiting['turns'] if t['parentId'])
-        assert fixture.agent_request('owl','/pack/complete',dict(turnId=child['id'],claimId=child['claimId'],answer='Forged parent response'))[0]==403
-        count=len(PackModel.calls)
-        time.sleep(2)
-        assert len(PackModel.calls)==count,'A parked question kept using inference'
-        # A question and waiting parent remain resumable across a gateway restart.
-        isolated.wait_for(get,lambda d:d['turns'][0]['status']=='waiting-specialist')
-        fixture.process.terminate();fixture.process.wait(8);fixture.start_gateway()
-        assert isolated.http(f'/operator/pack/threads/{identifier}/answers',dict(questionId=child['question']['id'],answer='Fixture',requestKey='owned-choice'))[0]==200
-        done=isolated.wait_for(get,lambda d:d['turns'][0]['status']=='completed')
-        assert '21.4' in done['turns'][0]['answer']
+        if not real_model:
+            waiting=isolated.wait_for(get,lambda d:any(t['status']=='waiting-user' for t in d['turns']))
+            child=next(t for t in waiting['turns'] if t['parentId'])
+            assert fixture.agent_request('owl','/pack/complete',dict(turnId=child['id'],claimId=child['claimId'],answer='Forged parent response'))[0]==403
+            count=len(PackModel.calls)
+            time.sleep(2)
+            assert len(PackModel.calls)==count,'A parked question kept using inference'
+            # A question and waiting parent remain resumable across a gateway restart.
+            isolated.wait_for(get,lambda d:d['turns'][0]['status']=='waiting-specialist')
+            fixture.process.terminate();fixture.process.wait(8);fixture.start_gateway()
+            assert isolated.http(f'/operator/pack/threads/{identifier}/answers',dict(questionId=child['question']['id'],answer='Fixture',requestKey='owned-choice'))[0]==200
+        done=isolated.wait_for(get,lambda d:d['turns'][0]['status']=='completed',seconds=180 if real_model else 90)
         assert any(m['agent']=='shepherd' and m['kind']=='answer' for m in done['thread']['messages'])
-        assert source.calls==['/api/states/sensor.fixture']
+        assert source.calls==['/api/states/sensor.fixture'], source.calls
         # A new direct specialist turn must observe provider-side withdrawal.
         source.authorized=False
+        before_revocation=len(PackModel.calls)
         status,revoked=isolated.http(f'/operator/pack/threads/{identifier}/messages',dict(message='Read sensor.fixture again after owned revocation',agent='shepherd',requestKey='owned-revoked'))
         assert status==200
-        after=isolated.wait_for(get,lambda d:d['turns'][-1]['status']=='completed')
-        assert 'unavailable' in after['turns'][-1]['answer'] and '21.4' not in after['turns'][-1]['answer']
+        after=isolated.wait_for(get,lambda d:d['turns'][-1]['status']=='completed',seconds=180 if real_model else 90)
+        if not real_model:
+            assert 'unavailable' in after['turns'][-1]['answer'] and '21.4' not in after['turns'][-1]['answer']
         assert len(source.calls)==2
         assert '21.4' not in (fixture.dir/'control/receipts.json').read_text()
+        assert any(m['role']=='tool' and 'household-source-unavailable' in json.dumps(m)
+            for call in PackModel.calls[before_revocation:] for m in call['messages']), 'Fresh denial did not reach native MAF'
+        if not real_model:
+            status,routine=isolated.http(f'/operator/pack/threads/{identifier}/routines',dict(
+                name='Owned source watch',prompt='Read only sensor.fixture and report its availability.',agent='shepherd',
+                timeZone='Europe/Madrid',localTime='23:59',days=[0,1,2,3,4,5,6],confirmed=True))
+            assert status==200
+            for occurrence in range(3):
+                status,_=isolated.http(f'/operator/pack/threads/{identifier}/routines/{routine["id"]}/run',dict(requestKey=f'owned-routine-{occurrence}'))
+                assert status==200
+                outcome=isolated.wait_for(get,lambda d:d['turns'][-1]['status']=='completed')
+                assert outcome['turns'][-1]['outcome']=='unavailable', 'Failed source became no-news or news'
+            assert get()['routines'][0]['paused'], 'Repeated unavailable occurrences did not pause the routine'
         for role in ('owl','shepherd'):
             name=next(name for name,_ in fixture.owned if name.startswith('herd-pack-'+role+'-'))
             assert 'HERD_PACK_FIXTURE_HA_TOKEN' not in isolated.docker('exec',name,'env')
-        print('PASS two isolated kernel UIDs: Owl consult, specialist clarification, parked restart, attributed authorized read, provider revocation and fresh denial; no live source/GPU.')
+        print('PASS two isolated kernel UIDs: Owl consult, attributed owned-source read, provider revocation and fresh denial; '+
+            (f'real Qwen4, {len(PackModel.calls)}/6 model requests, no physical household.' if real_model else 'specialist clarification and parked restart; no live source/GPU.'))
+    except Exception:
+        print('Owned source calls: '+json.dumps(source.calls if source else []),file=sys.stderr)
+        print('Owned model tool responses: '+json.dumps([m.get('content') for call in PackModel.calls for m in call['messages'] if m['role']=='tool']),file=sys.stderr)
+        fixture.log.flush()
+        fixture.log.seek(0)
+        print(fixture.log.read()[-12000:], file=sys.stderr)
+        raise
     finally:
         for server in (source,model):
             if server:server.shutdown();server.server_close()

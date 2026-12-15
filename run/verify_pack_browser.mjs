@@ -5,7 +5,8 @@ import puppeteer from 'puppeteer';
 const root = 'http://127.0.0.1:17640';
 const out = '.state/pack-previews';
 await mkdir(out, {recursive:true});
-const browser = await puppeteer.launch({headless:true, executablePath:process.env.PUPPETEER_EXECUTABLE_PATH || undefined});
+// The only application and provider in this owned qualifier are loopback fixtures.
+const browser = await puppeteer.launch({headless:true, executablePath:process.env.PUPPETEER_EXECUTABLE_PATH || undefined, args:['--no-sandbox']});
 const errors = [];
 try {
   const page = await browser.newPage();
@@ -19,7 +20,8 @@ try {
     await page.evaluate(value => [...document.querySelectorAll('button,a')].find(b=>b.textContent===value && !b.disabled && b.getClientRects().length).click(), value);
   };
   const send = async value => {await fill('#message',value); await page.click('#send');};
-  await page.goto(root+'/operator/pack');
+  await page.goto(root+'/');
+  assert.equal(new URL(page.url()).pathname,'/operator/pack');
   await page.waitForFunction(()=>!document.getElementById('send').disabled);
   await send('CHOICE_CASE'); await button('Window');
   await text('Chosen Window in the owned fixture; no real household reading.');

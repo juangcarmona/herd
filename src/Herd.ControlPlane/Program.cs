@@ -96,7 +96,7 @@ app.Use(async (context, next) =>
             (!managementPath && context.Request.Path != "/" && context.Request.Path != "/console.js" && context.Request.Path != "/console.css" && context.Request.Path != "/console-licenses.txt" && context.Request.Path != "/text-size.js" && context.Request.Path != "/task-card.css"))
         { context.Response.StatusCode = 403; return; }
         bool navigation = context.Request.Method == "GET" &&
-            (context.Request.Path == "/" || context.Request.Path == "/operator/pack" || context.Request.Path == HouseholdConnections.CallbackPath) &&
+            (context.Request.Path == "/" || context.Request.Path == "/operator/pack" || context.Request.Path == "/operator/requests" || context.Request.Path == HouseholdConnections.CallbackPath) &&
             context.Request.Headers["Sec-Fetch-Mode"] == "navigate";
         if ((context.Request.Headers["Sec-Fetch-Site"] == "cross-site" && !navigation) ||
             (context.Request.Method != "GET" && context.Request.Headers.Origin != "http://" + operatorHost + ":17640"))

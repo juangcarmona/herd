@@ -191,6 +191,8 @@ class PackProcessJourney(unittest.TestCase):
         self.assertEqual(200, self.http('/operator/pack/app.js')[0])
         self.assertEqual(200, self.http('/operator/pack/tokens.css')[0])
         self.assertEqual(200, self.http('/operator/pack/markdown.js')[0])
+        self.assertIn('Owl is your first interlocutor', self.http('/')[1])
+        self.assertIn('Follow your herd', self.http('/operator/requests')[1])
         self.assertEqual([], self.model.calls)
 
     def test_long_answer_is_retained_without_transport_truncation(self):
