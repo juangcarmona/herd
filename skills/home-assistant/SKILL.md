@@ -4,7 +4,7 @@ description: Read household sensors and manage explicitly authorized Home Assist
 license: MIT
 metadata:
   author: Juan G. Carmona
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Home Assistant
@@ -41,6 +41,14 @@ or unavailable state is not a measurement. Missing source access is not an empty
 house. If the typed tools are absent, legacy `ReadCapability` household tools may
 provide cached observations; label their source and freshness explicitly. Never
 substitute a cached value for a failed fresh API read.
+
+An allowed or executed tool receipt proves gateway policy admission, not a valid
+Home Assistant login. Keep provider authorization separate from permission to call
+the tool. If the result reports `household-credential-unavailable`,
+`household-authorization-required` or `authorization: required`, explain that
+Home Assistant authorization needs attention and direct the operator to Herd's
+Connections panel. Do not claim authorization is present or merely retry a sensor
+lookup. A missing credential does not establish whether the provider is reachable.
 
 Report the room, sensor, value, unit and availability that the source establishes.
 Home Assistant state timestamps describe state changes or reports; they do not

@@ -6,6 +6,8 @@ namespace Herd.Core;
 internal sealed record HomeAssistantTokens(string Node, string Endpoint, string ClientId, string[] EntityIds,
     DateTimeOffset ExpiresAt, DateTimeOffset AccessExpiresAt, string AccessToken, string RefreshToken);
 
+internal sealed class HomeAssistantAuthorizationException : Exception { }
+
 // OAuth credentials stay on the gateway. Reload each invocation so removal and revocation fail closed.
 internal static class HomeAssistantCredentials
 {
@@ -29,7 +31,6 @@ internal static class HomeAssistantCredentials
             Content = new FormUrlEncodedContent(new Dictionary<string, string> {
                 ["grant_type"] = "refresh_token", ["client_id"] = t.ClientId, ["refresh_token"] = t.RefreshToken }) };
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength > 65536) throw new InvalidDataException("Oversized credential response.");
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         using var bytes = new MemoryStream();
@@ -39,6 +40,9 @@ internal static class HomeAssistantCredentials
             if (bytes.Length + n > 65536) throw new InvalidDataException("Oversized credential response.");
             bytes.Write(buffer, 0, n);
         }
+        if (response.StatusCode == System.Net.HttpStatusCode.BadRequest && InvalidGrant(bytes.ToArray()))
+            throw new HomeAssistantAuthorizationException();
+        response.EnsureSuccessStatusCode();
         var data = Wire.Parse<JsonElement>(System.Text.Encoding.UTF8.GetString(bytes.ToArray()));
         var access = data.TryGetProperty("access_token", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
         if (!Secret(access) || !data.TryGetProperty("token_type", out var type) || type.ValueKind != JsonValueKind.String ||
@@ -59,6 +63,18 @@ internal static class HomeAssistantCredentials
         finally { File.Delete(temporary); }
         return next.AccessToken;
 
+    }
+
+    private static bool InvalidGrant(byte[] body)
+    {
+        try
+        {
+            using var error = JsonDocument.Parse(body);
+            return error.RootElement.ValueKind == JsonValueKind.Object &&
+                error.RootElement.TryGetProperty("error", out var code) &&
+                code.ValueKind == JsonValueKind.String && code.GetString() == "invalid_grant";
+        }
+        catch (JsonException) { return false; }
     }
 
     private static bool Secret(string? value) => value is { Length: > 0 and <= 8192 } &&

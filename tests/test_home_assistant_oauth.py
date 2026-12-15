@@ -59,9 +59,21 @@ class OAuthCredentials(unittest.TestCase):
         before = self.tokens.read_bytes()
         result = self.read()
         self.assertEqual('unavailable', result['status'])
+        self.assertEqual('household-authorization-required', result['reason'])
+        self.assertEqual('required', result['authorization'])
+        self.assertFalse(result['providerAuthorizationEstablished'])
         self.assertEqual(['/auth/token'], self.owned.source.calls)
         self.assertEqual(before, self.tokens.read_bytes())
         self.assertNotIn('synthetic', json.dumps(result))
+
+    def test_refresh_outage_is_distinct_from_rejected_authorization(self):
+        self.owned.source.mode = 'token-unavailable'
+        before = self.tokens.read_bytes()
+        result = self.read()
+        self.assertEqual('household-source-unavailable', result['reason'])
+        self.assertNotIn('authorization', result)
+        self.assertEqual(['/auth/token'], self.owned.source.calls)
+        self.assertEqual(before, self.tokens.read_bytes())
 
     def test_binding_and_permissions_fail_before_source_access(self):
         for field, value in (('node', 'node-elsewhere'), ('endpoint', 'http://127.0.0.2/'),

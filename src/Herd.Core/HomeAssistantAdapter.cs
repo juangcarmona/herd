@@ -27,9 +27,12 @@ public sealed class HomeAssistantAdapter(RuntimeConfig config) : ICapabilityAdap
         using var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan, BaseAddress = new Uri(connection.Endpoint) };
         try
         {
-            var token = await HomeAssistantCredentials.Token(connection, request.Node, http, timeout.Token);
+            string? token;
+            try { token = await HomeAssistantCredentials.Token(connection, request.Node, http, timeout.Token); }
+            catch (Exception ex) when (ex is InvalidDataException or FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or JsonException)
+            { return AuthorizationRequired(request.Node, "household-credential-unavailable"); }
             if (string.IsNullOrWhiteSpace(token) || token.Length > 8192 || token.Any(char.IsControl))
-                return Result(new { status = "unavailable", reason = "household-credential-unavailable", node = request.Node });
+                return AuthorizationRequired(request.Node, "household-credential-unavailable");
             if (request.Capability == HomeAssistantReads.State)
             {
                 var args = Wire.Parse<ReadHomeEntityArguments>(request.Arguments.GetRawText());
@@ -45,12 +48,20 @@ public sealed class HomeAssistantAdapter(RuntimeConfig config) : ICapabilityAdap
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         { return Result(new { status = "unavailable", reason = "household-source-timeout", node = request.Node }); }
+        catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+        { return AuthorizationRequired(request.Node, "household-authorization-required"); }
+        catch (HomeAssistantAuthorizationException)
+        { return AuthorizationRequired(request.Node, "household-authorization-required"); }
         catch (Exception ex) when (ex is HttpRequestException or WebSocketException or JsonException or InvalidDataException or IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             // Do not return endpoint, source error bodies, token or exception text to an agent.
             return Result(new { status = "unavailable", reason = "household-source-unavailable", node = request.Node });
         }
     }
+
+    private static JsonElement AuthorizationRequired(string node, string reason) => Result(new {
+        status = "unavailable", reason, node, authorization = "required", providerAuthorizationEstablished = false,
+        operatorAction = "Open Connections in Herd and authorize Home Assistant. Tool permission alone does not establish provider authorization." });
 
     private static async Task<JsonElement> Find(HttpClient http, string token, HomeAssistantConnection connection,
         CapabilityRequest request, CancellationToken cancellation)
@@ -177,7 +188,9 @@ public sealed class HomeAssistantAdapter(RuntimeConfig config) : ICapabilityAdap
         var hello = await Receive(socket, cancellation);
         if (Text(hello, "type") != "auth_required") throw new InvalidDataException("Invalid source handshake.");
         await Send(socket, new { type = "auth", access_token = token }, cancellation);
-        if (Text(await Receive(socket, cancellation), "type") != "auth_ok") throw new InvalidDataException("Source authentication failed.");
+        var authentication = Text(await Receive(socket, cancellation), "type");
+        if (authentication == "auth_invalid") throw new HomeAssistantAuthorizationException();
+        if (authentication != "auth_ok") throw new InvalidDataException("Source authentication failed.");
         List<JsonElement> results = [];
         foreach (var command in new[] { "config/entity_registry/list", "config/device_registry/list", "config/area_registry/list" })
         {

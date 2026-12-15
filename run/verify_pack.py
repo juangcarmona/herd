@@ -84,9 +84,11 @@ class PackModel(BaseHTTPRequestHandler):
 
 
 def main():
-    real_model=sys.argv[1:]==['--real-model']
-    if sys.argv[1:] and not real_model:
-        raise SystemExit('Usage: verify_pack.py [--real-model] (six upstream requests maximum)')
+    options=set(sys.argv[1:])
+    real_model='--real-model' in options
+    missing_credential='--missing-credential' in options
+    if options-{'--real-model','--missing-credential'} or missing_credential and not real_model:
+        raise SystemExit('Usage: verify_pack.py [--real-model [--missing-credential]] (six upstream requests maximum)')
     PackModel.real_model=real_model
     fixture=isolated.CollaborationFixture()
     source=model=None
@@ -119,6 +121,8 @@ def main():
                 dict(capability='operator.questions.ask',node='bastion',resource='conversations')])]
         config['pack']=dict(enabled=True,firstResponder='owl',grants=[dict(sender='owl',recipient='shepherd')],timeZone='Europe/Madrid',routinesEnabled=True)
         config['homeAssistant']={'node-home':dict(endpoint=f'http://127.0.0.1:{source.server_port}/',tokenEnvironment='HERD_PACK_FIXTURE_HA_TOKEN',entityIds=['sensor.fixture'])}
+        if missing_credential:
+            config['homeAssistant']['node-home'].update(tokenEnvironment=None,credentialFile=str(fixture.dir/'absent-credential'/'tokens.json'))
         config['inferenceProfiles']['local']['endpoint']=f'http://127.0.0.1:{model.server_port}/v1'
         path.write_text(json.dumps(config))
         fixture.env['HERD_PACK_FIXTURE_HA_TOKEN']='synthetic-browser-access'
@@ -157,6 +161,17 @@ def main():
             assert isolated.http(f'/operator/pack/threads/{identifier}/answers',dict(questionId=child['question']['id'],answer='Fixture',requestKey='owned-choice'))[0]==200
         done=isolated.wait_for(get,lambda d:d['turns'][0]['status']=='completed',seconds=180 if real_model else 90)
         assert any(m['agent']=='shepherd' and m['kind']=='answer' for m in done['thread']['messages'])
+        if missing_credential:
+            assert source.calls==[], 'Missing credentials contacted the provider or fell back to the environment'
+            assert any(m['role']=='tool' and 'household-credential-unavailable' in json.dumps(m)
+                for call in PackModel.calls for m in call['messages']), 'Native MAF did not receive the credential diagnosis'
+            assert any(word in done['turns'][0]['answer'].lower() for word in ('authoriz','authoris','autoriz','credential','sign in','login')), 'Interlocutor did not explain the authorization requirement'
+            receipt=ROOT/'.state/pack-missing-credential-real.json'
+            receipt.write_text(json.dumps(dict(source='owned fixture only',providerRequests=0,modelRequests=len(PackModel.calls),
+                answers=[dict(agent=t['agent'],answer=t['answer']) for t in done['turns']]),indent=2))
+            receipt.chmod(0o600)
+            print(f'PASS real Qwen4 Owl–Shepherd missing-credential diagnosis: {len(PackModel.calls)}/6 model requests, zero provider requests; private receipt {receipt}')
+            return
         assert source.calls==['/api/states/sensor.fixture'], source.calls
         # A new direct specialist turn must observe provider-side withdrawal.
         source.authorized=False
@@ -168,7 +183,7 @@ def main():
             assert 'unavailable' in after['turns'][-1]['answer'] and '21.4' not in after['turns'][-1]['answer']
         assert len(source.calls)==2
         assert '21.4' not in (fixture.dir/'control/receipts.json').read_text()
-        assert any(m['role']=='tool' and 'household-source-unavailable' in json.dumps(m)
+        assert any(m['role']=='tool' and 'household-authorization-required' in json.dumps(m)
             for call in PackModel.calls[before_revocation:] for m in call['messages']), 'Fresh denial did not reach native MAF'
         if not real_model:
             status,routine=isolated.http(f'/operator/pack/threads/{identifier}/routines',dict(
