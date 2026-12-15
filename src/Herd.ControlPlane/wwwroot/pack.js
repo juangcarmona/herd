@@ -33,6 +33,7 @@ function renderThreads() {
 }
 function renderConversation() {
   $('thread-title').textContent = detail.thread.title;
+  $('transcript').querySelector('.welcome')?.remove();
   const existing = new Set([...$('transcript').children].map(node => node.dataset.messageId));
   for (const message of detail.thread.messages) {
     if (existing.has(message.id)) continue;

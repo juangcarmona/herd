@@ -121,8 +121,12 @@ internal sealed class PackWorker(HttpClient client, AgentDescription description
                 {
                     using var paused = await client.PostAsJsonAsync("/pack/wait", new PackClaimCommand(turn.Id, turn.ClaimId!), Wire.Json, waiting.Token);
                     paused.EnsureSuccessStatusCode();
-                    yielded = true; waiting.Cancel();
-                    return JsonSerializer.SerializeToElement(new { status = "waiting-user", agent = specialist });
+                    var parent = Wire.Parse<PackTurn>(await paused.Content.ReadAsStringAsync(waiting.Token));
+                    if (parent.Status == "waiting-specialist")
+                    {
+                        yielded = true; waiting.Cancel();
+                        return JsonSerializer.SerializeToElement(new { status = "waiting-user", agent = specialist });
+                    }
                 }
                 await Task.Delay(500, waiting.Token);
                 child = Wire.Parse<PackTurn>(await client.GetStringAsync("/pack/turns/" + child.Id, waiting.Token));
@@ -171,7 +175,7 @@ internal sealed class PackWorker(HttpClient client, AgentDescription description
                 if (corrections.Length > 0)
                 {
                     prompt = JsonSerializer.Serialize(new { context = work.Context, question = turn.Prompt,
-                        precedingPublicAnswer = answer.Text, operatorCorrections = corrections }, Wire.Json);
+                        operatorCorrections = corrections }, Wire.Json);
                     continue;
                 }
                 using var completed = await client.PostAsJsonAsync("/pack/complete",

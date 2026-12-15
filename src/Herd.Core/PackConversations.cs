@@ -154,26 +154,36 @@ public sealed partial class PackConversations
         Enabled(); Authenticate(caller, agent);
         lock (gate)
             if (!data.Turns.Any(t => t.Agent == caller.Name && t.Status == "queued") &&
-                !data.Turns.Any(t => Active(t) && t.Deadline <= DateTimeOffset.UtcNow)) return null;
+                !data.Turns.Any(Expired)) return null;
         return Change<PackWork?>(d =>
     {
         Enabled(); Authenticate(caller, agent);
         if (ledger.IsBusy(caller.Name)) return null;
-        foreach (var expired in d.Turns.Where(t => Active(t) && t.Deadline <= DateTimeOffset.UtcNow).ToArray())
-            Replace(d, expired with { Status = "expired", Code = "deadline-exceeded" });
+        foreach (var expired in d.Turns.Where(Expired).ToArray())
+        {
+            var terminal = expired with { Status = "expired", Code = "deadline-exceeded" };
+            Replace(d, terminal); SettleRoutine(d, terminal); WakeParent(d, terminal);
+            if (expired.Ticket is { } oldTicket) ledger.Close(oldTicket.ExecutionId, expired.Agent);
+            Message(d, expired.ThreadId, "status", expired.Agent, "The task expired before it could finish.", expired.Id);
+        }
         var turn = d.Turns.FirstOrDefault(t => t.Agent == caller.Name && t.Status == "queued" &&
             (t.ParentId is not null || !d.Turns.TakeWhile(other => other.Id != t.Id).Any(other => other.ThreadId == t.ThreadId &&
                 other.ParentId is null && Active(other))));
         if (turn is null) return null;
         var ticket = ledger.Begin(caller, agent, "pack-" + turn.Id + "-" + turn.Attempt, turn.Deadline);
-        turn = turn with { Status = "running", ClaimId = Id(), Ticket = ticket, Attempt = turn.Attempt + 1,
+        turn = turn with { Status = "running", ClaimId = Id(), Ticket = ticket, Deadline = ticket.Deadline, Attempt = turn.Attempt + 1,
             Executions = [..turn.Executions ?? [], ticket] };
         Replace(d, turn); Message(d, turn.ThreadId, "activity", caller.Name, "Working on the conversation.", turn.Id);
         foreach (var skill in RuntimeSkillCatalog.Resolve(config, agent.Skills).Where(skill => skill.Required))
             Message(d, turn.ThreadId, "guidance", caller.Name, "Required guidance bound for native model requests: " + skill.Name + " " + skill.Version + " · " + skill.Sha256, turn.Id);
         var thread = Thread(d, turn.ThreadId);
+        var precedingRoots = d.Turns.TakeWhile(t => t.Id != turn.Id).Where(t => t.ParentId is null)
+            .Select(t => t.Id).Append(turn.Id).ToHashSet();
+        var allowedTurns = d.Turns.Where(t => precedingRoots.Contains(t.Id) ||
+            t.ParentId is { } parent && precedingRoots.Contains(parent)).Select(t => t.Id).ToHashSet();
         var eligible = thread.Messages.Skip(thread.ContextStart)
             .Where(m => turn.ParentId is null || m.TurnId == turn.Id)
+            .Where(m => m.TurnId is null || allowedTurns.Contains(m.TurnId))
             .Where(m => m.Kind is "user" or "answer" or "steer" or "question" or "choice" or "routine").ToArray();
         HashSet<string> included = []; int bytes = 0;
         var exchanges = eligible.Select((message, index) => (message, index)).GroupBy(x => x.message.TurnId ?? x.message.Id)
@@ -280,8 +290,10 @@ public sealed partial class PackConversations
     public PackTurn WaitForSpecialist(Principal p, PackClaimCommand command) => Change(d =>
     {
         var t = Owned(d, p, command.TurnId, command.ClaimId);
-        if (t.Status != "running" || !d.Turns.Any(c => c.ParentId == t.Id && c.Status == "waiting-user"))
-            throw new PackException("specialist-not-waiting");
+        if (t.Status != "running") throw new PackException("claim-not-running");
+        // The operator may have answered, or the child may have finished, since
+        // the worker observed it. Keep the current run in that case.
+        if (!d.Turns.Any(c => c.ParentId == t.Id && c.Status == "waiting-user")) return t;
         t = t with { Status = "waiting-specialist", Deadline = DateTimeOffset.UtcNow.AddMinutes(30) };
         Replace(d, t); return t;
     });
@@ -328,6 +340,8 @@ public sealed partial class PackConversations
     }
     private void Enabled() { if (config.Pack?.Enabled != true) throw new PackException("pack-disabled"); }
     private static bool Active(PackTurn t) => t.Status is "queued" or "running" or "waiting-user" or "waiting-specialist";
+    private bool Expired(PackTurn t) => Active(t) && (t.Deadline <= DateTimeOffset.UtcNow ||
+        t.Status == "running" && t.Ticket is { } ticket && ledger.Get(ticket.ExecutionId, t.Agent) is null);
     private static string Id() => Guid.NewGuid().ToString("N");
     private static void Text(string text, int maximum)
     { if (string.IsNullOrWhiteSpace(text) || text.Length > maximum || text.Contains('\0')) throw new PackException("invalid-message"); }

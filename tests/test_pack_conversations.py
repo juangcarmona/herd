@@ -30,7 +30,7 @@ class PackModel(http.server.BaseHTTPRequestHandler):
         elif 'STEER_CASE' in text:
             self.server.started.set()
             self.server.release.wait(10)
-            message['content'] = 'Original fixture answer before the correction.'
+            message['content'] = 'Original fixture answer before the correction. ' + 'x' * 300000
         elif 'FOLLOWUP_CASE' in text:
             message['content'] = 'Follow-up retained Window.' if 'Window' in text else 'CONTEXT_MISSING'
         elif 'CHOICE_CASE' in text:

@@ -237,7 +237,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                 while (true)
                 {
                     int n = await stream.ReadAsync(buffer, timeout.Token); if (n == 0) break;
-                    if (bounded.Length + n > 262144) throw new InvalidDataException("Inference response too large.");
+                    if (bounded.Length + n > 8 * 1024 * 1024) throw new InvalidDataException("Inference response too large.");
                     bounded.Write(buffer, 0, n);
                 }
                 var output = Encoding.UTF8.GetString(bounded.ToArray());

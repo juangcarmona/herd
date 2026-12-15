@@ -57,7 +57,13 @@ internal static class PackEndpoints
         { await Empty(c); return Invoke(p => p.Claim(principal(c), agent(c))); });
         app.MapGet("/pack/turns/{id}", (string id, HttpContext c) => Invoke(p => p.Inspect(principal(c), id)));
         app.MapPost("/pack/complete", async (HttpContext c) =>
-        { var command = await Read<CompletePackTurn>(c); return Invoke(p => p.Complete(principal(c), command)); });
+        {
+            // JSON escaping can use six bytes per retained character. This larger
+            // transport allowance applies only after the agent transport boundary.
+            var size = c.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+            if (size is { IsReadOnly: false }) size.MaxRequestBodySize = 8 * 1024 * 1024;
+            var command = await Read<CompletePackTurn>(c); return Invoke(p => p.Complete(principal(c), command));
+        });
         app.MapPost("/pack/consult", async (HttpContext c) =>
         { var command = await Read<ConsultPackAgent>(c); return Invoke(p => p.Consult(principal(c), agent(c), command)); });
         app.MapPost("/pack/question", async (HttpContext c) =>
