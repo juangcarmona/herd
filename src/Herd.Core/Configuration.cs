@@ -12,7 +12,8 @@ public static partial class Configuration
         "services.status.read", "containers.status.read", "network.topology.read", "network.routes.read", "network.discovery.run",
         "vpn.status.read", "vpn.configuration.propose", "homeassistant.entities.read", "climate.status.read",
         HomeAssistantReads.Find, HomeAssistantReads.State, DomusMindReads.Children, DomusMindReads.Agenda,
-        "conferences.opportunities.read", "ai.news.read", "simulation.incident.resolve"];
+        "conferences.opportunities.read", "ai.news.read", "simulation.incident.resolve",
+        PackConversations.ConsultCapability, PackConversations.QuestionCapability];
 
     public static AgentDefinition Agent(string path, RuntimeConfig config)
     {
@@ -68,6 +69,7 @@ public static partial class Configuration
         if (c.SkillCatalogFile is not null) RuntimeSkillCatalog.Read(c.SkillCatalogFile);
         HomeAssistantReads.Validate(c);
         DomusMindReads.Validate(c);
+        PackConversations.Validate(c);
         if (c.ConferenceOpportunitiesFile is not null && !Path.IsPathFullyQualified(c.ConferenceOpportunitiesFile))
             throw new InvalidDataException("Absolute conference snapshot path required.");
     }

@@ -14,7 +14,9 @@ internal static class OperatorConsole
             context.Response.Headers.XContentTypeOptions = "nosniff";
             await next(context);
         });
-        app.MapGet("/", () => Asset("console.html", "text/html"));
+        app.MapGet("/", (HttpContext context) => baseline.Pack?.Enabled == true && context.Request.Query.Count == 0
+            ? Results.Redirect("/operator/pack") : Asset("console.html", "text/html"));
+        app.MapGet("/operator/requests", () => Asset("console.html", "text/html"));
         app.MapGet("/task-card.css", () => Asset("task-card.css", "text/css"));
         app.MapGet("/console.css", () => Asset("console.css", "text/css"));
         app.MapGet("/console-licenses.txt", () => Asset("console-licenses.txt", "text/plain"));
