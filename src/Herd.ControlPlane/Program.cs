@@ -62,9 +62,34 @@ builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("herd-co
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
-    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, uint>(context =>
-        RateLimitPartition.GetFixedWindowLimiter(context.Features.Get<PeerIdentity>()?.Uid ?? uint.MaxValue,
-            key => new FixedWindowRateLimiterOptions { PermitLimit = key == uint.MaxValue || collaboration is not null || pack is not null ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.OnRejected = async (rejection, cancellation) =>
+    {
+        var context = rejection.HttpContext;
+        if (context.Features.Get<PeerIdentity>() is not null) return;
+        var seconds = rejection.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retry)
+            ? Math.Max(1, (int)Math.Ceiling(retry.TotalSeconds)) : 60;
+        context.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        context.Response.Headers.CacheControl = "no-store";
+        var message = $"Herd is receiving too many requests. Wait {seconds} seconds, then reload. Your saved work is kept.";
+        if (context.Request.Headers.Accept.Any(value => value?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true))
+        {
+            context.Response.ContentType = "text/plain; charset=utf-8";
+            await context.Response.WriteAsync(message, cancellation);
+        }
+        else await context.Response.WriteAsJsonAsync(new { code = "operator-rate-limited", message }, cancellation);
+    };
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, (uint Uid, bool Assets)>(context =>
+    {
+        var peer = context.Features.Get<PeerIdentity>();
+        // Polling must not consume the allowance needed to open the interface.
+        // Both buckets remain bounded; agents retain their per-UID allowance.
+        bool assets = peer is null && context.Request.Method == "GET" && context.Request.Path.Value is
+            "/" or "/operator/requests" or "/operator/pack" or "/console.js" or "/console.css" or
+            "/console-licenses.txt" or "/text-size.js" or "/task-card.css" or "/operator/pack/app.js" or
+            "/operator/pack/app.css" or "/operator/pack/tokens.css" or "/operator/pack/markdown.js";
+        return RateLimitPartition.GetFixedWindowLimiter((Uid: peer?.Uid ?? uint.MaxValue, Assets: assets),
+            key => new FixedWindowRateLimiterOptions { PermitLimit = key.Uid == uint.MaxValue || collaboration is not null || pack is not null ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
+    });
 });
 builder.WebHost.ConfigureKestrel(k =>
 {

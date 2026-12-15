@@ -6,6 +6,41 @@ from test_process_integration import Fixture, uds
 
 
 class OperatorConsole(unittest.TestCase):
+    def test_api_saturation_keeps_operator_pages_available(self):
+        f = Fixture(operator=True)
+        def request(route, headers=None):
+            connection = http.client.HTTPConnection('127.0.0.1', 17640, timeout=5)
+            connection.request('GET', route, headers=headers or {})
+            response = connection.getresponse()
+            result = response.status, response.read().decode(), dict(response.getheaders())
+            connection.close()
+            return result
+        try:
+            for _ in range(240):
+                self.assertEqual(request('/operator/conversations/status')[0], 200)
+            status, body, headers = request('/operator/conversations/status')
+            self.assertEqual(status, 429)
+            self.assertEqual(json.loads(body)['code'], 'operator-rate-limited')
+            self.assertGreater(int(headers['Retry-After']), 0)
+            for route in ['/?agent=hawk', '/operator/requests', '/operator/pack',
+                          '/console.js', '/console.css', '/text-size.js', '/task-card.css',
+                          '/operator/pack/app.js', '/operator/pack/app.css',
+                          '/operator/pack/tokens.css', '/operator/pack/markdown.js']:
+                status, body, _ = request(route)
+                self.assertEqual(status, 200, route)
+                self.assertTrue(body, route)
+            # The asset allowance stays bounded and cannot reopen the API bucket.
+            self.assertEqual(request('/operator/conversations/status')[0], 429)
+            for _ in range(240 - 11):
+                self.assertEqual(request('/operator/pack')[0], 200)
+            status, body, headers = request('/?agent=hawk', {'Accept':'text/html'})
+            self.assertEqual(status, 429)
+            self.assertIn('Wait', body)
+            self.assertIn('reload', body)
+            self.assertGreater(int(headers['Retry-After']), 0)
+        finally:
+            f.close()
+
     def test_operator_flow_and_transport_boundaries(self):
         f = Fixture(operator=True)
         origin = 'http://127.0.0.1:17640'

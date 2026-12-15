@@ -13,6 +13,14 @@ try {
   await page.setViewport({width:393, height:851, deviceScaleFactor:1});
   await page.evaluateOnNewDocument(() => {crypto.randomUUID = undefined;});
   page.on('pageerror', error => errors.push(error.message));
+  await page.setRequestInterception(true);
+  let catalogLimited = false;
+  page.on('request', request => {
+    if (request.url() === root+'/operator/catalog' && !catalogLimited) {
+      catalogLimited = true;
+      request.respond({status:429,contentType:'application/json',headers:{'Retry-After':'1'},body:JSON.stringify({code:'operator-rate-limited',message:'Owned rate limit: retry shortly.'})});
+    } else request.continue();
+  });
   const fill = async (selector, value) => page.$eval(selector, (input, value) => {input.value = value; input.dispatchEvent(new Event('input',{bubbles:true}));}, value);
   const text = async value => page.waitForFunction(value => document.body.textContent.includes(value), {}, value);
   const button = async value => {
@@ -22,7 +30,8 @@ try {
   const send = async value => {await fill('#message',value); await page.click('#send');};
   await page.goto(root+'/');
   assert.equal(new URL(page.url()).pathname,'/operator/pack');
-  await page.waitForFunction(()=>!document.getElementById('send').disabled);
+  await text('Owned rate limit: retry shortly.');
+  await page.waitForFunction(()=>[...document.getElementById('recipient').options].some(option=>option.value==='shepherd'));
   await send('CHOICE_CASE'); await button('Window');
   await text('Chosen Window in the owned fixture; no real household reading.');
   await page.reload(); await page.waitForFunction(()=>!document.getElementById('send').disabled);
@@ -53,6 +62,23 @@ try {
     assert.ok(layout.scroll<=layout.width,JSON.stringify({width,theme,size,layout}));
     await page.screenshot({path:`${out}/${width}-${theme}-${size}.png`,fullPage:true});
   }
+  // Idle and background tabs must leave capacity for other operator devices.
+  await page.click('#new-thread');
+  let polls = 0;
+  page.on('request', request => {if (request.url().startsWith(root+'/operator/pack/status')) polls++;});
+  await new Promise(resolve => setTimeout(resolve, 3200));
+  assert.ok(polls <= 1, 'An idle tab is still polling every 1.5 seconds');
+  const foreground = await browser.newPage();
+  await foreground.bringToFront();
+  await page.waitForFunction(()=>document.hidden);
+  await new Promise(resolve => setTimeout(resolve, 200));
+  const backgroundPolls = polls;
+  await new Promise(resolve => setTimeout(resolve, 3200));
+  assert.equal(polls, backgroundPolls, 'A hidden tab is still polling');
+  const resumed = page.waitForResponse(response => response.url() === root+'/operator/pack/status');
+  await page.bringToFront();
+  assert.equal((await resumed).status(), 200);
+  await foreground.close();
   assert.deepEqual(errors,[]);
   for (const kind of ['task','investigation']) {
     const fragment = '#' + kind + '=00000000000000000000000000000001';
@@ -62,6 +88,7 @@ try {
   }
   await writeFile(out+'/result.json',JSON.stringify({result:'pass',source:'owned fixture only',journeys:[
     'Owl clarification and restart-safe follow-up','HA browser authorization, explicit read and provider revoke',
-    'confirmed routine pause, resume and delete','12 mobile/desktop theme/text combinations','Escape focus return'],errors},null,2));
-  console.log('PASS actual Chromium pack conversation, browser HA read/revoke, routine controls and12 viewport/theme/text combinations.');
+    'confirmed routine pause, resume and delete','12 mobile/desktop theme/text combinations','Escape focus return',
+    'catalog recovery after a rate limit','idle polling reduction, hidden-tab pause and foreground refresh'],errors},null,2));
+  console.log('PASS actual Chromium pack conversation, browser HA read/revoke, routine controls, 12 viewport/theme/text combinations and background polling.');
 } finally {await browser.close();}
