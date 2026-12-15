@@ -54,6 +54,12 @@ try {
     await page.screenshot({path:`${out}/${width}-${theme}-${size}.png`,fullPage:true});
   }
   assert.deepEqual(errors,[]);
+  for (const kind of ['task','investigation']) {
+    const fragment = '#' + kind + '=00000000000000000000000000000001';
+    await page.goto(root+'/' + fragment);
+    await page.waitForFunction(fragment=>location.pathname==='/operator/requests' && location.hash===fragment,{},fragment);
+    await page.waitForSelector('#investigations');
+  }
   await writeFile(out+'/result.json',JSON.stringify({result:'pass',source:'owned fixture only',journeys:[
     'Owl clarification and restart-safe follow-up','HA browser authorization, explicit read and provider revoke',
     'confirmed routine pause, resume and delete','12 mobile/desktop theme/text combinations','Escape focus return'],errors},null,2));

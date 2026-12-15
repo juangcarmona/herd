@@ -18,6 +18,11 @@ sys.path.insert(0, str(ROOT/'tests'))
 import test_household_connection_browser as owned
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        return None
+
+
 class PackModel(BaseHTTPRequestHandler):
     calls = []
     real_model = False
@@ -35,7 +40,7 @@ class PackModel(BaseHTTPRequestHandler):
             data['model']='qwen4-ninfer'
             request=urllib.request.Request('http://127.0.0.1:12415/v1/chat/completions',
                 data=json.dumps(data).encode(),headers={'Content-Type':'application/json'})
-            opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
             with opener.open(request,timeout=120) as response:
                 raw=response.read(8*1024*1024+1)
             assert len(raw)<=8*1024*1024

@@ -1,5 +1,10 @@
 import {markdown} from '/operator/pack/markdown.js';
 
+// Old bookmarks carry their record identifier in a fragment, which an HTTP
+// redirect cannot inspect. Restore the existing request viewer for those links.
+const legacyRecord = new URLSearchParams(location.hash.slice(1));
+if (legacyRecord.has('task') || legacyRecord.has('investigation')) location.replace('/operator/requests' + location.hash);
+
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => {const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (cls) node.className = cls; return node;};
 const key = prefix => prefix + '-' + [...crypto.getRandomValues(new Uint8Array(16))].map(byte => byte.toString(16).padStart(2,'0')).join('');
