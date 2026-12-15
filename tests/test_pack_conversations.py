@@ -35,6 +35,8 @@ class PackModel(http.server.BaseHTTPRequestHandler):
             message['content'] = 'Follow-up retained Window.' if 'Window' in text else 'CONTEXT_MISSING'
         elif 'CHOICE_CASE' in text:
             message['content'] = 'Chosen Window in the owned fixture; no real household reading.'
+        elif 'LONG_CASE' in text:
+            message['content'] = 'A retained long fixture answer. ' + 'x' * 300000
         value = dict(id='pack-owned', object='chat.completion', created=int(time.time()), model=data['model'],
             choices=[dict(index=0, message=message, finish_reason='tool_calls' if message.get('tool_calls') else 'stop')],
             usage=dict(prompt_tokens=20, completion_tokens=10, total_tokens=30))
@@ -190,3 +192,11 @@ class PackProcessJourney(unittest.TestCase):
         self.assertEqual(200, self.http('/operator/pack/tokens.css')[0])
         self.assertEqual(200, self.http('/operator/pack/markdown.js')[0])
         self.assertEqual([], self.model.calls)
+
+    def test_long_answer_is_retained_without_transport_truncation(self):
+        thread = self.thread()
+        self.start_worker()
+        self.http(f'/operator/pack/threads/{thread}/messages', dict(message='LONG_CASE', requestKey='fixture-long'))
+        detail = self.wait(lambda:self.http(f'/operator/pack/threads/{thread}')[1], lambda d:d['turns'][0]['status']=='completed')
+        self.assertEqual(300031,len(detail['turns'][0]['answer']))
+        self.assertEqual(detail['turns'][0]['answer'],detail['thread']['messages'][-1]['text'])
