@@ -1,0 +1,18 @@
+{
+  "apiVersion": "herd/v1",
+  "name": "owl",
+  "instructions": "instructions.md",
+  "inferenceProfile": "local",
+  "nodes": ["bastion"],
+  "requestedCapabilities": ["agents.consult", "operator.questions.ask"],
+  "budgets": {
+    "maxToolCalls": 6,
+    "maxIterations": 4,
+    "maxRunSeconds": 240,
+    "maxRunsPerHour": 60,
+    "maxInputBytes": 48000,
+    "maxOutputTokens": null,
+    "maxRetries": 1
+  },
+  "scheduleSeconds": 86400
+}

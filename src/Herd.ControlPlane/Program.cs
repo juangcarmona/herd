@@ -41,6 +41,7 @@ var ledger = new ExecutionLedger(store);
 using var collaboration = config.Collaboration?.Enabled == true ? new CollaborationCoordinator(config, store, ledger, name => manifests.GetValueOrDefault(name)) : null;
 var telemetry = new InferenceTelemetry(store);
 var taskHistory = new TaskHistory(store, ledger, telemetry);
+var pack = config.Pack?.Enabled == true ? new PackConversations(store, ledger, config, name => manifests.GetValueOrDefault(name), telemetry) : null;
 var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config), config);
 var edges = new EdgeRegistry(store);
 await using var admission = new Admission(config.InferenceConcurrency, config.QueueCapacity);
@@ -52,6 +53,7 @@ var builder = WebApplication.CreateBuilder(Array.Empty<string>());
 // The only server configuration is the validated operator document; no implicit TCP endpoints from appsettings/environment.
 builder.Configuration.Sources.Clear();
 builder.Logging.ClearProviders(); builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
+builder.Services.AddHostedService(services => new PackRoutineScheduler(pack, services.GetRequiredService<ILogger<PackRoutineScheduler>>()));
 builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("herd-control-plane"))
     .WithTracing(t => t.AddSource("Herd.Platform").AddAspNetCoreInstrumentation().AddOtlpExporter())
     .WithMetrics(m => m.AddMeter("Herd.Platform").AddOtlpExporter());
@@ -60,7 +62,7 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = 429;
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, uint>(context =>
         RateLimitPartition.GetFixedWindowLimiter(context.Features.Get<PeerIdentity>()?.Uid ?? uint.MaxValue,
-            key => new FixedWindowRateLimiterOptions { PermitLimit = key == uint.MaxValue || collaboration is not null ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            key => new FixedWindowRateLimiterOptions { PermitLimit = key == uint.MaxValue || collaboration is not null || pack is not null ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 builder.WebHost.ConfigureKestrel(k =>
 {
@@ -117,6 +119,7 @@ AgentDefinition Agent(HttpContext c) => manifests.TryGetValue(Principal(c).Name,
 async Task<T> Read<T>(HttpContext c) => Wire.Parse<T>(await new StreamReader(c.Request.Body).ReadToEndAsync(c.RequestAborted));
 CollaborationEndpoints.Map(app, collaboration, Principal, Agent);
 TaskHistoryEndpoints.Map(app, taskHistory, collaboration, Principal);
+PackEndpoints.Map(app, pack, Principal, Agent);
 app.MapGet("/health/live", () => new { status = "alive" });
 app.MapGet("/health/ready", () => new { policy = "loaded", inference = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured-not-probed", nodes = edges.Health() });
 app.MapGet("/telemetry", (HttpContext c) =>
@@ -140,8 +143,10 @@ app.MapPost("/capabilities", async Task<IResult> (HttpContext c) =>
 {
     var principal = Principal(c); var request = await Read<CapabilityRequest>(c);
     if (collaboration?.BeforeTool(principal, request) == false) return Results.StatusCode(403);
+    if (pack?.BeforeTool(principal, request) == false) return Results.StatusCode(403);
     var result = await gateway.Invoke(principal, Agent(c), request, c.RequestAborted);
     collaboration?.ToolCompleted(principal, request, result);
+    pack?.ToolCompleted(principal, request, result);
     return Results.Json(result, Wire.Json);
 });
 app.MapPost("/edge/register", async Task<IResult> (HttpContext c) => edges.Register(Principal(c), await Read<EdgeRegistration>(c)) ? Results.Ok() : Results.StatusCode(403));
