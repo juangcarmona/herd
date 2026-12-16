@@ -158,7 +158,7 @@ export function createWorkspace(chat) {
   window.addEventListener('popstate', restoreLocation);
   window.addEventListener('hashchange', restoreLocation);
   const initial = readRoute();
-  if (!location.hash && !location.search && initial.view === 'chat' && chat.selected) initial.thread = chat.selected;
+  if (!location.hash && initial.view === 'chat' && chat.selected) initial.thread = chat.selected;
   navigate(initial, true);
   return {navigate, selectedThread(id) {notify({view:'chat',thread:id});}, get view() {return route?.view;}};
 }

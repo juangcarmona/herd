@@ -127,3 +127,40 @@ seconds for setup and waits until its actual recorded deadline before asserting
 cancellation, rejected effects and restart quarantine. Production deadlines are
 unchanged, the separate one-second expired-dispatch test remains, and all 94
 collaboration assertions passed locally. The final head receives fresh hosted checks.
+
+## Post-merge authorization return correction
+
+PR #44 merged as `a4793b33ce15354b44313224650292b16db3be4b` after its current-head
+checks passed. Its [native push verification](https://github.com/juangcarmona/herd/actions/runs/49874121230)
+passed the complete gate and Hawk–Spider journey, then failed the pack browser's
+selected-thread assertion after the owned Home Assistant authorization callback.
+The [Lighthouse push check](https://github.com/juangcarmona/herd/actions/runs/49874121201)
+passed. The failed run remains evidence rather than being replaced by a retry.
+
+Self-review traced the loss to workspace initialization: the callback returns to
+`/operator/pack?authorization=homeassistant`, but any query string prevented the
+stored conversation from being restored. Rendering the resulting chat route then
+cleared the selection. The restoration condition now permits query parameters when
+the resolved initial view is chat and no fragment selects another route. Explicit
+agent/new-agent links still select their own view; an explicit new conversation
+still clears its selection. No authorization or credential handling changes.
+
+The browser qualifier now waits for conversation navigation and its enabled send
+control before checking the callback result, then verifies that the retained answer
+is visible. Reload also waits for initial navigation requests to settle. Previously,
+checking only the callback pathname could inspect storage before module initialization
+and let the defect pass. This readiness check is the process improvement for the
+finding; no new gate or retry was added.
+
+The strengthened qualifier reproduced the original identifier-versus-null failure
+before the source correction. It passed after rebuilding the control plane, including
+owned authorization, read/revoke, routine controls, the 18 layout/theme/text combinations
+and background polling. The review is self-review by the implementing Codex agent
+using the pinned `review-pr` method. Fresh hosted checks bind the correction revision;
+production replacement and real household acceptance remain separate.
+
+The enabled and disabled workspace qualifiers also passed after the correction,
+including explicit new conversations, fragment routes, retained drafts and agent
+links. The complete local gate passed before the one-line source correction;
+the corrected control-plane build, pinned-skills verification and source-secret
+check passed afterward. Hosted verification supplies the complete corrected-head gate.
