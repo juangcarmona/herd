@@ -34,14 +34,15 @@ try {
   await page.waitForFunction(()=>[...document.getElementById('recipient').options].some(option=>option.value==='shepherd'));
   await send('CHOICE_CASE'); await button('Window');
   await text('Chosen Window in the owned fixture; no real household reading.');
-  await page.reload(); await page.waitForFunction(()=>!document.getElementById('send').disabled);
+  await page.reload({waitUntil:'networkidle0'}); await page.waitForFunction(()=>!document.getElementById('send').disabled);
   await send('FOLLOWUP_CASE'); await text('Follow-up retained Window.');
   const thread = await page.evaluate(()=>localStorage.getItem('herd.pack.thread'));
   await page.goto(root+'/operator/pack#view=settings');
   await page.click('#connections-toggle'); await button('Authorize in Home Assistant');
   await button('Approve owned fixture');
-  await page.waitForFunction(()=>location.pathname==='/operator/pack');
+  await page.waitForFunction(()=>location.pathname==='/operator/pack' && document.querySelector('[data-nav="chat"][aria-current="page"]') && !document.getElementById('send').disabled);
   assert.equal(thread, await page.evaluate(()=>localStorage.getItem('herd.pack.thread')));
+  await text('Follow-up retained Window.');
   await page.goto(root+'/operator/pack#view=settings');
   await page.click('#connections-toggle'); await button('Verify one permitted read');
   await text('Last check: verified · one-permitted-state-verified');
