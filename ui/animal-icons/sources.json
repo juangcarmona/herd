@@ -1,0 +1,112 @@
+[
+  {
+    "animal": "suricata",
+    "file": "suricata.svg",
+    "origin": "upstream",
+    "sourceUrl": "https://www.assetpolish.com/assets/colour-animals/meerkat-lookout.svg",
+    "author": "AssetPolish",
+    "license": "CC0-1.0",
+    "sha256": "ce6935e8cd1f7c8e6a6b814255071e8aa8070519feb497b5924e3cfedf3d0e7a",
+    "sourceVersion": "original-existing-sets-2026-11-06-0301",
+    "sourceName": "Meerkat lookout"
+  },
+  {
+    "animal": "owl",
+    "file": "owl.svg",
+    "origin": "upstream",
+    "sourceUrl": "https://www.assetpolish.com/assets/colour-animals/snowy-owl-scout.svg",
+    "author": "AssetPolish",
+    "license": "CC0-1.0",
+    "sha256": "b86bbb5d8fd405050286f25764e2f0cdb1d9b464c3ca84a05e79a1d83d2afd71",
+    "sourceVersion": "original-existing-sets-2026-11-06-0301",
+    "sourceName": "Snowy owl scout"
+  },
+  {
+    "animal": "beaver",
+    "file": "beaver.svg",
+    "origin": "upstream",
+    "sourceUrl": "https://www.assetpolish.com/assets/colour-animals/beaver-dam-builder.svg",
+    "author": "AssetPolish",
+    "license": "CC0-1.0",
+    "sha256": "2bb8b42038e7731d05cb1e58ab52ebb18fe4c29f388ae28b1be96b1c9526e52e",
+    "sourceVersion": "original-existing-sets-2026-11-08-run23",
+    "sourceName": "Beaver dam builder"
+  },
+  {
+    "animal": "fox",
+    "file": "fox.svg",
+    "origin": "upstream",
+    "sourceUrl": "https://www.assetpolish.com/assets/colour-animals/little-fox.svg",
+    "author": "AssetPolish",
+    "license": "CC0-1.0",
+    "sha256": "3df789cafed3d4cd932801f8b05c8ffa1190d58b8d65f58bad762d87a90cb7be",
+    "sourceVersion": "original-colour-2026-10-25",
+    "sourceName": "Little fox"
+  },
+  {
+    "animal": "elephant",
+    "file": "elephant.svg",
+    "origin": "upstream",
+    "sourceUrl": "https://www.assetpolish.com/assets/colour-animals/elephant-stroll.svg",
+    "author": "AssetPolish",
+    "license": "CC0-1.0",
+    "sha256": "1fd128ca332b7785aebfcbe1f91e0f11acfb47f62c6e5451b644b3f88f9b1023",
+    "sourceVersion": "original-matching-expansion-2026-10-31",
+    "sourceName": "Elephant stroll"
+  },
+  {
+    "animal": "shepherd",
+    "file": "shepherd.svg",
+    "origin": "upstream",
+    "sourceUrl": "https://www.assetpolish.com/assets/colour-animals/puppy-pal.svg",
+    "author": "AssetPolish",
+    "license": "CC0-1.0",
+    "sha256": "4afc74475050a3a1c2f7de7c53cd0b66f76a3cdc23ad7555a24f8442b26a6f3c",
+    "sourceVersion": "original-colour-2026-10-25",
+    "sourceName": "Puppy pal"
+  },
+  {
+    "animal": "dolphin",
+    "file": "dolphin.svg",
+    "origin": "local-extension",
+    "creator": "Codex for Herd",
+    "method": "Authored SVG geometry; no raster generator",
+    "license": "CC0-1.0",
+    "styleReference": "Animal Pals by AssetPolish",
+    "styleReferenceUrl": "https://www.assetpolish.com/assets/colour-animals/",
+    "sha256": "9f5a96eaea4b2c216199b624a0811648c506cdc4fcba074a89ff2f0cc3395d7e"
+  },
+  {
+    "animal": "cricket",
+    "file": "cricket.svg",
+    "origin": "local-extension",
+    "creator": "Codex for Herd",
+    "method": "Authored SVG geometry; no raster generator",
+    "license": "CC0-1.0",
+    "styleReference": "Animal Pals by AssetPolish",
+    "styleReferenceUrl": "https://www.assetpolish.com/assets/colour-animals/",
+    "sha256": "cf506a8d707282bc634d1d6d8be77102931168be53f6ee23c20cb5b216c37de7"
+  },
+  {
+    "animal": "spider",
+    "file": "spider.svg",
+    "origin": "local-extension",
+    "creator": "Codex for Herd",
+    "method": "Authored SVG geometry; no raster generator",
+    "license": "CC0-1.0",
+    "styleReference": "Animal Pals by AssetPolish",
+    "styleReferenceUrl": "https://www.assetpolish.com/assets/colour-animals/",
+    "sha256": "24ff35958405d9efbb86572226aeb001b28411088aead373c55f113dff2e17e1"
+  },
+  {
+    "animal": "hawk",
+    "file": "hawk.svg",
+    "origin": "local-extension",
+    "creator": "Codex for Herd",
+    "method": "Authored SVG geometry; no raster generator",
+    "license": "CC0-1.0",
+    "styleReference": "Animal Pals by AssetPolish",
+    "styleReferenceUrl": "https://www.assetpolish.com/assets/colour-animals/",
+    "sha256": "522a293f347d3756d8af714fca9415238fb872f5569e72b9f4878e5f67f7ce64"
+  }
+]

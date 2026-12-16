@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" fill="none" stroke="#26394b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <metadata>{&quot;origin&quot;: &quot;local-extension&quot;, &quot;creator&quot;: &quot;Codex for Herd&quot;, &quot;license&quot;: &quot;CC0-1.0&quot;, &quot;styleReference&quot;: &quot;Animal Pals by AssetPolish&quot;, &quot;sourceUrl&quot;: &quot;https://www.assetpolish.com/assets/colour-animals/&quot;}</metadata>
+  <title>Cricket</title>
+  <desc>Herd extension to Animal Pals: a friendly green cricket with six legs, folded wings and long antennae. CC0 1.0 Universal.</desc>
+  <path d="M19 38 8 43l-4 9m26-15-9 13H11m25-15 7 11 11 3"/>
+  <path d="M15 30 7 23l-3 6M41 35l7 8h10"/>
+  <path d="M10 35q6-14 23-10l11 10q-10 13-24 9Z" fill="#85cda5"/>
+  <path d="M13 35q11-5 24 1l-17 8Z" fill="#ffd166"/>
+  <path d="m26 39-5-19 17 12" stroke="#26394b" stroke-width="3"/>
+  <circle cx="43" cy="29" r="10" fill="#85cda5"/>
+  <path d="M40 20Q30 8 22 9m24 10q2-12 11-13"/>
+  <circle cx="46" cy="27" r="1.5" fill="#26394b" stroke="none"/>
+  <path d="M44 33q3 2 6 0"/>
+</svg>

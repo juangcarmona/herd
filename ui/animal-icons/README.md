@@ -1,0 +1,48 @@
+# Herd animal icons
+
+Animal Pals is the owner-selected illustration reference. This asset-only branch
+contains ten transparent SVGs on a `0 0 64 64` viewBox, with rounded dark outlines
+and flat colours. It does not change the running console or deploy anything.
+
+Open `preview.html` through a static server rooted at this checkout to compare
+the four new illustrations at 144, 48, 32 and 24 pixels and on a dark background.
+Run `npm ci --ignore-scripts --no-audit --no-fund` first if the installed theme
+tokens are missing. For example, `python3 -m http.server 8765 --bind 127.0.0.1`
+serves `/ui/animal-icons/preview.html` for a local browser.
+
+| File | Origin | Intended animal |
+| --- | --- | --- |
+| `suricata.svg` | Animal Pals: Meerkat lookout | Suricata |
+| `owl.svg` | Animal Pals: Snowy owl scout | Owl |
+| `shepherd.svg` | Animal Pals: Puppy pal | Shepherd; a dog, not a breed-specific illustration |
+| `beaver.svg` | Animal Pals: Beaver dam builder | Beaver / Castor |
+| `fox.svg` | Animal Pals: Little fox | Fox |
+| `elephant.svg` | Animal Pals: Elephant stroll | Elephant |
+| `dolphin.svg` | New Herd SVG geometry | Dolphin |
+| `cricket.svg` | New Herd SVG geometry | Cricket |
+| `spider.svg` | New Herd SVG geometry | Spider |
+| `hawk.svg` | New Herd SVG geometry | Hawk |
+
+## Provenance and reuse
+
+Originals were downloaded byte-for-byte from
+[AssetPolish](https://www.assetpolish.com/assets/colour-animals/), checked against
+the upstream catalog SHA-256 values, and retain their embedded metadata. The
+[upstream licence](https://www.assetpolish.com/licenses/) dedicates this artwork
+to CC0. `LICENSE.txt` preserves the upstream dedication and full terms.
+
+The four new SVGs were authored by Codex for Herd with the originals as style
+references. They are local extensions, not AssetPolish originals or endorsements.
+Their CC0 dedication is recorded in `LICENSE.txt`. No raster image generator,
+embedded bitmap, font, script, remote resource or runtime dependency is used.
+`sources.json` distinguishes upstream and local artwork and records each file's
+SHA-256. Recompute the recorded hash whenever an illustration changes.
+
+The matching style uses dark `#26394b` outlines, usually 2 units wide, and the
+original collection's blue, mint, coral, gold, violet, cream and brown palette.
+Keep file names tied to animal types, not individual deployed agent instances.
+When wiring these assets into the console, keep the visible animal name and use
+empty image alt text if the adjacent label already identifies it. On a dark
+theme, place the transparent icon on a light semantic surface, as the preview
+does: the original dark outlines and thin insect legs lose contrast directly
+against the night canvas. Keep the SVG itself transparent.

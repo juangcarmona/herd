@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-lh-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Herd animal icons — Animal Pals</title>
+  <link rel="stylesheet" href="../../node_modules/@juangcarmona/lighthouse-ui/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px; background: var(--lh-canvas); color: var(--lh-text); font-family: var(--lh-font-sans); }
+    main { max-width: 1120px; margin: auto; }
+    h1 { margin: 0 0 12px; font-size: 32px; }
+    h2 { margin: 32px 0 16px; font-size: 20px; }
+    p { max-width: 72ch; line-height: 1.6; color: var(--lh-text-muted); }
+    a { color: var(--lh-action); text-underline-offset: 4px; }
+    a:focus-visible { outline: 2px solid var(--lh-focus); outline-offset: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    figure { margin: 0; padding: 24px 16px 16px; text-align: center; border: 1px solid var(--lh-border); border-radius: 12px; background: var(--lh-surface); }
+    figure > img { width: 144px; height: 144px; }
+    figcaption { display: grid; gap: 8px; margin-top: 16px; }
+    figcaption small { color: var(--lh-text-muted); font-size: 13px; }
+    .sizes { display: flex; justify-content: center; align-items: center; gap: 16px; min-height: 80px; margin-top: 16px; border-top: 1px solid var(--lh-border); }
+    .dark { margin-top: 24px; padding: 16px; border-radius: 12px; background: var(--lh-canvas); color: var(--lh-text); }
+    .dark .grid { grid-template-columns: repeat(4, 1fr); }
+    .dark figure { padding: 12px; }
+    .dark img { width: 64px; height: 64px; }
+    .icon-mat { display: inline-flex; margin: auto; padding: 8px; background: var(--lh-surface); border-radius: 50%; }
+    .dark figcaption { margin-top: 8px; }
+    .originals { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+    .originals figure { padding: 12px; }
+    .originals img { width: 96px; height: 96px; }
+    footer { margin-top: 24px; font-size: 13px; }
+    @media (max-width: 540px) { body { padding: 20px; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } figure { padding: 16px 8px; } figure > img { width: 112px; height: 112px; } .sizes { gap: 8px; } .dark .grid { grid-template-columns: repeat(2, 1fr); } .originals { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Meet the rest of the pack</h1>
+    <p>Four new SVG animals drawn for Herd to extend Animal Pals. The same 64 × 64 canvas, rounded dark outlines, flat colours and transparent backgrounds as the original collection.</p>
+    <h2>New Herd illustrations</h2>
+    <div class="grid">
+      <figure><img src="dolphin.svg" alt="Friendly blue dolphin"><figcaption><a href="dolphin.svg">Dolphin</a><small>New · CC0 · SVG</small></figcaption><div class="sizes" aria-label="Dolphin at 24, 32 and 48 pixels"><img src="dolphin.svg" alt="" width="24" height="24"><img src="dolphin.svg" alt="" width="32" height="32"><img src="dolphin.svg" alt="" width="48" height="48"></div></figure>
+      <figure><img src="cricket.svg" alt="Green cricket with long antennae"><figcaption><a href="cricket.svg">Cricket</a><small>New · CC0 · SVG</small></figcaption><div class="sizes" aria-label="Cricket at 24, 32 and 48 pixels"><img src="cricket.svg" alt="" width="24" height="24"><img src="cricket.svg" alt="" width="32" height="32"><img src="cricket.svg" alt="" width="48" height="48"></div></figure>
+      <figure><img src="spider.svg" alt="Purple spider with eight legs"><figcaption><a href="spider.svg">Spider</a><small>New · CC0 · SVG</small></figcaption><div class="sizes" aria-label="Spider at 24, 32 and 48 pixels"><img src="spider.svg" alt="" width="24" height="24"><img src="spider.svg" alt="" width="32" height="32"><img src="spider.svg" alt="" width="48" height="48"></div></figure>
+      <figure><img src="hawk.svg" alt="Brown hawk with a hooked golden beak"><figcaption><a href="hawk.svg">Hawk</a><small>New · CC0 · SVG</small></figcaption><div class="sizes" aria-label="Hawk at 24, 32 and 48 pixels"><img src="hawk.svg" alt="" width="24" height="24"><img src="hawk.svg" alt="" width="32" height="32"><img src="hawk.svg" alt="" width="48" height="48"></div></figure>
+    </div>
+    <section class="dark" data-lh-theme="dark" aria-label="New icons on a dark background"><div class="grid">
+      <figure><span class="icon-mat" data-lh-theme="light"><img src="dolphin.svg" alt=""></span><figcaption>Dolphin</figcaption></figure>
+      <figure><span class="icon-mat" data-lh-theme="light"><img src="cricket.svg" alt=""></span><figcaption>Cricket</figcaption></figure>
+      <figure><span class="icon-mat" data-lh-theme="light"><img src="spider.svg" alt=""></span><figcaption>Spider</figcaption></figure>
+      <figure><span class="icon-mat" data-lh-theme="light"><img src="hawk.svg" alt=""></span><figcaption>Hawk</figcaption></figure>
+    </div></section>
+    <h2>Original Animal Pals references</h2>
+    <div class="grid originals">
+      <figure><img src="suricata.svg" alt="Original meerkat illustration"><figcaption><a href="suricata.svg">Suricata</a></figcaption></figure>
+      <figure><img src="owl.svg" alt="Original owl illustration"><figcaption><a href="owl.svg">Owl</a></figcaption></figure>
+      <figure><img src="shepherd.svg" alt="Original puppy illustration"><figcaption><a href="shepherd.svg">Shepherd</a></figcaption></figure>
+      <figure><img src="beaver.svg" alt="Original beaver illustration"><figcaption><a href="beaver.svg">Beaver</a></figcaption></figure>
+      <figure><img src="fox.svg" alt="Original fox illustration"><figcaption><a href="fox.svg">Fox</a></figcaption></figure>
+      <figure><img src="elephant.svg" alt="Original elephant illustration"><figcaption><a href="elephant.svg">Elephant</a></figcaption></figure>
+    </div>
+    <footer><p>Originals: <a href="https://www.assetpolish.com/assets/colour-animals/">Animal Pals by AssetPolish</a>. New SVG geometry: Herd. <a href="LICENSE.txt">CC0 dedication</a> · <a href="sources.json">File provenance and hashes</a>. Asset preview; illustrations are not yet connected to the operator console.</p></footer>
+  </main>
+</body>
+</html>
