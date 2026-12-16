@@ -127,12 +127,17 @@ PR #390. Agent `review_shepherd_domus_merge` reviewed Herd's exact
 `6da2811f9cfd7fb1df292d0c560225f6a9abb455` against
 `c8f3f291cd9b43f3166176e3c5c396cb235d01da`. Its complete `./run/check.sh`
 passed, but an additional gateway fixture exposed a midnight DST boundary defect
-in `America/Santiago` on 2026-09-06. The reviewer requested changes. This
+in `America/Santiago` on 2026-09-06. The reviewer requested changes. It also reproduced an interoperability defect:
+DomusMind native all-day ranges retained an inclusive end while Herd expects an
+exclusive end. The owning DomusMind correction normalizes those native ranges;
+Herd retains the imported-event exclusive contract. This
 post-merge review does not satisfy the missing historical pre-merge review gate.
 
 The follow-up resolves calendar boundaries to their first existing instant and
 uses the earlier instant when midnight repeats. Regression fixtures cover a gap
-at either end of the day and both occurrences of a repeated midnight. They remain
+at either end of the day, both occurrences of a repeated midnight, and a valid
+day whose end crosses a skipped calendar date. A missing requested date remains
+a failure. They remain
 synthetic evidence; current-head checks and the same reviewer's follow-up are
 required before this correction merges. The regression belongs to the normal
 runtime suite so the complete gate exercises midnight transitions in future work.
