@@ -43,8 +43,9 @@ independent approval. Final CI and image receipts must bind the corrected head.
 
 ## Review, merge and actual deployment
 
-The coordinator independently reviewed PR #22 at exact head
+The coordinator reviewed PR #22 at exact head
 `6da2811f9cfd7fb1df292d0c560225f6a9abb455` in a separate clean checkout.
+That was coordinator review; a separate checkout did not make it independent.
 No blocking source finding was established; all 28 focused tests passed after
 building the required binaries and runtime skill catalog. The squash merge
 `87a8ac0f8158cbc31696d5764c8edd90becd0bf1` has the same source tree.
@@ -117,3 +118,24 @@ owned HTTPS fixture verifies normal trust/IP validation, invalid-state rejection
 and one-use consumption. A fixture cleanup warning was corrected and its affected
 callback tests rerun. Product/architecture checks and independent review remain
 revision-bound; no live consent/read/revocation is claimed.
+
+
+## Retrospective independent review on 2026-12-16
+
+The owner authorized one independent reviewer for Herd PR #22 and DomusMind
+PR #390. Agent `review_shepherd_domus_merge` reviewed Herd's exact
+`6da2811f9cfd7fb1df292d0c560225f6a9abb455` against
+`c8f3f291cd9b43f3166176e3c5c396cb235d01da`. Its complete `./run/check.sh`
+passed, but an additional gateway fixture exposed a midnight DST boundary defect
+in `America/Santiago` on 2026-09-06. The reviewer requested changes. This
+post-merge review does not satisfy the missing historical pre-merge review gate.
+
+The follow-up resolves calendar boundaries to their first existing instant and
+uses the earlier instant when midnight repeats. Regression fixtures cover a gap
+at either end of the day and both occurrences of a repeated midnight. They remain
+synthetic evidence; current-head checks and the same reviewer's follow-up are
+required before this correction merges. The regression belongs to the normal
+runtime suite so the complete gate exercises midnight transitions in future work.
+No source deployment, provider consent, agenda read or revocation is established
+by these checks. The recorded active Herd revision remains
+`ace38752ae9d0895206370554c0a9707e7a6a6f7`; HouseholdWrites stays disabled.
