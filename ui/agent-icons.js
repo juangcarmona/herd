@@ -6,12 +6,12 @@ portraits.set('suri', 'suricata');
 portraits.set('castor', 'beaver');
 
 // Illustration lookup affects presentation only, never an agent's identity or grants.
-export function agentAvatar(name, extraClass = '') {
+export function agentAvatar(name, extraClass = '', species = name) {
   const avatar = document.createElement('span');
   avatar.className = ['avatar', extraClass].filter(Boolean).join(' ');
   avatar.setAttribute('aria-hidden', 'true');
   const initials = name.slice(0, 2).toUpperCase();
-  const portrait = portraits.get(name.toLowerCase());
+  const portrait = portraits.get(species.toLowerCase());
   if (!portrait) { avatar.textContent = initials; return avatar; }
   avatar.classList.add('animal-avatar');
   avatar.dataset.lhTheme = 'light';

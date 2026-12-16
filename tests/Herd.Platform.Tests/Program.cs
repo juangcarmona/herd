@@ -61,10 +61,12 @@ try
     Check(reloaded.Deployments.Single(a => a.Name == "falcon").Port == 17645, "new animal port allocation");
     Check(reloaded.Running("falcon") == falcon, "activated definition not durable");
     Check(reloaded.Runtime().Principals.Single(p => p.Name == "suricata") == config.Principals[0], "existing operator policy changed");
-    var invalidAllocation = Wire.Parse<CatalogState>(File.ReadAllText(catalogPath));
-    invalidAllocation.Active["falcon"] = invalidAllocation.Active["falcon"] with { Uid = 62002 };
-    File.WriteAllText(catalogPath, JsonSerializer.Serialize(invalidAllocation, Wire.Json));
-    Reject(() => new AgentCatalog(config, catalogPath), "managed agent reused a peer UID");
+    var invalidAllocation = new CatalogState(new() { ["falcon"] = reloaded.Deployments.Single(a => a.Name == "falcon") with { Uid = 62002 } }, new());
+    var invalidCatalogPath = Path.Combine(temp, "invalid-catalog.json");
+    File.WriteAllText(invalidCatalogPath, JsonSerializer.Serialize(invalidAllocation, Wire.Json));
+    Reject(() => new AgentCatalog(config, invalidCatalogPath), "managed agent reused a peer UID");
+    Check(!File.Exists(Path.ChangeExtension(invalidCatalogPath, ".db")), "invalid migration created a database");
+    AgentIndividualTests.Run(config, temp);
     foreach (var name in new[] { "hawk", "spider", "shepherd" })
         Check(Configuration.Agent(Path.Combine(root, "agents", name, "agent.json"), config).Name == name, "initial manifest");
     Reject(() => Wire.Parse<BeginRun>("{\"eventId\":\"a\",\"agentId\":\"spider\"}"), "unknown identity field accepted");

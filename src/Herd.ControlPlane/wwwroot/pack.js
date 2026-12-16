@@ -14,8 +14,10 @@ function rememberThread(id) {try {if(id) localStorage.setItem('herd.pack.thread'
 let selected = storedThread();
 let workspace, refreshAgain = false, sending = false, selectionGeneration = 0;
 const drafts = new Map();
+const presentations = new Map();
+function individualAvatar(id) {const persona=presentations.get(id);return agentAvatar(persona?.displayName || id,'',persona?.species || id);}
 function stashDraft() {drafts.set(selected || 'new',{message:$('message').value,recipient:$('recipient').value});}
-function renderRecipient() {$('recipient-portrait').replaceChildren(agentAvatar($('recipient').value || 'owl'));}
+function renderRecipient() {$('recipient-portrait').replaceChildren(individualAvatar($('recipient').value || 'owl'));}
 function restoreDraft() {const draft=drafts.get(selected || 'new'); $('message').value=draft?.message || ''; $('recipient').value=draft?.recipient || ''; renderRecipient();}
 
 let status = null, detail = null, threads = [], pendingMessage = null, createKey = key('thread'), refreshing = false;
@@ -57,9 +59,9 @@ function renderConversation() {
     if (['activity','guidance','consult'].includes(message.kind)) continue;
     if (existing.has(message.id)) continue;
     const article = el('article', undefined, 'message'); article.dataset.messageId = message.id; article.dataset.kind = message.kind;
-    const who = message.agent || (['user','steer','choice'].includes(message.kind) ? 'You' : 'Herd');
+    const who = presentations.get(message.agent)?.displayName || message.agent || (['user','steer','choice'].includes(message.kind) ? 'You' : 'Herd');
     const author = el('div', undefined, 'message-author');
-    if (message.agent) author.append(agentAvatar(message.agent));
+    if (message.agent) author.append(individualAvatar(message.agent));
     author.append(el('small', who + ' · ' + new Date(message.at).toLocaleString()));
     article.append(author);
     if (message.kind === 'answer') {
@@ -239,11 +241,13 @@ $('connections').addEventListener('cancel', event => {event.preventDefault(); cl
 for (const button of document.querySelectorAll('[data-prompt]')) button.onclick = () => {$('message').value = button.dataset.prompt; $('message').focus();};
 async function roster() {
   const catalog = await responseValue(await fetch('/operator/catalog', {cache:'no-store'}));
+  for (const agent of catalog.agents) presentations.set(agent.name,agent.persona);
   for (const agent of catalog.agents.filter(agent => agent.running)) {
-    if (agent.name !== 'owl' && ![...$('recipient').options].some(option => option.value === agent.name)) {const option = el('option', agent.name); option.value = agent.name; $('recipient').append(option);}
-    const option = el('option', agent.name); option.value = agent.name; $('routine-agent').append(option);
+    if (agent.name !== 'owl' && ![...$('recipient').options].some(option => option.value === agent.name)) {const option = el('option', agent.persona.displayName); option.value = agent.name; $('recipient').append(option);}
+    const option = el('option', agent.persona.displayName); option.value = agent.name; $('routine-agent').append(option);
   }
   if ([...$('routine-agent').options].some(option=>option.value==='shepherd')) $('routine-agent').value='shepherd';
+  renderRecipient();
   rosterLoaded = true;
 }
 workspace = createWorkspace({

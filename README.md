@@ -46,6 +46,11 @@ four temporary containers without GPU calls using `python3 run/verify_containers
 See the [container runbook](docs/operations/aspire-containers.md) for private
 configuration, restart, scheduling and rollback.
 
+The operator catalog supports named individuals sharing an animal species, editable
+display names and personality, versioned starting profiles, and archive/restore for
+undeployed individuals. Catalog persistence migrates to private SQLite while grants
+and supervised activation remain separate.
+
 See [operator definitions and activation](docs/operations/agent-definitions.md) for
 drafts, isolation, default-deny grants and the supervised Aspire restart.
 

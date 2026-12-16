@@ -61,3 +61,10 @@
   #management .cm-editor { height:20rem; }
   #management .file-tabs button { padding:var(--lh-space-2); font-size:.65rem; }
 }
+
+#management .individual-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--lh-space-3); margin-block:var(--lh-space-4); }
+#management .individual-fields label { align-content:start; display:grid; gap:var(--lh-space-1); min-width:0; }
+#management .individual-fields input,#management .individual-fields select,#management .individual-fields textarea { width:100%; min-width:0; }
+#management .individual-fields p,#management .individual-fields .actions { grid-column:1/-1; margin:0; }
+#management .profile-library { margin-block:var(--lh-space-4); }
+@media(max-width:40rem) { #management .individual-fields { grid-template-columns:minmax(0,1fr); } }

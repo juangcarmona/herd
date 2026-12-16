@@ -34,6 +34,59 @@ class OperatorConsole(unittest.TestCase):
         finally:
             fixture.close()
 
+    def test_individual_library_is_operator_only_and_grants_no_authority(self):
+        from test_process_integration import Model
+        fixture = Fixture(operator=True)
+        origin = 'http://127.0.0.1:17640'
+        def request(route, value=None, headers=None):
+            connection = http.client.HTTPConnection('127.0.0.1', 17640, timeout=5)
+            connection.request('GET' if value is None else 'POST', route,
+                None if value is None else json.dumps(value),
+                {'Content-Type':'application/json', 'Origin':origin, **(headers or {})})
+            response = connection.getresponse()
+            result = response.status, json.loads(response.read() or 'null')
+            connection.close()
+            return result
+        try:
+            calls = Model.calls
+            status, catalog = request('/operator/catalog')
+            self.assertEqual(status, 200)
+            self.assertTrue(any(entry['species']['id'] == 'suricata' for entry in catalog['species']))
+            _, source = request('/operator/agents/suricata')
+            document = source['document']
+            document['manifest'] = document['manifest'].replace('suricata', 'suri')
+            document['persona'] = {'displayName':'Suri', 'species':'suricata', 'profileId':'suricata',
+                'profileVersion':1, 'personality':'Concise.', 'speciesPersonality':'Curious.'}
+            status, saved = request('/operator/agents/suri', {'document':document, 'revision':'new'})
+            self.assertEqual(status, 200)
+            revision = saved['revision']
+            _, saved = request('/operator/agents/suri')
+            self.assertEqual(saved['persona']['displayName'], 'Suri')
+            self.assertEqual(saved['grants'], [])
+            self.assertTrue(saved['canArchive'])
+            archive = {'revision':revision, 'archived':True}
+            self.assertEqual(request('/operator/agents/suri/archive', archive, {'Origin':'https://evil.example'})[0], 403)
+            self.assertEqual(uds(fixture.socket, '/operator/agents/suri/archive', archive)[0], 403)
+            self.assertEqual(request('/operator/agents/suri/archive', archive)[0], 200)
+            self.assertEqual(request('/operator/agents/suri', {'document':document, 'revision':revision})[0], 409)
+            self.assertEqual(request('/operator/agents/suri/archive', {**archive, 'archived':False})[0], 200)
+            self.assertEqual(request('/operator/agents/suricata/archive', {'revision':source['revision'], 'archived':True})[0], 409)
+            profile = {'title':'Observer', 'document':document, 'expectedVersion':0}
+            self.assertEqual(request('/operator/profiles/observer', profile)[0], 200)
+            self.assertEqual(request('/operator/profiles/observer', profile)[0], 409)
+            self.assertEqual(uds(fixture.socket, '/operator/profiles/observer', profile)[0], 403)
+            species = {'revision':'new', 'species':{'id':'otter', 'name':'Otter', 'personality':'Playful.'}}
+            self.assertEqual(request('/operator/species/otter', species)[0], 200)
+            self.assertEqual(request('/operator/species/otter', species)[0], 409)
+            self.assertEqual(request('/operator/species/otter', species, {'Sec-Fetch-Site':'cross-site'})[0], 403)
+            self.assertEqual(uds(fixture.socket, '/operator/species/otter', species)[0], 403)
+            self.assertEqual(request('/operator/species/wrong', species)[0], 400)
+            self.assertEqual(Model.calls, calls, 'Catalog management started inference.')
+            self.assertFalse(fixture.dir.joinpath('agents/suri').exists())
+            self.assertTrue(fixture.dir.joinpath('catalog.db').exists())
+        finally:
+            fixture.close()
+
     def test_api_saturation_keeps_operator_pages_available(self):
         f = Fixture(operator=True)
         def request(route, headers=None):

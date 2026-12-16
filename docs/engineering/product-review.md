@@ -43,3 +43,13 @@ On 2026-12-14 the owner requested concise guidance without token cutoffs for the
 ## Remaining scope boundaries
 
 The pinned [manage-product skill](../../.agents/skills/manage-product/SKILL.md) states: “Human product approval precedes explicitly authorized apply; apply materializes a branch result, and human merge accepts the resulting baseline.” This is also the installed ProductShape initial-change route. That approval and local apply have now been recorded. The [first-slice readiness](first-collaboration-readiness.md) document prepares the journey and tests, and the foundation OpenSpec citations now resolve to the applied canonical artifacts. Commits, branch pushes, draft PRs and review agents are authorized by the standing clarification in product-decisions.md. Broad future-product approval, live grant expansion, owner merge and deployment retain their separate gates.
+
+## Named animal individuals — owner-approved bounded increment
+
+On 2026-12-16 the owner approved the explained species/profile/individual/execution
+model and requested implementation with “Me gusta. Dale.”
+[CHG-AGENT-INDIVIDUALS](../product/changes/completed/chg-agent-individuals/change.md)
+records that scope and authorized local apply. Herd #47 tracks implementation.
+SQLite migration, display names, personality and archival of undeployed individuals
+retain independent grants and separate activation. Deployed retirement, live
+promotion, provider accounts and broader society features remain outside this delta.
