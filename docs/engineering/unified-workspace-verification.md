@@ -77,3 +77,35 @@ technology certification. Existing shared trusted-LAN access remains shared.
 Deployment, real-model qualification and operator acceptance are separate. This
 change does not replace the live service, move Herd to node-home, configure family
 storage or grant new household access.
+
+## CI correction and cleanup
+
+The [first hosted run](https://github.com/juangcarmona/herd/actions/runs/49838148699)
+failed on `32a6b372d8c5678155162dd9fb5f3a0981dcd8d7`: the workspace browser
+journey clicked an agent link while its DOM node was being replaced. The complete
+gate, collaboration browser and pack browser had passed; later steps were skipped.
+
+Self-review of correction `a605b6c35dcc50d5ea7ea2876706cfe303a8a03c` traced
+two contributing paths. Agents retained old clickable cards during catalog loading.
+Also, `popstate` and `hashchange` could render the same route twice, including when
+the events reached different animation frames. The directory now clears before
+the read; browser restoration ignores an already selected route. Explicit workspace
+navigation still performs its requested action.
+
+The regression checks hold the catalog response and assert that stale cards are
+absent, then dispatch both location events and assert that the current card remains
+connected. These assertions failed before the respective corrections (`4 != 0`
+and `false != true`) and pass afterward. No assertion, timeout or CI gate was removed.
+The workspace, management and pack browser qualifiers passed on the corrected
+application tree. The complete gate is rerun for the corrected PR head; its hosted
+result is available on [PR #44](https://github.com/juangcarmona/herd/pull/44).
+
+The owner's cleanup request prompted a reference check across scripts, assets and
+the editor module. Removed the permanently hidden duplicate roster and its renderer,
+hidden links and breadcrumbs, their unused CSS, an unused callback parameter, a
+catch that only rethrew, and a local-storage write with no reader. The editor
+qualifier now finds a saved animal through the visible directory. Existing manual
+container qualification remains in use; its English status assertion was aligned
+with the application. Compatibility projects and historical evidence retain their
+callers and contracts. Local `.codex-attachments` are ignored, with their files
+preserved. The generated editor bundle was rebuilt from the cleaned source.
