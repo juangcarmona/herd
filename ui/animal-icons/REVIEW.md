@@ -109,3 +109,19 @@ The saved screenshots show that local fixture, not an installed deployment:
 
 The follow-up evidence commit only adds these screenshots and this review entry.
 Deployment and the owner's visual acceptance remain separate.
+
+## Pre-merge container build correction
+
+The owner approved the desktop previews and requested PR creation and merge.
+PR #46's two verification attempts on `8e6cc62` passed `./run/check.sh` but
+failed before the collaboration journey: Ubuntu HTTP downloads first returned
+404 for Python packages, then an index-size mismatch. The container Dockerfile
+now uses the same official Ubuntu sources over HTTPS and fails if any index
+cannot be refreshed. Package signatures, the pinned base image, installation,
+container identities and isolation settings retain their existing contracts.
+
+Author self-review with the pinned `review-pr` method covered this build-only
+correction against `8e6cc62`; no blocking finding remained in that diff. A clean
+temporary build from the exact pinned base fetched verified indexes and installed
+Python 3.12.3 successfully over HTTPS. This records the bounded process
+improvement from the CI failure; full candidate CI remains required before merge.
