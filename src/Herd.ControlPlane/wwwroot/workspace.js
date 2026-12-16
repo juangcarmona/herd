@@ -17,7 +17,7 @@ function readRoute() {
 
 export function createWorkspace(chat) {
   let route, rendering = 0, operator, managementLoad;
-  const agentView = mountAgents({navigate, startChat: name => {
+  const agentView = mountAgents({startChat: name => {
     navigate({view:'chat',new:'1'});
     chat.chooseAgent(name);
     $('message').focus();
@@ -146,7 +146,15 @@ export function createWorkspace(chat) {
     }
   }
   let locationFrame;
-  const restoreLocation = () => {cancelAnimationFrame(locationFrame); locationFrame = requestAnimationFrame(() => render(readRoute()));};
+  const restoreLocation = () => {
+    cancelAnimationFrame(locationFrame);
+    locationFrame = requestAnimationFrame(() => {
+      const params = readRoute(), keys = Object.keys(params);
+      // One hash navigation can emit both events, even across animation frames.
+      if (keys.length === Object.keys(route).length && keys.every(key => params[key] === route[key])) return;
+      render(params);
+    });
+  };
   window.addEventListener('popstate', restoreLocation);
   window.addEventListener('hashchange', restoreLocation);
   const initial = readRoute();

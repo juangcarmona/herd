@@ -11,7 +11,7 @@ async function read(path) {
   return response.json();
 }
 
-export function mountAgents({navigate, startChat}) {
+export function mountAgents({startChat}) {
   let selection = 0;
   function link(label, params) {
     const anchor = el('a', label); anchor.href = '#'+new URLSearchParams(params);
@@ -67,11 +67,11 @@ export function mountAgents({navigate, startChat}) {
   async function show(name) {
     const version = ++selection;
     $('agents-state').textContent = 'Loading agents…';
+    $('agent-directory').replaceChildren();
     $('agent-detail').hidden = true;
     try {
       const catalog = await read('/operator/catalog');
       if (version !== selection) return;
-      $('agent-directory').replaceChildren();
       for (const agent of catalog.agents) {
         const card = el('article',undefined,'agent-card');
         card.append(el('span',agent.name.slice(0,2).toUpperCase(),'avatar'),link(agent.name,{view:'agents',agent:agent.name}));

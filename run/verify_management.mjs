@@ -29,7 +29,12 @@ try {
  await page.click('#save');await page.waitForFunction(()=>document.querySelector('#notice').textContent.startsWith('Draft saved.'));
  assert.equal(await page.$eval('#agent-name',e=>e.readOnly),true);
  assert((await page.$eval('#grants',e=>e.textContent)).includes('No grants'));
- assert((await page.$eval('#agents',e=>e.textContent)).includes('falcon'));
+ await page.click('[data-nav="agents"]');
+ await page.waitForSelector('.agent-card a[href*="agent=falcon"]');
+ await page.click('.agent-card a[href*="agent=falcon"]');
+ await page.waitForSelector('#agent-detail:not([hidden])');
+ await page.click('#agent-detail a[href*="edit=1"]');
+ await page.waitForFunction(()=>!document.querySelector('#definitions').hidden);
  await page.reload({waitUntil:'networkidle0'});await page.waitForFunction(()=>document.querySelector('#agent-name').value==='falcon');
  assert.equal(await page.$eval('#saved-state',e=>e.textContent),'Draft saved');
  // Keyboard file navigation and failed-save recovery keep the actual instructions.

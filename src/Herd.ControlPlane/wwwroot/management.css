@@ -4,7 +4,6 @@
 .management-navigation button { font-size:var(--lh-text-small); }
 .management-navigation button[aria-pressed=true] { border-color:var(--lh-action); color:var(--lh-action); }
 #management .heading { display:flex; align-items:start; justify-content:space-between; gap:var(--lh-space-3); flex-wrap:wrap; margin-bottom:var(--lh-space-4); }
-#management .eyebrow { display:none; }
 #management .badge { display:inline-block; padding:var(--lh-space-1) var(--lh-space-2); border:1px solid var(--lh-border); border-radius:var(--lh-radius-control); font-size:var(--lh-text-small); }
 #management .small { font-size:var(--lh-text-small); }
 #management .toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:var(--lh-space-3); margin-bottom:var(--lh-space-4); }

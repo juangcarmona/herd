@@ -80,7 +80,28 @@ try {
     await page.waitForNetworkIdle();
     assert.equal(new URL(page.url()).hash,'#view=settings');
     await page.click('#new-thread');
-    await nav('agents'); await page.waitForSelector('.agent-card');
+    // Previous cards must not remain clickable while a new catalog is loading.
+    await page.setRequestInterception(true);
+    const catalogUrl = root+'/operator/catalog';
+    const catalogRequest = page.waitForRequest(request => request.url() === catalogUrl);
+    const holdCatalog = request => {if (request.url() !== catalogUrl) request.continue();};
+    page.on('request',holdCatalog);
+    await nav('agents');
+    const delayedCatalog = await catalogRequest;
+    assert.equal(await page.$$eval('.agent-card',nodes=>nodes.length),0);
+    assert.equal(await page.$eval('#agents-state',node=>node.textContent),'Loading agents…');
+    await delayedCatalog.continue();
+    page.off('request',holdCatalog);
+    await page.setRequestInterception(false);
+    await page.waitForSelector('.agent-card');
+    const currentCard = await page.$('.agent-card a[href*="agent=shepherd"]');
+    // Hash navigation can emit both popstate and hashchange for the same URL.
+    await page.evaluate(async () => {
+      dispatchEvent(new PopStateEvent('popstate'));
+      dispatchEvent(new HashChangeEvent('hashchange'));
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    });
+    assert.equal(await currentCard.evaluate(node=>node.isConnected),true);
     await page.click('.agent-card a[href*="agent=shepherd"]');
     await page.waitForSelector('#agent-detail:not([hidden])');
     await page.click('#agent-detail a[href*="edit=1"]');
