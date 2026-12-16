@@ -10,7 +10,13 @@ export function markdown(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]; if (!line.trim()) continue;
     if (/^\s*```/.test(line)) { const code = []; while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i]); const pre = el('pre'); pre.append(el('code', code.join('\n'))); root.append(pre); continue; }
-    if (line.includes('|') && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[i+1])) { const wrapper = el('div', undefined, 'table-scroll'); const table = el('table'); const header = el('thead'); const headers = line.replace(/^\s*\||\|\s*$/g, '').split('|'); wrapper.tabIndex = 0; wrapper.setAttribute('role', 'region'); wrapper.setAttribute('aria-label', headers.map(cell => cell.trim()).join(', ')); const tr = el('tr'); for (const cell of headers) { const th = el('th'); th.scope = 'col'; inline(th, cell.trim()); tr.append(th); } header.append(tr); table.append(header); const body = el('tbody'); i++; while (i + 1 < lines.length && lines[i+1].includes('|') && lines[i+1].trim()) { const row = el('tr'); for (const cell of lines[++i].replace(/^\s*\||\|\s*$/g, '').split('|')) { const td = el('td'); inline(td, cell.trim()); row.append(td); } body.append(row); } table.append(body); wrapper.append(table); root.append(wrapper); continue; }
+    if (line.includes('|') && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[i+1])) { const wrapper = el('div', undefined, 'table-scroll'); const table = el('table'); const header = el('thead'); const headers = line.replace(/^\s*\||\|\s*$/g, '').split('|'); wrapper.tabIndex = 0; wrapper.setAttribute('role', 'region'); wrapper.setAttribute('aria-label', headers.map(cell => cell.trim()).join(', '));
+      wrapper.addEventListener('keydown', event => {
+        if (event.target !== wrapper || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        wrapper.scrollLeft += (event.key === 'ArrowRight' ? 1 : -1) * Math.max(40, wrapper.clientWidth / 2);
+      });
+      const tr = el('tr'); for (const cell of headers) { const th = el('th'); th.scope = 'col'; inline(th, cell.trim()); tr.append(th); } header.append(tr); table.append(header); const body = el('tbody'); i++; while (i + 1 < lines.length && lines[i+1].includes('|') && lines[i+1].trim()) { const row = el('tr'); for (const cell of lines[++i].replace(/^\s*\||\|\s*$/g, '').split('|')) { const td = el('td'); inline(td, cell.trim()); row.append(td); } body.append(row); } table.append(body); wrapper.append(table); root.append(wrapper); continue; }
     const heading = line.match(/^#{1,6}\s+(.+)/); if (heading) { const node = el('h3'); inline(node, heading[1]); root.append(node); continue; }
     const bullet = line.match(/^\s*(?:[-*]|\d+\.)\s+(.+)/); if (bullet) { let list = root.lastElementChild; const ordered = /^\s*\d+\./.test(line); if (!list || list.tagName !== (ordered ? 'OL' : 'UL')) { list = el(ordered ? 'ol' : 'ul'); root.append(list); } const item = el('li'); inline(item, bullet[1]); list.append(item); continue; }
     const p = el('p'); inline(p, line); root.append(p);
@@ -32,7 +38,7 @@ export function updateRequestList(host, entries, selectedId, className, select) 
     button.dataset.requestKind=entry.kind || 'individual';
     const signature=JSON.stringify([entry.question,entry.agent,entry.status,entry.created]);
     if(button.dataset.signature!==signature){button.replaceChildren(el('strong',entry.question || 'Request '+entry.id),
-      el('small',`${entry.agent} · ${labels[entry.status] || entry.status || 'Legacy response'} · ${date(entry.created)}`));button.dataset.signature=signature;}
+      el('small',`${entry.kind === 'investigation' ? 'Network investigation' : 'Independent query'} · ${entry.agent} · ${labels[entry.status] || entry.status || 'Legacy response'} · ${date(entry.created)}`));button.dataset.signature=signature;}
     if(entry.id===selectedId)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');
     button.onclick=()=>select(entry);keep.add(button);
     if(button===position)position=position.nextElementSibling;else host.insertBefore(button,position);

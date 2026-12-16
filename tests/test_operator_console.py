@@ -6,6 +6,34 @@ from test_process_integration import Fixture, uds
 
 
 class OperatorConsole(unittest.TestCase):
+    def test_operator_telemetry_is_read_only_and_transport_scoped(self):
+        from test_process_integration import Model
+        fixture = Fixture(operator=True)
+        def read(path, headers=None):
+            connection = http.client.HTTPConnection('127.0.0.1', 17640, timeout=5)
+            connection.request('GET', path, headers=headers or {})
+            response = connection.getresponse()
+            result = response.status, response.read().decode()
+            connection.close()
+            return result
+        try:
+            calls = Model.calls
+            status, body = read('/operator/agents/suricata/telemetry')
+            self.assertEqual(status, 200)
+            snapshot = json.loads(body)
+            self.assertEqual(snapshot['agent'], 'suricata')
+            self.assertEqual(snapshot['runs'], [])
+            self.assertEqual(snapshot['samples'], [])
+            self.assertNotIn('grants', snapshot)
+            self.assertNotIn('endpoint', body)
+            self.assertNotIn('instructions', body)
+            self.assertEqual(read('/operator/agents/not-an-agent/telemetry')[0], 404)
+            self.assertEqual(read('/operator/agents/suricata/telemetry', {'Sec-Fetch-Site':'cross-site'})[0], 403)
+            self.assertEqual(uds(fixture.socket, '/operator/agents/suricata/telemetry')[0], 403)
+            self.assertEqual(Model.calls, calls, 'Inspecting telemetry started inference.')
+        finally:
+            fixture.close()
+
     def test_api_saturation_keeps_operator_pages_available(self):
         f = Fixture(operator=True)
         def request(route, headers=None):

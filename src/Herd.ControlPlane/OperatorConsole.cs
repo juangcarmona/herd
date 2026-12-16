@@ -15,10 +15,10 @@ internal static class OperatorConsole
             await next(context);
         });
         app.MapGet("/", (HttpContext context) => baseline.Pack?.Enabled == true && context.Request.Query.Count == 0
-            ? Results.Redirect("/operator/pack") : Asset("console.html", "text/html"));
-        app.MapGet("/operator/requests", () => Asset("console.html", "text/html"));
+            ? Results.Redirect("/operator/pack") : Asset("pack.html", "text/html"));
+        app.MapGet("/operator/requests", () => Asset("pack.html", "text/html"));
         app.MapGet("/task-card.css", () => Asset("task-card.css", "text/css"));
-        app.MapGet("/console.css", () => Asset("console.css", "text/css"));
+        app.MapGet("/console.css", () => Asset("management.css", "text/css"));
         app.MapGet("/console-licenses.txt", () => Asset("console-licenses.txt", "text/plain"));
         app.MapGet("/console.js", () => Asset("console.js", "text/javascript"));
         app.MapGet("/text-size.js", () => Asset("text-size.js", "text/javascript"));
@@ -40,17 +40,17 @@ internal static class OperatorConsole
         {
             var input = await Read<SaveInput>(c);
             var validation = catalog.Validate(input.Document, name);
-            if (!validation.Valid) return Results.Json(new { error = "Corrige los errores antes de guardar.", validation }, statusCode: 422);
+            if (!validation.Valid) return Results.Json(new { error = "Fix the errors before saving.", validation }, statusCode: 422);
             try { return Results.Json(new { revision = catalog.Save(name, input.Document, input.Revision) }); }
-            catch (InvalidOperationException) { return Results.Conflict(new { error = "La definición ha cambiado. Recarga antes de guardar para no sobrescribir otra edición." }); }
-            catch (InvalidDataException) { return Results.BadRequest(new { error = "Nombre reservado o límite de agentes alcanzado." }); }
+            catch (InvalidOperationException) { return Results.Conflict(new { error = "The definition changed. Reload before saving to avoid overwriting another edit." }); }
+            catch (InvalidDataException) { return Results.BadRequest(new { error = "Reserved name or agent capacity reached." }); }
         });
         app.MapPost("/operator/agents/{name}/activate", async Task<IResult> (string name, HttpContext c) =>
         {
             if (Environment.GetEnvironmentVariable("HERD_ALLOW_APPLY") != "1") return Results.StatusCode(403);
             var input = await Read<ActivateInput>(c);
-            if (!ledger.TryDrain()) return Results.Conflict(new { error = "Hay una consulta en curso o un despliegue pendiente. Espera a que termine y vuelve a activar." });
-            if (!admission.IsIdle) { ledger.Resume(); return Results.Conflict(new { error = "El modelo todavía está finalizando una inferencia. Vuelve a activar cuando termine." }); }
+            if (!ledger.TryDrain()) return Results.Conflict(new { error = "A query or deployment is active. Wait for it to finish before activating." });
+            if (!admission.IsIdle) { ledger.Resume(); return Results.Conflict(new { error = "The model is still completing inference. Activate after it finishes." }); }
             CatalogState? previous = null;
             try
             {
@@ -62,13 +62,13 @@ internal static class OperatorConsole
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 await process.WaitForExitAsync(timeout.Token);
                 if (process.ExitCode != 0) throw new IOException();
-                return Results.Accepted(value: new { status = "restarting", name, message = "Definición preparada. Aspire está reiniciando los agentes para aplicarla." });
+                return Results.Accepted(value: new { status = "restarting", name, message = "Definition prepared. Aspire is restarting agents to apply it." });
             }
             catch (Exception ex) when (ex is IOException or InvalidOperationException or InvalidDataException or KeyNotFoundException or OperationCanceledException or System.ComponentModel.Win32Exception)
             {
                 if (previous is not null) catalog.Restore(previous);
                 ledger.Resume();
-                return Results.Conflict(new { error = "No se pudo activar. El borrador se conserva; revisa la revisión y el servicio de Aspire." });
+                return Results.Conflict(new { error = "Activation failed. The draft is retained; check its revision and the Aspire service." });
             }
         });
     }

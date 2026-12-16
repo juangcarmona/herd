@@ -15,12 +15,19 @@
         if (themes.has(value)) return value;
       }
     } catch { /* Appearance storage is optional. */ }
-    return 'system';
+    return themes.has(root.dataset.lhTheme) ? root.dataset.lhTheme : 'system';
   }
   function applyAppearance(theme) {
     root.dataset.lhTheme = theme;
     if (theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = theme;
+    const control = document.querySelector('#appearance-mode');
+    if (control) control.value = theme;
+  }
+  function saveAppearance(theme) {
+    applyAppearance(themes.has(theme) ? theme : 'system');
+    try { document.cookie = `${themeKey}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax`; } catch {}
+    try { localStorage.setItem(themeKey, theme); } catch {}
   }
 
   function preference() {
@@ -49,10 +56,9 @@
   document.querySelector('#theme')?.addEventListener('click', () => {
     const dark = root.dataset.lhTheme === 'dark' || root.dataset.lhTheme === 'system' && matchMedia('(prefers-color-scheme:dark)').matches;
     const theme = dark ? 'light' : 'dark';
-    applyAppearance(theme);
-    try { document.cookie = `${themeKey}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax`; } catch {}
-    try { localStorage.setItem(themeKey, theme); } catch {}
+    saveAppearance(theme);
   });
+  document.querySelector('#appearance-mode')?.addEventListener('change', event => saveAppearance(event.target.value));
   const control = document.querySelector('#text-size');
   control?.addEventListener('change', () => {
     const value = choices.has(control.value) ? control.value : '125';

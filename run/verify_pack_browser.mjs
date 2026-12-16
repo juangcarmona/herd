@@ -37,10 +37,12 @@ try {
   await page.reload(); await page.waitForFunction(()=>!document.getElementById('send').disabled);
   await send('FOLLOWUP_CASE'); await text('Follow-up retained Window.');
   const thread = await page.evaluate(()=>localStorage.getItem('herd.pack.thread'));
+  await page.goto(root+'/operator/pack#view=settings');
   await page.click('#connections-toggle'); await button('Authorize in Home Assistant');
   await button('Approve owned fixture');
   await page.waitForFunction(()=>location.pathname==='/operator/pack');
   assert.equal(thread, await page.evaluate(()=>localStorage.getItem('herd.pack.thread')));
+  await page.goto(root+'/operator/pack#view=settings');
   await page.click('#connections-toggle'); await button('Verify one permitted read');
   await text('Last check: verified · one-permitted-state-verified');
   await page.screenshot({path:out+'/mobile-authorized.png',fullPage:true});
@@ -48,7 +50,9 @@ try {
   await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='Authorize in Home Assistant'));
   await page.keyboard.press('Escape');
   assert.equal(await page.$eval('#connections-toggle',el=>el===document.activeElement),true);
-  await page.click('#routines summary');
+  await page.goto(root+'/operator/pack#view=chat&thread='+thread);
+  await page.click('#routines > summary');
+  await page.click('#new-routine > summary');
   await fill('#routine-name','Owned read routine'); await fill('#routine-prompt','Check only the owned fixture sensor');
   await page.select('#routine-agent','shepherd'); await fill('#routine-time','23:59');
   await page.click('#routine-confirm'); await page.click('#create-routine'); await text('Owned read routine');
@@ -73,17 +77,19 @@ try {
     assert.ok(geometry.headerLines.every(lines=>lines===1), 'Single-word headers still break across lines: '+JSON.stringify(geometry));
     if (width <= 393) {
       assert.ok(geometry.scroll > geometry.width, 'The answer columns still collapse to the phone width');
+      await table.evaluate(node=>node.scrollIntoView({block:'center',inline:'nearest'}));
       await table.focus();
       assert.equal(await table.evaluate(node=>document.activeElement===node && node.getAttribute('role')==='region' && Boolean(node.getAttribute('aria-label'))), true);
       await table.evaluate(node=>node.scrollLeft=0);
       await page.keyboard.press('ArrowRight');
-      await page.waitForFunction(()=>document.querySelector('#table-fixture .table-scroll').scrollLeft>0);
+      await page.waitForFunction(()=>document.querySelector('#table-fixture .table-scroll').scrollLeft>0,{timeout:5000}).catch(async error=>{await page.screenshot({path:out+'/table-scroll-failure.png'});throw error;});
     }
     await page.screenshot({path:`${out}/${width}-${theme}-${size}.png`,fullPage:true});
   }
   // Idle and background tabs must leave capacity for other operator devices.
   assert.equal(await page.$eval('#transcript', node=>node.textContent.includes('Working on the conversation.')), false);
   assert.equal(await page.$eval('#activity-list', node=>node.textContent.includes('Working on the conversation.')), true);
+  if (await page.$eval('#navigation',node=>!node.getClientRects().length)) await page.click('#navigation-toggle');
   await page.click('#new-thread');
   let polls = 0;
   page.on('request', request => {if (request.url().startsWith(root+'/operator/pack/status')) polls++;});
@@ -120,7 +126,7 @@ try {
   for (const kind of ['task','investigation']) {
     const fragment = '#' + kind + '=00000000000000000000000000000001';
     await page.goto(root+'/' + fragment);
-    await page.waitForFunction(fragment=>location.pathname==='/operator/requests' && location.hash===fragment,{},fragment);
+    await page.waitForFunction(fragment=>location.pathname==='/operator/pack' && new URLSearchParams(location.hash.slice(1)).get('view')==='activity' && [...new URLSearchParams(fragment.slice(1))].every(([key,value])=>new URLSearchParams(location.hash.slice(1)).get(key)===value),{},fragment);
     await page.waitForSelector('#investigations');
   }
   await writeFile(out+'/result.json',JSON.stringify({result:'pass',source:'owned fixture only',journeys:[

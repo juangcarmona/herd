@@ -191,8 +191,11 @@ class PackProcessJourney(unittest.TestCase):
         self.assertEqual(200, self.http('/operator/pack/app.js')[0])
         self.assertEqual(200, self.http('/operator/pack/tokens.css')[0])
         self.assertEqual(200, self.http('/operator/pack/markdown.js')[0])
-        self.assertIn('Owl is your first interlocutor', self.http('/')[1])
-        self.assertIn('Follow your herd', self.http('/operator/requests')[1])
+        home = self.http('/')[1]
+        self.assertIn('Talk to Owl, or choose a specialist', home)
+        self.assertEqual(home, self.http('/operator/requests')[1], 'Old entry points must serve the same workspace.')
+        for asset in ('workspace.js','agents.js','management.html','management.css'):
+            self.assertEqual(200, self.http('/operator/pack/'+asset)[0], asset)
         self.assertEqual([], self.model.calls)
 
     def test_long_answer_is_retained_without_transport_truncation(self):

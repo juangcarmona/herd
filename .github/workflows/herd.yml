@@ -42,6 +42,12 @@ jobs:
         env:
           PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
         run: python3 run/verify_pack_browser.py
+      - name: Unified workspace and definition editor journeys
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: |
+          python3 run/verify_workspace_browser.py
+          python3 run/verify_management.py
       - name: Isolated Owl–Shepherd conversation and routine journey
         run: python3 run/verify_pack.py
       - name: Retain synthetic browser previews
@@ -52,4 +58,6 @@ jobs:
           path: |
             .state/collaboration-previews/
             .state/pack-previews/
+            .state/workspace-previews/
+            .state/management-previews/
           if-no-files-found: ignore
