@@ -37,6 +37,10 @@ try {
  await page.click('#theme');await page.click('#tab-chat');
  await page.screenshot({path:'.state/console-previews/desktop-light.png',fullPage:true});
  await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.history-item');
+ const historyItem=await page.$('.history-item');
+ await historyItem.evaluate(node=>node.scrollIntoView({block:'center'}));
+ assert(await historyItem.evaluate(node=>{const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),
+  'History must receive pointer events when the agent directory grows.');
  await page.click('.history-item');await page.waitForSelector('.message.assistant');
  assert(await page.$('.message-content table'),'The retained response must load from server history.');
  for(const theme of ['light','dark']){
