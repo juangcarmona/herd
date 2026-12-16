@@ -62,3 +62,50 @@ build completed with zero warnings/errors, all 443 .NET assertions passed, and
 all 225 Python tests passed. Product validation retained its 16 existing
 warnings and no errors. The final change after that revision only updates this
 review record; the icon resources, gallery and manifest remain unchanged.
+
+## Agent workspace integration after PRs 44 and 45
+
+- Rebase base: `5f911e725d30e18db50c979769de6e82055c872f`, including the unified
+  workspace in PR #44 and the authorization-return correction in PR #45.
+- Reviewed implementation: `fce5933def4eef35ab33fa8a9aea257eba06f99d`.
+- Review type: author self-review using the pinned `review-pr` method. Earlier
+  entries retain their historical, pre-rebase revision identifiers.
+
+The seven existing agent names now resolve to portraits in the agent directory,
+selected-agent details, conversation author labels, recipient selector and
+diagnostic navigation. A shared module preserves initials for unknown names and
+failed image loads. Visible names, state text, routing, drafts and grants retain
+their existing roles. Light portrait surfaces preserve leg and outline contrast
+within both application themes.
+
+Static routes are registered from packaged SVG filenames rather than request
+paths. Source inspection verified that the operator origin checks, Unix-peer
+denial and bounded static-asset bucket cover these routes. The existing
+transport regression test now covers the module, stylesheet, license and an SVG,
+and refuses unpublished files. No blocking finding remains in the reviewed UI,
+packaging and static-route scope.
+
+Verification on this implementation:
+
+- `./run/check.sh`: passed; zero build warnings/errors, 443 .NET assertions and
+  226 Python tests. Product validation retained 16 existing warnings and no errors.
+- `run/verify_workspace_browser.py`: passed with conversations enabled and
+  disabled, including navigation, retained records, drafts and appearance.
+- `run/verify_agent_icons_browser.py`: passed; seven matching portraits, all 97
+  served SVG hashes, speaker/recipient identity, unknown-name and failed-image
+  fallbacks, and chat text resizing at 1440, 1920 and 390 pixels. Desktop captures
+  use 1600 pixels. Both light and dark screenshots were inspected.
+- Debug publish without rebuild: both ControlPlane and AgentHost outputs
+  contained all 97 matching SVG hashes, shared module/styles and the CC0 license.
+- The browser qualifier used an owned temporary gateway and synthetic records;
+  it made zero real model, household or infrastructure requests.
+
+The saved screenshots show that local fixture, not an installed deployment:
+
+| Desktop capture | SHA-256 |
+| --- | --- |
+| [Agent directory, light](../../docs/design/previews/animal-icons-agents-desktop.png) | `07ef650fc646fa03e7db5fb4b59524d1fbe30c8d02f4c63ad09a1a7926209d7a` |
+| [Conversation, dark](../../docs/design/previews/animal-icons-conversation-desktop.png) | `00f188221b121b923523d9b09141dbfbdfd1bde3210cb9d1d8c1a209c3163b1e` |
+
+The follow-up evidence commit only adds these screenshots and this review entry.
+Deployment and the owner's visual acceptance remain separate.
