@@ -243,6 +243,41 @@ class DomusMindAgenda(unittest.TestCase):
         self.assertTrue(events[0]['startsAt'].endswith('+01:00'))
         self.assertEqual(dict(from_='2026-12-14', to='2026-12-15'), dict(from_=self.source.calls[-1]['arguments']['from'], to=self.source.calls[-1]['arguments']['to']))
 
+    def test_local_days_include_midnight_dst_gap_and_both_fold_occurrences(self):
+        cases = [
+            ('America/Santiago', '2026-09-06', '2026-09-06T04:00:00Z', '2026-09-07T03:00:00Z'),
+            ('America/Santiago', '2026-09-05', '2026-09-05T04:00:00Z', '2026-09-06T04:00:00Z'),
+            ('America/Havana', '2026-11-01', '2026-11-01T04:00:00Z', '2026-11-02T05:00:00Z'),
+            ('Pacific/Apia', '2011-12-29', '2011-12-29T10:00:00Z', '2011-12-30T10:00:00Z'),
+        ]
+        for zone, day, start, end in cases:
+            with self.subTest(zone=zone, day=day):
+                self.connection['householdTimeZone'] = self.source.zone = zone
+                self.restart()
+                first = dt.datetime.fromisoformat(start)
+                self.source.events = [
+                    dict(title=title, startsAtUtc=when, endsAtUtc=None, allDay=False, status='scheduled')
+                    for title, when in [
+                        ('Before day', (first-dt.timedelta(seconds=1)).isoformat().replace('+00:00', 'Z')),
+                        ('First instant', start),
+                        ('One hour later', (first+dt.timedelta(hours=1)).isoformat().replace('+00:00', 'Z')),
+                        ('Following day', end),
+                    ]
+                ]
+                result = self.call(self.caps[1], dict(when=day))
+                self.assertEqual('Executed', result['status'], result)
+                events = result['data']['members'][0]['events']
+                self.assertEqual(['First instant', 'One hour later'], [e['title'] for e in events])
+                self.assertEqual(day, events[0]['startsAt'][:10])
+
+    def test_skipped_local_date_is_a_failure_without_agenda_payload(self):
+        self.connection['householdTimeZone'] = self.source.zone = 'Pacific/Apia'
+        self.restart()
+        result = self.call(self.caps[1], dict(when='2011-12-30'))
+        self.assertEqual('PreconditionFailed', result['status'], result)
+        self.assertIsNone(result.get('data'))
+        self.assertFalse(any(c['name'] == 'agenda_get' for c in self.source.calls))
+
     def test_empty_is_success_and_revocation_cuts_next_request(self):
         self.source.events = []
         self.assertEqual('empty', self.call(self.caps[1], dict(when='2026-12-15'))['data']['status'])

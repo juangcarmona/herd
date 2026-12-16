@@ -53,8 +53,10 @@ public sealed class DomusMindAgendaAdapter(RuntimeConfig config)
                 return JsonSerializer.SerializeToElement(new { status = "ok", source = "domusmind", coverage = "selected-authorized-children",
                     observedAt = DateTimeOffset.UtcNow, members, householdTimeZoneEstablished = c.HouseholdTimeZone is not null }, Wire.Json);
             var (day, zone) = window.Value;
-            var start = TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), zone);
-            var end = TimeZoneInfo.ConvertTimeToUtc(day.AddDays(1).ToDateTime(TimeOnly.MinValue), zone);
+            var start = DomusMindDayBoundary.Start(day, zone);
+            var end = DomusMindDayBoundary.Start(day.AddDays(1), zone);
+            if (start >= end || DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(start, zone)) != day)
+                throw new DomusMindReadException(Decision.PreconditionFailed, "household-calendar-date-unavailable");
             var agenda = await Call(client, "agenda_get", new() {
                 ["from"] = start.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                 ["to"] = end.AddTicks(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
