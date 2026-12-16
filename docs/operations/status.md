@@ -1,5 +1,11 @@
 # Implementation and qualification status
 
+The current source candidate adds named same-species individuals, versioned
+starting profiles, personality snapshots and a SQLite operator catalog. See
+[agent definitions](agent-definitions.md) and [ADR 011](../architecture/09-architecture-decisions/011-agent-individual-catalog.md).
+This source change does not establish production migration or activation.
+
+
 The 2026-12-15 pack delivery adds Owl to the supervised seven-agent local runtime.
 The operator root opens a persistent conversation with authorized specialist
 consultation, clarification, progress and steering. Connections distinguish

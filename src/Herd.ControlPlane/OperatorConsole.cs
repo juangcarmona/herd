@@ -24,12 +24,37 @@ internal static class OperatorConsole
         app.MapGet("/text-size.js", () => Asset("text-size.js", "text/javascript"));
         app.MapGet("/operator/catalog", () => Results.Json(new { agents = catalog.List(),
             canApply = Environment.GetEnvironmentVariable("HERD_ALLOW_APPLY") == "1",
+            species = catalog.Species().Select(s => new { species = s, revision = AgentCatalog.LibraryRevision(s) }),
+            agentProfiles = catalog.Profiles(),
             profiles = baseline.InferenceProfiles.Keys, capabilities = Configuration.Capabilities.Order(),
             nodes = baseline.Principals.SelectMany(p => p.Nodes).Distinct().Order() }, Wire.Json));
         app.MapGet("/operator/agents/{name}", (string name) =>
         {
             try { return Results.Json(catalog.Read(name), Wire.Json); }
             catch (KeyNotFoundException) { return Results.NotFound(); }
+        });
+        IResult CatalogCall(Func<object> action)
+        {
+            try { return Results.Json(action(), Wire.Json); }
+            catch (KeyNotFoundException) { return Results.NotFound(); }
+            catch (InvalidDataException e) { return Results.Json(new { error = e.Message }, statusCode: 422); }
+            catch (InvalidOperationException e) { return Results.Conflict(new { error = e.Message }); }
+        }
+        app.MapPost("/operator/species/{id}", async Task<IResult> (string id, HttpContext c) =>
+        {
+            var input = await Read<SpeciesInput>(c);
+            if (input.Species is null || input.Species.Id != id) return Results.BadRequest(new { error = "Species identity mismatch." });
+            return CatalogCall(() => new { revision = catalog.SaveSpecies(input.Species, input.Revision) });
+        });
+        app.MapPost("/operator/profiles/{id}", async Task<IResult> (string id, HttpContext c) =>
+        {
+            var input = await Read<ProfileInput>(c);
+            return CatalogCall(() => catalog.PublishProfile(id, input.Title, input.Document, input.ExpectedVersion));
+        });
+        app.MapPost("/operator/agents/{name}/archive", async Task<IResult> (string name, HttpContext c) =>
+        {
+            var input = await Read<ArchiveInput>(c);
+            return CatalogCall(() => { catalog.SetArchived(name, input.Revision, input.Archived); return new { archived = input.Archived }; });
         });
         app.MapPost("/operator/validate", async Task<IResult> (HttpContext c) =>
         {
@@ -78,6 +103,9 @@ internal static class OperatorConsole
         if (!c.Request.HasJsonContentType()) throw new JsonException();
         return Wire.Parse<T>(await new StreamReader(c.Request.Body).ReadToEndAsync(c.RequestAborted));
     }
+    private sealed record SpeciesInput(string Revision, AgentSpecies Species);
+    private sealed record ProfileInput(string Title, AgentDocument Document, int ExpectedVersion);
+    private sealed record ArchiveInput(string Revision, bool Archived);
     private sealed record ValidateInput(string? Name, AgentDocument Document);
     private sealed record SaveInput(string Revision, AgentDocument Document);
     private sealed record ActivateInput(string Revision);

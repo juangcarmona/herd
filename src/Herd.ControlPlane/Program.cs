@@ -167,7 +167,7 @@ app.MapGet("/operator/agents/{name}/telemetry", IResult (string name) => {
     return principal is not null && manifests.TryGetValue(name, out var definition)
         ? Results.Json(TelemetrySnapshot(principal, definition), Wire.Json) : Results.NotFound();
 });
-app.MapGet("/agent", (HttpContext c) => Results.Json(new AgentDescription(Agent(c), catalog.Running(Principal(c).Name).Instructions,
+app.MapGet("/agent", (HttpContext c) => Results.Json(new AgentDescription(Agent(c), catalog.Instructions(Principal(c).Name),
     assignedSkills[Principal(c).Name], HouseholdSourceContext.Describe(config, Principal(c), Agent(c))), Wire.Json));
 app.MapGet("/roster", () => Results.Json(catalog.Deployments.Select(e => new { e.Name, e.Port }), Wire.Json));
 app.MapPost("/runs", async Task<IResult> (HttpContext c) =>

@@ -22,3 +22,5 @@ There is no competing `docs/adr` tree.
 
 - [ADR 009: Living product foundation](009-living-product-foundation.md) — local engineering adoption; product approval and integration pending.
 - [ADR 010: Durable trusted-LAN investigation](010-trusted-lan-investigation.md) — proposed; narrow product approval/apply and implementation qualification pending.
+
+- [ADR 011: Named animal individuals and SQLite catalog](011-agent-individual-catalog.md)

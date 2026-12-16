@@ -77,10 +77,10 @@ export function mountAgents({startChat}) {
       for (const agent of catalog.agents) {
         const card = el('article',undefined,'agent-card');
         const heading = el('div', undefined, 'agent-card-heading');
-        heading.append(agentAvatar(agent.name),link(agent.name,{view:'agents',agent:agent.name}));
-        card.append(heading);
-        card.append(el('p',roles[agent.name] || 'Operator-defined specialist','muted'));
-        card.append(el('small',agent.pending ? 'Restart pending' : agent.draft ? 'Draft changes' : agent.running ? 'Deployed' : 'Not activated'));
+        heading.append(agentAvatar(agent.persona.displayName,'',agent.persona.species),link(agent.persona.displayName,{view:'agents',agent:agent.name}));
+        card.append(heading,el('small',agent.name,'muted'));
+        card.append(el('p',agent.persona.profileId ? `${agent.persona.profileId} · v${agent.persona.profileVersion}` : roles[agent.name] || 'Custom specialist','muted'));
+        card.append(el('small',agent.archived ? 'Archived' : agent.pending ? 'Restart pending' : agent.draft ? 'Draft changes' : agent.running ? 'Deployed' : 'Not activated'));
         if (agent.name === name) card.setAttribute('aria-current','true');
         $('agent-directory').append(card);
       }
@@ -92,13 +92,13 @@ export function mountAgents({startChat}) {
       if (version !== selection) return;
       const definition = JSON.parse(agent.document.manifest);
       const host = $('agent-detail'), heading = el('div', undefined, 'agent-detail-heading');
-      const description = el('div'); description.append(el('h2',name),el('p',roles[name] || 'Operator-defined specialist','muted'));
-      heading.append(agentAvatar(name),description); host.replaceChildren(heading);
+      const description = el('div'); description.append(el('h2',agent.persona.displayName),el('p',roles[name] || 'Operator-defined specialist','muted'));
+      heading.append(agentAvatar(agent.persona.displayName,'',agent.persona.species),description); host.replaceChildren(heading);
       const actions = el('div',undefined,'agent-actions');
-      const talk = el('button','Talk to '+name); talk.type = 'button'; talk.disabled = !deployment.running;
+      const talk = el('button','Talk to '+agent.persona.displayName); talk.type = 'button'; talk.disabled = !deployment.running;
       talk.onclick = () => startChat(name);
       actions.append(talk,link('Edit definition',{view:'agents',agent:name,edit:'1'})); host.append(actions);
-      host.append(fieldList([['Nodes',definition.nodes.join(', ')],['Requested capabilities',definition.requestedCapabilities.join(', ')]]));
+      host.append(fieldList([['Stable ID',name],['Species',agent.persona.species],['Profile',agent.persona.profileId ? `${agent.persona.profileId} · v${agent.persona.profileVersion}` : 'Custom'],['Personality',agent.persona.personality || 'Species default'],['Nodes',definition.nodes.join(', ')],['Requested capabilities',definition.requestedCapabilities.join(', ')]]));
       const access = el('details'); access.append(el('summary','Permissions and limits'));
       access.append(el('p','Capabilities are requested by the definition. Independent policy grants each operation.','muted'));
       access.append(fieldList(agent.grants.map(grant => [grant.capability,grant.node+' / '+grant.resource])));
