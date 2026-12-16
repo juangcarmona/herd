@@ -109,3 +109,9 @@ container qualification remains in use; its English status assertion was aligned
 with the application. Compatibility projects and historical evidence retain their
 callers and contracts. Local `.codex-attachments` are ignored, with their files
 preserved. The generated editor bundle was rebuilt from the cleaned source.
+
+The additional manual console qualification exposed a test that asserted a restored
+answer synchronously after clicking server history. It now waits for the response
+and verifies its table. This changes the qualifier only. The corrected application
+already passed hosted run `49859618027`, including all required browser and container
+journeys; the follow-up head receives its own hosted checks.

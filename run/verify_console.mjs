@@ -37,7 +37,8 @@ try {
  await page.click('#theme');await page.click('#tab-chat');
  await page.screenshot({path:'.state/console-previews/desktop-light.png',fullPage:true});
  await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.history-item');
- await page.click('.history-item');assert(await page.$('.message.assistant'));
+ await page.click('.history-item');await page.waitForSelector('.message.assistant');
+ assert(await page.$('.message-content table'),'The retained response must load from server history.');
  for(const theme of ['light','dark']){
    if(await page.evaluate(()=>document.documentElement.dataset.theme)!==theme)await page.click('#theme');
    await page.setViewport({width:390,height:844,deviceScaleFactor:1});
