@@ -35,3 +35,24 @@ Structured questions checkpoint state and release the agent run. An accepted ans
 Routines require an explicitly configured timezone, confirmed schedule and read-only specialist. Each local daily slot is durable and admitted once; missed slots before creation/resume are not replayed. Spring gaps use the first valid minute and autumn repeats use the first occurrence. Routine tools are filtered again at the gateway, questions and consultations are unavailable, and source outcomes are recorded by the trusted adapter path. No read or any unavailable read prevents a no-news success. Repeated unavailable/failure outcomes pause a routine. Routine definitions and source grants remain separate; HouseholdWrites stays disabled.
 
 The existing model infrastructure is external and unchanged. Waiting for a specialist or a person holds no inference slot. Cancellation retains existing inference quarantine behavior; a closed HTTP request does not prove upstream computation stopped.
+
+## Unified operator presentation
+
+The control plane serves one browser shell for Conversations, Agents, Activity and
+Settings. Fragment routes preserve selected identifiers without sending content
+in URLs. The conversation module retains the existing pack commands; a lazily
+mounted editor/history module retains the existing catalog and investigation
+commands. Their DOM state stays mounted across views, preserving in-page drafts.
+AgentHost pages and APIs remain compatible diagnostics rather than the primary
+navigation path.
+
+The added `/operator/agents/{name}/telemetry` read uses the same bounded metadata
+projection as the agent telemetry endpoint. It resolves a registered agent on the
+trusted operator transport, without creating an agent principal, claiming work or
+performing an observation. Existing middleware denies operator routes to Unix-socket
+agent callers. Metrics retain their original windows and unknown-value semantics.
+
+The 2026-12-16 owner request selected conversation-first navigation and English UI
+text, with language preference deferred. This presentation change preserves the
+accepted conversation, history, definition and source-authorization contracts; it
+adds no household access, deployment or new execution authority.

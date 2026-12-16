@@ -128,11 +128,11 @@ if (args.Contains("--serve"))
     });
     web.MapPost("/api/chat", async Task<IResult> (HttpContext context) =>
     {
-        if (!context.Request.HasJsonContentType()) return Results.BadRequest(new { error = "Se requiere JSON." });
+        if (!context.Request.HasJsonContentType()) return Results.BadRequest(new { error = "JSON is required." });
         ChatInput input;
         try { input = Wire.Parse<ChatInput>(await new StreamReader(context.Request.Body).ReadToEndAsync(context.RequestAborted)); }
-        catch (JsonException) { return Results.BadRequest(new { error = "Solicitud inválida." }); }
-        if (string.IsNullOrWhiteSpace(input.Message) || input.Message.Length > 4096 || (input.RequestId is not null && !Configuration.IsId(input.RequestId)) || (input.RetainPublicQuery && input.RequestId is null)) return Results.BadRequest(new { error = "Escribe una consulta de hasta 4096 caracteres con un identificador válido." });
+        catch (JsonException) { return Results.BadRequest(new { error = "Invalid request." }); }
+        if (string.IsNullOrWhiteSpace(input.Message) || input.Message.Length > 4096 || (input.RequestId is not null && !Configuration.IsId(input.RequestId)) || (input.RetainPublicQuery && input.RequestId is null)) return Results.BadRequest(new { error = "Enter a query of up to 4096 characters with a valid identifier." });
         if (input.RetainPublicQuery)
         {
             try
@@ -145,21 +145,21 @@ if (args.Contains("--serve"))
                 if (accepted is not null)
                 {
                     var retained = Wire.Parse<AgentTask>(await probe.GetStringAsync("/tasks/" + accepted.Id, timeout.Token));
-                    if (retained.Question != input.Message) return Results.Conflict(new { error = "El identificador ya corresponde a otra pregunta.", code = "request-key-conflict" });
+                    if (retained.Question != input.Message) return Results.Conflict(new { error = "This identifier belongs to another question.", code = "request-key-conflict" });
                     if (retained.Status == "returned") return Results.Json(new Assessment(retained.Answer!, retained.Id));
-                    return Results.Conflict(new { error = "La petición ya está guardada. Consulta su estado en el historial antes de enviar otra.", executionId = retained.Id, retained.Status });
+                    return Results.Conflict(new { error = "This request is already saved. Check its history before sending another.", executionId = retained.Id, retained.Status });
                 }
             }
             catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
-            { return Results.Json(new { error = "No se pudo comprobar el historial. No se inició otra consulta al modelo.", code = "history-unavailable" }, statusCode: 503); }
+            { return Results.Json(new { error = "History could not be checked. No new model query was started.", code = "history-unavailable" }, statusCode: 503); }
         }
-        if (!await busy.WaitAsync(0, context.RequestAborted)) return Results.Conflict(new { error = "El agente está atendiendo otra consulta.", code = "agent-busy" });
+        if (!await busy.WaitAsync(0, context.RequestAborted)) return Results.Conflict(new { error = "The agent is handling another query.", code = "agent-busy" });
         try { return Results.Json(await Run(input.Message, null, context.RequestAborted, input.RequestId, input.RetainPublicQuery)); }
         catch (HistoryAdmissionException)
-        { return Results.Json(new { error = "No se pudo guardar la petición. No se inició la consulta al modelo. Revisa la disponibilidad o capacidad del historial.", code = "history-admission-blocked" }, statusCode: 503); }
-        catch (OperationCanceledException) { return Results.Json(new { error = "La consulta se ha cancelado o ha agotado su tiempo." }, statusCode: 408); }
+        { return Results.Json(new { error = "The request could not be saved. No model query was started. Check history availability or capacity.", code = "history-admission-blocked" }, statusCode: 503); }
+        catch (OperationCanceledException) { return Results.Json(new { error = "The query was cancelled or timed out." }, statusCode: 408); }
         catch (Exception ex) when (ex is HttpRequestException or ClientResultException or IOException or InvalidOperationException)
-        { web.Logger.LogWarning("Agent {Agent} request failed: {ErrorType}", agent.Name, ex.GetType().Name); return Results.Json(new { error = "No se pudo completar la consulta. Revisa el estado y los límites del agente en Aspire." }, statusCode: 503); }
+        { web.Logger.LogWarning("Agent {Agent} request failed: {ErrorType}", agent.Name, ex.GetType().Name); return Results.Json(new { error = "The query failed. Check agent status and limits in Aspire." }, statusCode: 503); }
         finally { busy.Release(); }
     });
     Console.WriteLine($"Herd agent {agent.Name} ready; kernel-authenticated identity; read-only capabilities.");

@@ -11,6 +11,10 @@ internal static class PackEndpoints
         app.MapGet("/operator/pack/app.css", () => Asset("pack.css", "text/css"));
         app.MapGet("/operator/pack/tokens.css", () => Asset("pack-tokens.css", "text/css"));
         app.MapGet("/operator/pack/markdown.js", () => Asset("pack-markdown.js", "text/javascript"));
+        app.MapGet("/operator/pack/workspace.js", () => Asset("workspace.js", "text/javascript"));
+        app.MapGet("/operator/pack/agents.js", () => Asset("agents.js", "text/javascript"));
+        app.MapGet("/operator/pack/management.html", () => Asset("management.html", "text/html"));
+        app.MapGet("/operator/pack/management.css", () => Asset("management.css", "text/css"));
         IResult Invoke(Func<PackConversations, object?> action)
         {
             if (pack is null) return Results.Json(new { code = "pack-disabled" }, statusCode: 503);

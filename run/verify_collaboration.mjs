@@ -23,11 +23,12 @@ try {
     }
   };
   page.on('request', availabilityRequest);
-  await page.goto(url, {waitUntil: 'networkidle0'});
+  await page.goto(url+'#view=activity', {waitUntil: 'networkidle0'});
   await page.waitForFunction(() => document.querySelector('#collaboration-state').textContent.includes('disabled'));
   assert.equal(await page.$eval('#investigation-send', element => element.disabled), true);
-  assert.match(await page.$eval('#investigations-title', element => element.textContent), /herd/i);
+  assert.match(await page.$eval('#investigations-title', element => element.textContent), /activity/i);
   assert.match(await page.$eval('#question-help', element => element.textContent), /Shepherd/);
+  await page.$eval('#question-composer',node=>node.open=true);
   await page.type('#investigation-question', 'Preserve this question while the service is disabled.');
   await page.$eval('#investigation-form', element => element.requestSubmit());
   assert.equal(blockedPosts, 0, 'Disabled collaboration cannot submit even through the form API.');
@@ -125,6 +126,7 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement.id), 'tab-definitions');
   await page.keyboard.press('Enter');
   assert.equal(await page.$eval('#definitions', element => element.hidden), false);
+  await page.waitForSelector('#manifest-editor .cm-editor');
   assert(await page.$('#manifest-editor .cm-editor'), 'The definition editor is preserved.');
   await page.focus('#tab-manifest'); await page.keyboard.press('ArrowRight');
   assert.equal(await page.$eval('#tab-instructions', element => element.getAttribute('aria-selected')), 'true');
@@ -194,7 +196,9 @@ try {
   await page.click('.conversation-item[data-request-kind="individual"]');
   await page.waitForSelector('.task-card[data-status="returned"]');
   assert(await page.$('.task-card table'));
-  assert.match(await page.evaluate(()=>location.hash),/^#task=/);
+  assert.equal(await page.evaluate(()=>new URLSearchParams(location.hash.slice(1)).get('view')),'activity');
+  assert.equal(await page.evaluate(()=>new URLSearchParams(location.hash.slice(1)).get('task')),
+    await page.$eval('#conversation-messages',element=>element.dataset.taskId));
   await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.task-card[data-status="returned"]');
   await page.screenshot({path:'.state/collaboration-previews/shared-history.png',fullPage:true});
   await page.goto(url+selectedHash,{waitUntil:'networkidle0'});

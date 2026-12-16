@@ -86,7 +86,9 @@ builder.Services.AddRateLimiter(options =>
         bool assets = peer is null && context.Request.Method == "GET" && context.Request.Path.Value is
             "/" or "/operator/requests" or "/operator/pack" or "/console.js" or "/console.css" or
             "/console-licenses.txt" or "/text-size.js" or "/task-card.css" or "/operator/pack/app.js" or
-            "/operator/pack/app.css" or "/operator/pack/tokens.css" or "/operator/pack/markdown.js";
+            "/operator/pack/app.css" or "/operator/pack/tokens.css" or "/operator/pack/markdown.js" or
+            "/operator/pack/workspace.js" or "/operator/pack/agents.js" or
+            "/operator/pack/management.html" or "/operator/pack/management.css";
         return RateLimitPartition.GetFixedWindowLimiter((Uid: peer?.Uid ?? uint.MaxValue, Assets: assets),
             key => new FixedWindowRateLimiterOptions { PermitLimit = key.Uid == uint.MaxValue || collaboration is not null || pack is not null ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
     });
@@ -152,13 +154,18 @@ PackEndpoints.Map(app, pack, Principal, Agent);
 new HouseholdConnections(config, store, operatorHost, name => manifests.GetValueOrDefault(name)).Map(app);
 app.MapGet("/health/live", () => new { status = "alive" });
 app.MapGet("/health/ready", () => new { policy = "loaded", inference = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured-not-probed", nodes = edges.Health() });
-app.MapGet("/telemetry", (HttpContext c) =>
-{
-    var p = Principal(c); var a = Agent(c);
-    return Results.Json(new { agent = p.Name, generatedAt = DateTimeOffset.UtcNow, windowHours = 24,
-        model = config.InferenceProfiles[a.InferenceProfile].Model,
-        inferenceStatus = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured",
-        admission = admission.Snapshot(p.Name), runs = ledger.Snapshot(p.Name), samples = telemetry.Read(p.Name), events = store.AuditTail(p.Name) }, Wire.Json);
+object TelemetrySnapshot(Principal principal, AgentDefinition definition) => new {
+    agent = principal.Name, generatedAt = DateTimeOffset.UtcNow, windowHours = 24,
+    model = config.InferenceProfiles[definition.InferenceProfile].Model,
+    inferenceStatus = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured",
+    admission = admission.Snapshot(principal.Name), runs = ledger.Snapshot(principal.Name),
+    samples = telemetry.Read(principal.Name), events = store.AuditTail(principal.Name) };
+app.MapGet("/telemetry", (HttpContext context) => Results.Json(TelemetrySnapshot(Principal(context), Agent(context)), Wire.Json));
+// This read belongs to the trusted operator transport. It never impersonates an agent or starts work.
+app.MapGet("/operator/agents/{name}/telemetry", IResult (string name) => {
+    var principal = config.Principals.SingleOrDefault(p => p.Kind == "agent" && p.Name == name);
+    return principal is not null && manifests.TryGetValue(name, out var definition)
+        ? Results.Json(TelemetrySnapshot(principal, definition), Wire.Json) : Results.NotFound();
 });
 app.MapGet("/agent", (HttpContext c) => Results.Json(new AgentDescription(Agent(c), catalog.Running(Principal(c).Name).Instructions,
     assignedSkills[Principal(c).Name], HouseholdSourceContext.Describe(config, Principal(c), Agent(c))), Wire.Json));

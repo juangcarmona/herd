@@ -87,41 +87,41 @@ public sealed class AgentCatalog
     }
     public DefinitionValidation Validate(AgentDocument? d, string? expectedName = null)
     {
-        if (d is null) return new(false, [new("agent.json", "$", "Se requiere una definición de agente.")]);
+        if (d is null) return new(false, [new("agent.json", "$", "An agent definition is required.")]);
         List<DefinitionDiagnostic> issues = [];
         void Error(string field, string message) => issues.Add(new("agent.json", field, message));
         if (d.Manifest is null || Encoding.UTF8.GetByteCount(d.Manifest) > 32768)
-            return new(false, [new("agent.json", "$", "El manifiesto supera los 32 KiB.")]);
+            return new(false, [new("agent.json", "$", "The manifest exceeds 32 KiB.")]);
         try
         {
             var doc = Wire.Parse<JsonElement>(d.Manifest);
-            if (doc.ValueKind != JsonValueKind.Object) return new(false, [new("agent.json", "$", "Se requiere un objeto JSON.")]);
+            if (doc.ValueKind != JsonValueKind.Object) return new(false, [new("agent.json", "$", "A JSON object is required.")]);
             string[] required = ["apiVersion", "name", "instructions", "inferenceProfile", "nodes", "requestedCapabilities", "budgets", "scheduleSeconds"];
-            foreach (var key in required) if (!doc.TryGetProperty(key, out _)) Error(key, "Falta el campo obligatorio «" + key + "».");
+            foreach (var key in required) if (!doc.TryGetProperty(key, out _)) Error(key, "Missing required field: " + key + ".");
             if (doc.TryGetProperty("budgets", out var budgets) && budgets.ValueKind == JsonValueKind.Object)
             {
                 foreach (var key in new[] { "maxToolCalls", "maxIterations", "maxRunSeconds", "maxRunsPerHour", "maxInputBytes", "maxRetries" })
-                    if (!budgets.TryGetProperty(key, out _)) Error("budgets." + key, "Falta el límite «" + key + "».");
+                    if (!budgets.TryGetProperty(key, out _)) Error("budgets." + key, "Missing budget: " + key + ".");
             }
             var a = Wire.Parse<AgentDefinition>(d.Manifest);
-            if (!Regex.IsMatch(a.Name ?? "", "^[a-z][a-z0-9-]{0,31}$")) Error("name", "Usa un nombre en inglés: minúsculas, números o guiones; máximo 32 caracteres.");
-            if (expectedName is not null && a.Name != expectedName) Error("name", "La identidad del agente no se puede renombrar.");
-            if (a.ApiVersion != "herd/v1") Error("apiVersion", "La versión debe ser herd/v1.");
-            if (a.Instructions != "instructions.md") Error("instructions", "El archivo debe ser instructions.md.");
-            if (a.InferenceProfile is null || !baseline.InferenceProfiles.ContainsKey(a.InferenceProfile)) Error("inferenceProfile", "Selecciona un perfil de inferencia configurado.");
-            if (a.Nodes is null || a.Nodes.Length == 0) Error("nodes", "Indica al menos un nodo.");
-            if (a.RequestedCapabilities is null || a.RequestedCapabilities.Length == 0) Error("requestedCapabilities", "Solicita al menos una capacidad.");
-            else foreach (var c in a.RequestedCapabilities.Where(c => !Configuration.Capabilities.Contains(c))) Error("requestedCapabilities", "Capacidad desconocida: " + c);
+            if (!Regex.IsMatch(a.Name ?? "", "^[a-z][a-z0-9-]{0,31}$")) Error("name", "Use a lowercase English name with letters, digits or hyphens, up to 32 characters.");
+            if (expectedName is not null && a.Name != expectedName) Error("name", "An agent identity cannot be renamed.");
+            if (a.ApiVersion != "herd/v1") Error("apiVersion", "The version must be herd/v1.");
+            if (a.Instructions != "instructions.md") Error("instructions", "The file must be instructions.md.");
+            if (a.InferenceProfile is null || !baseline.InferenceProfiles.ContainsKey(a.InferenceProfile)) Error("inferenceProfile", "Choose a configured inference profile.");
+            if (a.Nodes is null || a.Nodes.Length == 0) Error("nodes", "Specify at least one node.");
+            if (a.RequestedCapabilities is null || a.RequestedCapabilities.Length == 0) Error("requestedCapabilities", "Request at least one capability.");
+            else foreach (var c in a.RequestedCapabilities.Where(c => !Configuration.Capabilities.Contains(c))) Error("requestedCapabilities", "Unknown capability: " + c);
             try { RuntimeSkillCatalog.Resolve(baseline, a.Skills); }
             catch (Exception ex) when (ex is InvalidDataException or IOException or JsonException)
             { Error("skills", ex.Message); }
             try { Configuration.ValidateAgent(a, baseline); }
             catch (Exception ex) when (ex is InvalidDataException or ArgumentException or NullReferenceException)
-            { if (issues.Count == 0) Error("$", "Revisa nodos únicos, capacidades y límites: tools 1–20; iteraciones 1–8; tiempo 5–300 s; ejecuciones/h 1–120; entrada 256–192000 bytes; salida 16–4096 tokens; reintentos 0–2; reserva 1000–1000000; intervalo 60–86400 s."); }
+            { if (issues.Count == 0) Error("$", "Check unique nodes, capabilities and budgets: tools 1–20; iterations 1–8; duration 5–300 s; runs/h 1–120; input 256–192000 bytes; output 16–4096 tokens; retries 0–2; reservation 1000–1000000; interval 60–86400 s."); }
         }
-        catch (JsonException ex) { issues.Add(new("agent.json", ex.Path ?? "$", "JSON inválido: " + ex.Message, Line: (int)(ex.LineNumber ?? 0) + 1, Column: (int)(ex.BytePositionInLine ?? 0) + 1)); }
-        if (string.IsNullOrWhiteSpace(d.Instructions)) issues.Add(new("instructions.md", "$", "Escribe la misión y las instrucciones del agente."));
-        else if (Encoding.UTF8.GetByteCount(d.Instructions) > 16384) issues.Add(new("instructions.md", "$", "Las instrucciones superan los 16 KiB."));
+        catch (JsonException ex) { issues.Add(new("agent.json", ex.Path ?? "$", "Invalid JSON: " + ex.Message, Line: (int)(ex.LineNumber ?? 0) + 1, Column: (int)(ex.BytePositionInLine ?? 0) + 1)); }
+        if (string.IsNullOrWhiteSpace(d.Instructions)) issues.Add(new("instructions.md", "$", "Write the agent mission and instructions."));
+        else if (Encoding.UTF8.GetByteCount(d.Instructions) > 16384) issues.Add(new("instructions.md", "$", "Instructions exceed 16 KiB."));
         return new(!issues.Any(e => e.Severity == "error"), issues.ToArray());
     }
     public string Save(string name, AgentDocument document, string expectedRevision)

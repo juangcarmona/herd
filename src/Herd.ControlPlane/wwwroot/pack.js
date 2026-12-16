@@ -1,9 +1,6 @@
 import {markdown} from '/operator/pack/markdown.js';
 
-// Old bookmarks carry their record identifier in a fragment, which an HTTP
-// redirect cannot inspect. Restore the existing request viewer for those links.
-const legacyRecord = new URLSearchParams(location.hash.slice(1));
-if (legacyRecord.has('task') || legacyRecord.has('investigation')) location.replace('/operator/requests' + location.hash);
+import {createWorkspace} from '/operator/pack/workspace.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => {const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (cls) node.className = cls; return node;};
@@ -11,7 +8,14 @@ const key = prefix => prefix + '-' + [...crypto.getRandomValues(new Uint8Array(1
 const active = new Set(['queued', 'running', 'waiting-user', 'waiting-specialist']);
 const labels = {'queued':'Queued', 'running':'Working', 'waiting-user':'Waiting for your choice', 'waiting-specialist':'Waiting for a specialist', 'completed':'Complete', 'partial':'Partial result', 'failed':'Failed', 'uncertain':'Interrupted · outcome uncertain', 'cancelled':'Cancelled', 'expired':'Expired', 'news':'News', 'no-news':'No news', 'unavailable':'Source unavailable'};
 const friendly = {'pack-disabled':'Pack conversations are not enabled in this deployment.', 'consultation-denied':'This specialist is outside the configured communication permissions.', 'question-no-longer-waiting':'This question is no longer waiting. Refresh the conversation before answering.', 'no-turn-to-steer':'There is no active answer to correct. Choose “Queue this message” to send a new question.', 'routine-confirmation-required':'Routine scheduling must be enabled and this schedule explicitly confirmed.', 'invalid-routine-schedule':'Choose at least one day and a valid time in the configured timezone.', 'routine-read-only-specialist-required':'Choose a specialist with read-only tools for this routine.', 'conversation-busy':'Wait for the current conversation work to finish.', 'steering-pending':'Your correction is waiting to be applied.', 'request-key-conflict':'This request identifier already belongs to different content. Refresh before sending again.'};
-let selected = localStorage.getItem('herd.pack.thread') || null;
+function storedThread() {try {return localStorage.getItem('herd.pack.thread');} catch {return null;}}
+function rememberThread(id) {try {if(id) localStorage.setItem('herd.pack.thread',id); else localStorage.removeItem('herd.pack.thread');} catch {}}
+let selected = storedThread();
+let workspace, refreshAgain = false, sending = false, selectionGeneration = 0;
+const drafts = new Map();
+function stashDraft() {drafts.set(selected || 'new',{message:$('message').value,recipient:$('recipient').value});}
+function restoreDraft() {const draft=drafts.get(selected || 'new'); $('message').value=draft?.message || ''; $('recipient').value=draft?.recipient || '';}
+
 let status = null, detail = null, threads = [], pendingMessage = null, createKey = key('thread'), refreshing = false;
 let questionSignature = '', workSignature = '', routineSignature = '';
 let refreshTimer, retryAfterUntil = 0, rosterLoaded = false;
@@ -31,14 +35,14 @@ async function api(path, body) {
 function showError(error) {$('error').textContent = error.message || 'The connection is unavailable.'; $('error').hidden = false;}
 function clearError() {$('error').hidden = true; $('error').textContent = '';}
 async function action(operation) {try {clearError(); await operation(); await refresh();} catch (error) {showError(error);}}
-function pick(id) {selected = id; detail = null; pendingMessage = null; localStorage.setItem('herd.pack.thread', id); $('transcript').replaceChildren(); questionSignature = workSignature = routineSignature = ''; refresh();}
+function pick(id) {selectionGeneration++; $('routine-confirm').checked=false; stashDraft(); selected = id; detail = null; pendingMessage = null; rememberThread(id); restoreDraft(); $('transcript').replaceChildren(); $('questions').replaceChildren(); $('work').replaceChildren(); $('activity-list').replaceChildren(); $('usage').textContent=''; $('activity').open=false; $('busy-controls').hidden=true; questionSignature = workSignature = routineSignature = ''; refresh();}
 
 function renderThreads() {
   const previous = new Map([...$('thread-list').children].map(node => [node.dataset.id, node]));
   const nodes = threads.map(thread => {
     const node = previous.get(thread.id) || el('button'); node.type = 'button'; node.dataset.id = thread.id;
     if (node.textContent !== thread.title) node.textContent = thread.title;
-    node.setAttribute('aria-current', String(thread.id === selected)); node.onclick = () => pick(thread.id); return node;
+    node.setAttribute('aria-current', String(thread.id === selected)); node.onclick = () => workspace.navigate({view:'chat',thread:thread.id}); return node;
   });
   $('thread-list').replaceChildren(...nodes);
   $('thread-state').textContent = threads.length ? '' : 'Your first message will start a conversation.';
@@ -65,6 +69,8 @@ function renderConversation() {
   }
   const unfinished = detail.turns.filter(turn => active.has(turn.status));
   $('reset-context').disabled = unfinished.length > 0;
+  $('busy-controls').hidden = !unfinished.some(turn => turn.status === 'running' || turn.status === 'queued');
+  if ($('busy-controls').hidden) $('busy-action').value = 'queue';
   $('send-state').textContent = unfinished.length ? unfinished.length + ' task(s) in this conversation. Your selected send action will apply.' : 'A follow-up uses this conversation’s recorded context.';
   const questions = detail.turns.filter(turn => turn.status === 'waiting-user' && turn.question && !turn.question.answer);
   const qSignature = JSON.stringify(questions);
@@ -128,11 +134,11 @@ function renderRoutines() {
   }
 }
 async function refresh() {
-  if (refreshing) return; refreshing = true;
+  if (refreshing) {refreshAgain = true; return;} refreshing = true;
   try {
     status = await api('/status');
-    $('pack-state').textContent = status.enabled ? 'Owl is the default interlocutor. Each specialist keeps its own source permissions.' : friendly['pack-disabled'];
-    $('send').disabled = !status.enabled;
+    $('pack-state').textContent = status.enabled ? '' : friendly['pack-disabled'];
+    $('send').disabled = sending || !status.enabled;
     $('create-routine').disabled = !status.routinesEnabled || !selected;
     $('routine-zone').value = status.timeZone || '';
     $('routine-state').textContent = status.routinesEnabled ? 'Only this explicit confirmation enables a new routine.' : 'Routine scheduling is not enabled, or its timezone has not been configured.';
@@ -140,11 +146,13 @@ async function refresh() {
     if (!rosterLoaded) await roster();
     threads = await api('/threads'); renderThreads();
     if (selected) {
-      if (!threads.some(thread => thread.id === selected)) {selected = null; localStorage.removeItem('herd.pack.thread'); return;}
-      detail = await api('/threads/' + selected); renderConversation();
+      if (!threads.some(thread => thread.id === selected)) {showError(new Error('This conversation is not available. Choose another conversation or start a new one.')); return;}
+      const requested = selected;
+      const received = await api('/threads/' + requested);
+      if (requested === selected) {detail = received; renderConversation();}
     }
   } catch (error) {$('pack-state').textContent = error.message || 'Connection unavailable. The last visible conversation is kept.';}
-  finally {refreshing = false; scheduleRefresh();}
+  finally {refreshing = false; if(refreshAgain) {refreshAgain = false; refresh();} else scheduleRefresh();}
 }
 function scheduleRefresh() {
   clearTimeout(refreshTimer);
@@ -158,21 +166,50 @@ document.addEventListener('visibilitychange', () => {
 });
 $('composer').onsubmit = event => {
   event.preventDefault();
+  if (sending || !status?.enabled) return;
   action(async () => {
     const message = $('message').value.trim(); if (!message) return;
-    $('send').disabled = true;
-    if (!selected) {const thread = await api('/threads', {title:message.slice(0,100), requestKey:createKey}); selected = thread.id; localStorage.setItem('herd.pack.thread', selected); $('transcript').replaceChildren();}
+    sending = true; $('send').disabled = true;
+    const origin = selected;
+    const generation = selectionGeneration;
     const command = {message, agent:$('recipient').value || null, busyAction:$('busy-action').value};
-    if (!pendingMessage || JSON.stringify(pendingMessage.command) !== JSON.stringify(command)) pendingMessage = {command, requestKey:key('message')};
-    try {await api('/threads/' + selected + '/messages', {...command, requestKey:pendingMessage.requestKey}); $('message').value = ''; pendingMessage = null;}
-    finally {$('send').disabled = !status?.enabled;}
+    const submission = pendingMessage && JSON.stringify(pendingMessage.command) === JSON.stringify(command)
+      ? pendingMessage : {command,requestKey:key('message')};
+    pendingMessage = submission;
+    try {
+      let target = origin;
+      if (!target) {
+        const thread = await api('/threads', {title:message.slice(0,100),requestKey:createKey});
+        target = thread.id;
+        if (generation === selectionGeneration) {
+          selected = target; rememberThread(target);
+          if (workspace.view === 'chat') workspace.selectedThread(target);
+          $('transcript').replaceChildren();
+        }
+      }
+      await api('/threads/'+target+'/messages', {...command,requestKey:submission.requestKey});
+      if (generation === selectionGeneration) {
+        if ($('message').value.trim() === message) $('message').value = '';
+        drafts.delete(origin || 'new'); drafts.delete(target);
+      }
+      if (pendingMessage === submission) pendingMessage = null;
+    } finally {sending = false; $('send').disabled = !status?.enabled;}
   });
 };
-$('new-thread').onclick = () => {selected = null; detail = null; createKey = key('thread'); pendingMessage = null; localStorage.removeItem('herd.pack.thread'); $('transcript').replaceChildren(el('p', 'Your next message starts a new conversation.', 'muted')); $('questions').replaceChildren(); $('work').replaceChildren(); $('routine-list').replaceChildren(); $('thread-title').textContent = 'A new conversation with Owl'; $('reset-context').disabled = true; questionSignature = workSignature = routineSignature = ''; renderThreads(); $('message').focus();};
+function newThread() {
+  selectionGeneration++;
+  $('routine-confirm').checked=false; stashDraft(); selected = null; detail = null; createKey = key('thread'); pendingMessage = null; rememberThread(null);
+  $('transcript').replaceChildren(el('p','Your next message starts a new conversation.','muted'));
+  $('questions').replaceChildren(); $('work').replaceChildren(); $('routine-list').replaceChildren();
+  $('activity-list').replaceChildren(); $('usage').textContent=''; $('activity').open=false;
+  $('thread-title').textContent = 'New conversation'; $('reset-context').disabled = true;
+  $('busy-controls').hidden = true; $('busy-action').value = 'queue';
+  questionSignature = workSignature = routineSignature = ''; restoreDraft(); renderThreads(); $('message').focus();
+}
 $('reset-context').onclick = () => action(() => api('/threads/' + selected + '/reset', {}));
 $('routine-form').onsubmit = event => {event.preventDefault(); action(async () => {if (!selected) throw new Error('Start a conversation first.'); await api('/threads/' + selected + '/routines', {name:$('routine-name').value.trim(), prompt:$('routine-prompt').value.trim(), agent:$('routine-agent').value, timeZone:$('routine-zone').value, localTime:$('routine-time').value, days:[...document.querySelectorAll('input[name=day]:checked')].map(input => Number(input.value)), confirmed:$('routine-confirm').checked}); $('routine-confirm').checked = false; routineSignature = '';});};
 async function connections() {
-  $('connections').hidden = false; $('connections-toggle').setAttribute('aria-expanded','true'); $('connections-close').focus();
+  if (!$('connections').open) $('connections').showModal(); $('connections-toggle').setAttribute('aria-expanded','true'); $('connections-close').focus();
   $('connection-list').replaceChildren(el('p', 'Loading connection state…', 'muted'));
   try {
     const response = await fetch('/operator/connections', {cache:'no-store'});
@@ -191,17 +228,30 @@ async function connections() {
   } catch (error) {$('connection-list').replaceChildren(el('p', error.message));}
 }
 $('connections-toggle').onclick = connections;
-function closeConnections() {$('connections').hidden = true; $('connections-toggle').setAttribute('aria-expanded','false'); $('connections-toggle').focus();}
+function closeConnections() {$('connections').close(); $('connections-toggle').setAttribute('aria-expanded','false'); $('connections-toggle').focus();}
 $('connections-close').onclick = closeConnections;
-document.addEventListener('keydown', event => {if (event.key === 'Escape' && !$('connections').hidden) closeConnections();});
+$('connections').addEventListener('cancel', event => {event.preventDefault(); closeConnections();});
 for (const button of document.querySelectorAll('[data-prompt]')) button.onclick = () => {$('message').value = button.dataset.prompt; $('message').focus();};
 async function roster() {
   const catalog = await responseValue(await fetch('/operator/catalog', {cache:'no-store'}));
   for (const agent of catalog.agents.filter(agent => agent.running)) {
-    if (agent.name !== 'owl') {const option = el('option', agent.name); option.value = agent.name; $('recipient').append(option);}
+    if (agent.name !== 'owl' && ![...$('recipient').options].some(option => option.value === agent.name)) {const option = el('option', agent.name); option.value = agent.name; $('recipient').append(option);}
     const option = el('option', agent.name); option.value = agent.name; $('routine-agent').append(option);
   }
   if ([...$('routine-agent').options].some(option=>option.value==='shepherd')) $('routine-agent').value='shepherd';
   rosterLoaded = true;
 }
+workspace = createWorkspace({
+  get selected() {return selected;}, openThread:pick, newThread,
+  chooseAgent(name) {
+    const value = name === 'owl' ? '' : name;
+    if (value && ![...$('recipient').options].some(option => option.value === value)) {
+      const option = el('option',name); option.value = value; $('recipient').append(option);
+    }
+    $('recipient').value = value;
+  },
+});
+$('message').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {event.preventDefault(); $('composer').requestSubmit();}
+});
 await refresh();

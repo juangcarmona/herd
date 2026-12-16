@@ -224,15 +224,17 @@ using (var f = new Fixture(new(MaxSeconds: 1)))
     await Task.Delay(1100);
     Check(f.Coordinator.Claim(f.Hawk, f.HawkDefinition) is null && f.Coordinator.Get(id).Status == "expired", "deadline refuses dispatch");
 }
-using (var f = new Fixture(new(MaxSeconds: 1)))
+using (var f = new Fixture(new(MaxSeconds: 5)))
 {
     var id = f.Coordinator.Create(new("Bound actual run", "bound-run")).Id;
-    var work = f.Coordinator.Claim(f.Hawk, f.HawkDefinition)!;
-    var run = f.Ledger.Get(work.Ticket.ExecutionId, "hawk")!;
+    var work = f.Coordinator.Claim(f.Hawk, f.HawkDefinition) ?? throw new Exception("Root expired before the bounded-run claim.");
+    var run = f.Ledger.Get(work.Ticket.ExecutionId, "hawk") ?? throw new Exception("Root expired before the bounded-run assertions.");
     var cancellation = f.Ledger.Cancellation(work.Ticket.ExecutionId, "hawk");
     Check(run.Deadline == work.Deadline && work.Ticket.Deadline == run.Deadline, "persisted ledger deadline is root deadline");
     Check(f.Coordinator.BeforeModel(work.Ticket.ExecutionId, "hawk", 10), "bounded pending model admitted");
-    await Task.Delay(1100);
+    // Keep setup clear of expiry on slower disks, then wait for the actual root deadline.
+    var untilExpiry = work.Deadline - DateTimeOffset.UtcNow + TimeSpan.FromMilliseconds(100);
+    if (untilExpiry > TimeSpan.Zero) await Task.Delay(untilExpiry);
     Check(cancellation.IsCancellationRequested, "actual execution cancellation expires with root");
     Check(f.Ledger.Get(work.Ticket.ExecutionId, "hawk") is null && !f.Ledger.Charge(work.Ticket.ExecutionId, f.Hawk, f.HawkDefinition, model: true, tokens: 10), "ledger rejects effects after root expiry without coordinator read");
     f.Restart();

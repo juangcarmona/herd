@@ -12,7 +12,7 @@ try {
  const page=await browser.newPage();await page.setViewport({width:1500,height:1040});
  await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:'dark'}]);
  await page.goto(origin+'/?agent=hawk',{waitUntil:'networkidle0'});
- await page.waitForFunction(()=>document.querySelector('#lint-state').textContent==='✓ Sin errores');
+ await page.waitForFunction(()=>document.querySelector('#lint-state').textContent==='✓ No errors');
  const before=await page.evaluate(()=>fetch('/operator/agents/hawk').then(r=>r.json()));
  await page.click('#manifest-editor .cm-content');await page.keyboard.down('Control');await page.keyboard.press('End');await page.keyboard.up('Control');await page.keyboard.press('Enter');
  await page.waitForFunction(()=>!document.querySelector('#save').disabled);await page.click('#save');
@@ -21,7 +21,7 @@ try {
  assert.deepEqual(JSON.parse(saved.document.manifest),JSON.parse(before.document.manifest));
  assert.equal(saved.document.instructions,before.document.instructions);
  await page.click('#activate');
- await page.waitForFunction(()=>document.querySelector('#notice').textContent.startsWith('Definición cargada.'),{timeout:120000});
+ await page.waitForFunction(()=>document.querySelector('#notice').textContent.startsWith('Definition loaded.'),{timeout:120000});
  const after=await page.evaluate(()=>fetch('/operator/agents/hawk').then(r=>r.json()));
  assert.equal(after.activeRevision,saved.revision);
  await page.screenshot({path:'.state/management-previews/live-desktop-dark.png',fullPage:true});

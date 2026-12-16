@@ -1,5 +1,11 @@
 # Agent console
 
+The primary interface is now the [shared Herd workspace](pack-conversations.md).
+Its Agents view opens definition and execution details without changing browser
+origin; Activity reads previously retained independent queries and investigations.
+The individual ports below remain diagnostic interfaces and link back to the shared
+workspace. A query on an individual port remains an independent assessment.
+
 Each isolated agent serves the same Herd console on its existing private-LAN
 port. The sidebar selects an agent by navigating to that container; it does not
 relay its requests through another agent. The selected agent is authenticated

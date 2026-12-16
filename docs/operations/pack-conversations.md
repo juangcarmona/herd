@@ -1,6 +1,43 @@
 # Continuing conversations with the pack
 
-The owner-approved #29 epic adds an opt-in operator conversation at `/operator/pack`. When enabled, the unqualified root URL opens that conversation; `/operator/requests` retains requests and definitions, including existing agent editor links. It uses the existing private LAN listener and shares history among trusted operators. It does not provide per-user confidentiality. Installing the source or adding Owl does not activate the feature or give any agent a source grant.
+The shared Herd workspace opens at `/operator/pack`, with Conversations as its
+primary view and Owl as the default interlocutor. Agents, Activity and Settings
+use the same navigation, appearance and text preferences. The mobile menu keeps
+navigation and history out of the conversation's first screen. UI-owned text is
+English; retained conversations, source results and instructions keep their content.
+
+The workspace uses the existing private LAN listener and shares history among
+trusted operators. It does not provide per-user confidentiality. Installing the
+source or adding Owl does not activate pack conversations or grant source access.
+When pack is disabled, the workspace still offers agent information, existing
+request history and settings, with messaging explicitly unavailable.
+
+## Navigation and retained state
+
+The fragment records the view and selected identifier, for example
+`#view=chat&thread=<id>`, `#view=agents&agent=shepherd`,
+`#view=activity&task=<id>` and `#view=settings`. Reload and browser Back/Forward
+restore those selections. Old `/operator/requests`, `?agent=`, `?new=1`, `#task=`
+and `#investigation=` bookmarks resolve into this workspace. Visiting an old record
+only reads it; it does not rerun or import it into conversation context.
+
+New conversation messages use the existing pack protocol, including an explicit
+specialist recipient. Conversation drafts stay in the page while switching views
+or threads. Advanced definition editors mount once and retain unsaved edits while
+hidden; opening a different definition still checks for unsaved changes. These
+in-page drafts are not a durable recovery guarantee after a browser close.
+
+Activity preserves independent queries and Hawk–Spider investigations as separate
+record types. The advanced network investigation composer is collapsed initially.
+Source/model details and routine creation are also disclosed on request. Busy-send
+controls appear only for active work. Connections live under Settings; actual
+provider authorization, source verification and revocation remain distinct actions.
+
+Agent details read their configured scope and, on request, retained execution
+metrics through `/operator/agents/{name}/telemetry`. The operator transport may
+read only registered agent metadata; agent socket callers cannot use this route.
+No proxy runs a tool, model call or arbitrary request under a chosen agent identity.
+Existing AgentHost ports and APIs remain available for independent-query diagnostics.
 
 ## Configure the operator-owned runtime
 

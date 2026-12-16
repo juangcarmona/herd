@@ -3,6 +3,7 @@
 **/__pycache__/
 node_modules/
 .state/
+.codex-attachments/
 .env
 *.pem
 *.key

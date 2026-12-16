@@ -4,7 +4,7 @@ import puppeteer from 'puppeteer';
 const url=process.env.HERD_UI_URL;
 assert(url?.startsWith('http://127.0.0.1:'), 'Use the owned fake-inference container fixture.');
 await mkdir('.state/console-previews',{recursive:true});
-const browser=await puppeteer.launch({headless:true,args:['--no-sandbox']});
+const browser=await puppeteer.launch({headless:true,executablePath:process.env.PUPPETEER_EXECUTABLE_PATH || undefined,args:['--no-sandbox']});
 try {
  const page=await browser.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.setViewport({width:1500,height:1040,deviceScaleFactor:1});
@@ -13,11 +13,11 @@ try {
  await page.waitForFunction(()=>document.querySelector('#name').textContent==='Hawk' && document.querySelector('#tokens').textContent!=='—');
  assert.equal(await page.$eval('#tokens',e=>e.textContent),'60');
  assert.equal(await page.$eval('#agents',e=>e.querySelectorAll('a').length),Number(process.env.HERD_EXPECTED_AGENT_COUNT || 4));
- assert.equal(await page.$eval('#status',e=>e.textContent),'Conectado');
+ assert.equal(await page.$eval('#status',e=>e.textContent),'Connected');
  await page.click('.suggestion'); assert(await page.$eval('#message',e=>e.value.length>0));
  // The first failure must leave the draft available for retry.
  let fail=true;await page.setRequestInterception(true);
- page.on('request',request=>{if(fail&&request.url().endsWith('/api/chat')){fail=false;request.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Fallo simulado. Puedes reintentar.'})});}else request.continue();});
+ page.on('request',request=>{if(fail&&request.url().endsWith('/api/chat')){fail=false;request.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Synthetic failure. You can retry.'})});}else request.continue();});
  await page.click('#send');await page.waitForSelector('.error-message');
  assert(await page.$eval('#message',e=>e.value.length>0));
  await page.click('#send');await page.waitForSelector('.message.assistant',{timeout:30000});
@@ -37,7 +37,12 @@ try {
  await page.click('#theme');await page.click('#tab-chat');
  await page.screenshot({path:'.state/console-previews/desktop-light.png',fullPage:true});
  await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.history-item');
- await page.click('.history-item');assert(await page.$('.message.assistant'));
+ const historyItem=await page.$('.history-item');
+ await historyItem.evaluate(node=>node.scrollIntoView({block:'center'}));
+ assert(await historyItem.evaluate(node=>{const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),
+  'History must receive pointer events when the agent directory grows.');
+ await page.click('.history-item');await page.waitForSelector('.message.assistant');
+ assert(await page.$('.message-content table'),'The retained response must load from server history.');
  for(const theme of ['light','dark']){
    if(await page.evaluate(()=>document.documentElement.dataset.theme)!==theme)await page.click('#theme');
    await page.setViewport({width:390,height:844,deviceScaleFactor:1});

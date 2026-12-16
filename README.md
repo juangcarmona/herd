@@ -22,7 +22,7 @@ resources are `gateway`, `suricata`, `hawk`, `spider`, `shepherd`, `cricket`,
 `dolphin` and `owl`. Each agent runs in its own container and authenticated identity.
 
 - [Talk to Owl and the pack](http://192.168.0.3:17640/)
-- [Manage agents and requests](http://192.168.0.3:17640/operator/requests) — create animals and edit validated JSON/Markdown definitions.
+- The unified workspace source places agents, prior requests and settings beside the conversation. [Workspace navigation and compatibility](docs/operations/pack-conversations.md) describe the candidate; deployment qualification is separate.
 - [Suricata](http://192.168.0.3:17641/)
 - [Hawk](http://192.168.0.3:17642/)
 - [Spider](http://192.168.0.3:17643/)

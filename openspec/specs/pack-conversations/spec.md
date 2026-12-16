@@ -22,6 +22,17 @@ The system SHALL retain ordered public exchanges and participant identities and 
 - **WHEN** the operator returns to a thread and asks a contextual follow-up
 - **THEN** the eligible specialist receives the selected thread context and answers under its own identity
 
+#### Scenario: Shared navigation preserves conversation and editor state
+
+- **WHEN** the operator moves between Conversations, Agents, Activity and Settings
+- **THEN** the same workspace preserves the selected thread and in-page drafts, and browser history restores selected identifiers
+- **AND** opening an older independent request does not replay it or add it to the conversation context
+
+#### Scenario: Pack is disabled
+
+- **WHEN** pack conversations are not enabled
+- **THEN** messaging is visibly unavailable while existing agent information, request history and settings remain accessible
+
 ### Requirement: Authorized consultation and clarification
 
 Owl SHALL be the default interlocutor. Consultation MUST require an exact independent communication grant and preserve recipient source authority. Questions SHALL have explicit waiting and idempotent answer transitions, with no inference reservation while waiting.
