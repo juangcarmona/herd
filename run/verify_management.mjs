@@ -55,6 +55,7 @@ try {
  await page.click('#theme');await page.click('#tab-manifest');
  await page.screenshot({path:'.state/management-previews/desktop-light.png',fullPage:true});
  for(const theme of ['light','dark']){
+  await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:theme},{name:'prefers-reduced-motion',value:'reduce'}]);
   await page.evaluate(t=>document.documentElement.dataset.lhTheme = document.documentElement.dataset.theme = t,theme);await page.setViewport({width:390,height:844,deviceScaleFactor:1});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow');
   await page.screenshot({path:`.state/management-previews/mobile-${theme}.png`,fullPage:true});
@@ -98,6 +99,7 @@ try {
  const renamed=await page.evaluate(async()=>(await fetch('/operator/agents/vigia')).json());
  assert.equal(renamed.name,'vigia');assert.equal(renamed.persona.displayName,'Vigía Home');
  for(const theme of ['light','dark']) {
+  await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:theme},{name:'prefers-reduced-motion',value:'reduce'}]);
   await page.evaluate(t=>document.documentElement.dataset.lhTheme=document.documentElement.dataset.theme=t,theme);
   await page.setViewport({width:1500,height:1040});await page.screenshot({path:`.state/management-previews/individual-desktop-${theme}.png`,fullPage:true});
   await page.setViewport({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'individual editor mobile overflow');

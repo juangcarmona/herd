@@ -15,7 +15,7 @@
 
 ## 3. Verification and review
 
-- [ ] Run the complete repository gate and changed-behavior process/browser checks.
-- [ ] Inspect desktop/mobile light/dark renders and fix material findings.
-- [ ] Record revision-bound self-review, fixes and verification; refresh affected citations.
-- [ ] Open a ready pull request with current revision evidence and explicit production limits.
+- [x] Run the complete repository gate and changed-behavior process/browser checks.
+- [x] Inspect desktop/mobile light/dark renders and fix material findings.
+- [x] Record revision-bound self-review, fixes and verification; refresh affected citations.
+- [x] Open a ready pull request with current revision evidence and explicit production limits.
