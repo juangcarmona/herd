@@ -1,5 +1,7 @@
 # Animal icon asset review
 
+## Initial ten-icon candidate
+
 - Repository: `juangcarmona/herd` (GitHub ID `1491140602`).
 - Base: `edb5b472476c4e499c5ed3b997159a14d226caac`.
 - Reviewed asset revision: `de341ef5d941cc3e5cc387d2e5352bf35474cff1`.
@@ -32,3 +34,31 @@ No blocking finding remains in the asset scope.
 
 The result is an asset proposal. Operator-console integration, deployment and
 the owner's visual acceptance remain separate.
+
+## Complete Animal Pals collection
+
+- Reviewed revision: `c1a38ce27fced5405771199ce10b83c3ef54cee7`.
+- Increment base: `9dfccbac83db79f2d1000f1f3e9aaf10a6409f34`.
+- Review type: author self-review using the same pinned `review-pr` method.
+
+The owner clarified that the whole Animal Pals collection was wanted. The
+initial selection included only six originals associated with named Herd
+animals. This increment adds the remaining 87 originals and retains the four
+local extensions, for 97 SVGs. No existing SVG or local extension was changed.
+The gallery now shows all 93 originals with individual links; `catalog.png`
+shows the entire set together.
+
+Every upstream file was checked against its publisher's catalog hash and
+inspected for static SVG content. Completeness checks found 93 unique upstream
+IDs and four local extensions, matching all 97 files on disk and all distinct
+gallery image/link targets. The README now defines the collection scope as the
+whole upstream pack, preventing confusion with the deployed agent list.
+
+Rendered Chromium inspection covered the complete desktop contact sheet and
+the mobile gallery layout. No blocking finding remains in this asset scope.
+The complete `./run/check.sh` gate passed for the reviewed revision: foundation,
+factory admission, product, architecture, OpenSpec, source secrets and runtime;
+build completed with zero warnings/errors, all 443 .NET assertions passed, and
+all 225 Python tests passed. Product validation retained its 16 existing
+warnings and no errors. The final change after that revision only updates this
+review record; the icon resources, gallery and manifest remain unchanged.
