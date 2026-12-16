@@ -9,6 +9,8 @@ the four new illustrations at 144, 48, 32 and 24 pixels and on a dark background
 Run `npm ci --ignore-scripts --no-audit --no-fund` first if the installed theme
 tokens are missing. For example, `python3 -m http.server 8765 --bind 127.0.0.1`
 serves `/ui/animal-icons/preview.html` for a local browser.
+`preview.png` is the four-animal desktop contact sheet. See `REVIEW.md` for the
+reviewed revision, corrections and verification evidence.
 
 | File | Origin | Intended animal |
 | --- | --- | --- |
