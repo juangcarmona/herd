@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" fill="none" stroke="#26394b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <metadata>{&quot;origin&quot;: &quot;local-extension&quot;, &quot;creator&quot;: &quot;Codex for Herd&quot;, &quot;license&quot;: &quot;CC0-1.0&quot;, &quot;styleReference&quot;: &quot;Animal Pals by AssetPolish&quot;, &quot;sourceUrl&quot;: &quot;https://www.assetpolish.com/assets/colour-animals/&quot;}</metadata>
+  <title>Hawk</title>
+  <desc>Herd extension to Animal Pals: a perched brown hawk with a hooked golden beak and folded wing. CC0 1.0 Universal.</desc>
+  <path d="m21 41-6 15 14-4 5-9" fill="#8d5a43"/>
+  <path d="M19 35q0-12 14-16l12 6v11q0 13-12 15-14-1-14-16Z" fill="#b9784f"/>
+  <path d="M34 27q-13 3-11 17l11-3 5-11" fill="#8d5a43"/>
+  <path d="m26 39 7-7m-6 12 7-6" stroke="#f2c785"/>
+  <path d="M30 23q-4-16 9-16 13 0 13 13l-6 10-11-2Z" fill="#f2c785"/>
+  <path d="M48 18q13 0 10 12l-5-5-7-1" fill="#ffd166"/>
+  <path d="m36 16 7 1"/>
+  <circle cx="42" cy="20" r="1.5" fill="#26394b" stroke="none"/>
+  <path d="m32 51-1 6m9-9 1 9m-14 0h8m2 0h8" stroke="#b9784f"/>
+</svg>

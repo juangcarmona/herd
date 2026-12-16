@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" fill="none" stroke="#26394b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <metadata>{&quot;origin&quot;: &quot;local-extension&quot;, &quot;creator&quot;: &quot;Codex for Herd&quot;, &quot;license&quot;: &quot;CC0-1.0&quot;, &quot;styleReference&quot;: &quot;Animal Pals by AssetPolish&quot;, &quot;sourceUrl&quot;: &quot;https://www.assetpolish.com/assets/colour-animals/&quot;}</metadata>
+  <title>Spider</title>
+  <desc>Herd extension to Animal Pals: a friendly purple spider with eight legs and a coral face. CC0 1.0 Universal.</desc>
+  <path d="m23 24-9-9-2-8m9 23L8 25l-4-7m17 18L8 39l-4 8m20-5-10 7-2 9m29-34 9-9 2-8m-9 23 13-5 4-7M43 36l13 3 4 8m-20-5 10 7 2 9" stroke-width="3"/>
+  <ellipse cx="32" cy="26" rx="13" ry="15" fill="#aa91ec"/>
+  <path d="M27 21q5-4 10 0" stroke="#fffaf0"/>
+  <ellipse cx="32" cy="39" rx="12" ry="11" fill="#ff806b"/>
+  <circle cx="27" cy="37" r="1.5" fill="#26394b" stroke="none"/>
+  <circle cx="37" cy="37" r="1.5" fill="#26394b" stroke="none"/>
+  <path d="M29 43q3 3 6 0"/>
+</svg>

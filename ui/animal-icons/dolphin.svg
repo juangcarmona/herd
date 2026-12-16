@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" fill="none" stroke="#26394b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <metadata>{&quot;origin&quot;: &quot;local-extension&quot;, &quot;creator&quot;: &quot;Codex for Herd&quot;, &quot;license&quot;: &quot;CC0-1.0&quot;, &quot;styleReference&quot;: &quot;Animal Pals by AssetPolish&quot;, &quot;sourceUrl&quot;: &quot;https://www.assetpolish.com/assets/colour-animals/&quot;}</metadata>
+  <title>Dolphin</title>
+  <desc>Herd extension to Animal Pals: a friendly blue dolphin with a curved body, dorsal fin and forked tail. CC0 1.0 Universal.</desc>
+  <path d="M16 35 6 27l1 11-4 8 13-3" fill="#71c5e8"/>
+  <path d="m28 22 3-12 9 10" fill="#71c5e8"/>
+  <path d="M14 37Q22 15 39 20q10 2 13 10l8 3q2 3-2 5l-11 1Q33 49 14 42Z" fill="#71c5e8"/>
+  <path d="M18 40q16 4 29-5l11 1" stroke="#fffaf0" stroke-width="3"/>
+  <path d="M32 36q1 10 10 14l-2-14" fill="#71c5e8"/>
+  <circle cx="46" cy="29" r="1.5" fill="#26394b" stroke="none"/>
+  <path d="M49 35q4 2 8 0"/>
+</svg>

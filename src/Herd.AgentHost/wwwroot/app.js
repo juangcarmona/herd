@@ -1,4 +1,5 @@
 import {updateTaskCard, agentTask, updateRequestList} from '/task-card.js';
+import {agentAvatar} from '/agent-icons.js';
 'use strict';
 const roles = {
   suricata: {name:'Suricata', mark:'S', subtitle:'Host health', purpose:'Bastion health, capacity and services.', greeting:'A clear view of your infrastructure.', prompts:[['Bastion status','Review current resources, services and alerts.'],['Available capacity','Is there memory, disk or process pressure?']]},
@@ -26,7 +27,7 @@ function renderRoster(entries) {
   $('#agents').replaceChildren(); $('#agent-count').textContent = String(entries.length).padStart(2,'0');
   for (const {name:role,port} of entries) {
     const info=roleInfo(role); const link=el('a',undefined,'agent-link'); link.href=`http://${location.hostname}:${port}/`; link.dataset.agent=role;
-    link.append(el('span',info.mark,'avatar')); const label=el('span'); label.append(el('strong',info.name),el('small',info.subtitle)); link.append(label,el('span',undefined,'agent-state')); $('#agents').append(link);
+    link.append(agentAvatar(role)); const label=el('span'); label.append(el('strong',info.name),el('small',info.subtitle)); link.append(label,el('span',undefined,'agent-state')); $('#agents').append(link);
   }
 }
 renderRoster(Object.keys(roles).map((name,index)=>({name,port:17641+index})));
@@ -169,7 +170,7 @@ async function refresh() {
   finally { refreshing = false; pollTimer = setTimeout(() => { if (!document.hidden) refresh(); else pollTimer = setTimeout(refresh, 15000); }, 10000); }
 }
 async function initialize() {
-  try { const response = await fetch('/api/agent'); if (!response.ok) throw Error(); agent = await response.json(); try { const roster = await fetch('/api/roster'); if (roster.ok) renderRoster(await roster.json()); } catch {} const info = roleInfo(agent.name); $('#edit-agent').href = `http://${location.hostname}:17640/?agent=${encodeURIComponent(agent.name)}`; document.title = `${info.name} · Herd`; $('#name').textContent = info.name; $('#breadcrumb-name').textContent = info.name; $('#purpose').textContent = info.purpose; $('#emblem').textContent = info.mark; $(`[data-agent="${agent.name}"]`)?.setAttribute('aria-current', 'page'); for (const node of agent.nodes) $('#scope').append(el('span', node)); history = readStorage('sessionStorage', 'herd.queries', []); if (!Array.isArray(history)) history = []; history = history.filter(e => e && typeof e.key === 'string' && typeof e.question === 'string' && typeof e.answer === 'string' && e.question.length <= 4096 && e.answer.length <= 65536).slice(0,20); renderHistory(); renderEmpty(); renderCapabilities(); await loadRequestHistory(); await refresh(); }
+  try { const response = await fetch('/api/agent'); if (!response.ok) throw Error(); agent = await response.json(); try { const roster = await fetch('/api/roster'); if (roster.ok) renderRoster(await roster.json()); } catch {} const info = roleInfo(agent.name); $('#edit-agent').href = `http://${location.hostname}:17640/?agent=${encodeURIComponent(agent.name)}`; document.title = `${info.name} · Herd`; $('#name').textContent = info.name; $('#breadcrumb-name').textContent = info.name; $('#purpose').textContent = info.purpose; const portrait = agentAvatar(agent.name,'agent-emblem'); portrait.id='emblem'; $('#emblem').replaceWith(portrait); $(`[data-agent="${agent.name}"]`)?.setAttribute('aria-current', 'page'); for (const node of agent.nodes) $('#scope').append(el('span', node)); history = readStorage('sessionStorage', 'herd.queries', []); if (!Array.isArray(history)) history = []; history = history.filter(e => e && typeof e.key === 'string' && typeof e.question === 'string' && typeof e.answer === 'string' && e.question.length <= 4096 && e.answer.length <= 65536).slice(0,20); renderHistory(); renderEmpty(); renderCapabilities(); await loadRequestHistory(); await refresh(); }
   catch { $('#status').textContent = 'Unavailable'; $('#status').classList.add('offline'); $('#purpose').textContent = 'The agent could not be loaded. Reload to retry.'; $('#send').disabled = true; }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && agent) refresh(); });
