@@ -83,12 +83,12 @@ builder.Services.AddRateLimiter(options =>
         var peer = context.Features.Get<PeerIdentity>();
         // Polling must not consume the allowance needed to open the interface.
         // Both buckets remain bounded; agents retain their per-UID allowance.
-        bool assets = peer is null && context.Request.Method == "GET" && context.Request.Path.Value is
+        bool assets = peer is null && context.Request.Method == "GET" && (IsAnimalIconAsset(context.Request.Path) || context.Request.Path.Value is
             "/" or "/operator/requests" or "/operator/pack" or "/console.js" or "/console.css" or
             "/console-licenses.txt" or "/text-size.js" or "/task-card.css" or "/operator/pack/app.js" or
             "/operator/pack/app.css" or "/operator/pack/tokens.css" or "/operator/pack/markdown.js" or
             "/operator/pack/workspace.js" or "/operator/pack/agents.js" or
-            "/operator/pack/management.html" or "/operator/pack/management.css";
+            "/operator/pack/management.html" or "/operator/pack/management.css");
         return RateLimitPartition.GetFixedWindowLimiter((Uid: peer?.Uid ?? uint.MaxValue, Assets: assets),
             key => new FixedWindowRateLimiterOptions { PermitLimit = key.Uid == uint.MaxValue || collaboration is not null || pack is not null ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
     });
@@ -120,7 +120,7 @@ app.Use(async (context, next) =>
     {
         if (operatorHost is null || context.Connection.LocalPort != 17640 ||
             context.Request.Host.Value != operatorHost + ":17640" ||
-            (!managementPath && context.Request.Path != "/" && context.Request.Path != "/console.js" && context.Request.Path != "/console.css" && context.Request.Path != "/console-licenses.txt" && context.Request.Path != "/text-size.js" && context.Request.Path != "/task-card.css"))
+            (!managementPath && !IsAnimalIconAsset(context.Request.Path) && context.Request.Path != "/" && context.Request.Path != "/console.js" && context.Request.Path != "/console.css" && context.Request.Path != "/console-licenses.txt" && context.Request.Path != "/text-size.js" && context.Request.Path != "/task-card.css"))
         { context.Response.StatusCode = 403; return; }
         bool navigation = context.Request.Method == "GET" &&
             (context.Request.Path == "/" || context.Request.Path == "/operator/pack" || context.Request.Path == "/operator/requests" || context.Request.Path == HouseholdConnections.CallbackPath) &&
@@ -134,7 +134,7 @@ app.Use(async (context, next) =>
     }
     var p = config.Principals.SingleOrDefault(p => p.Uid == peer?.Uid);
     if (p is null) { context.Response.StatusCode = 403; return; }
-    if (managementPath || context.Request.Path == "/console.js" || context.Request.Path == "/console.css" || context.Request.Path == "/console-licenses.txt" || context.Request.Path == "/text-size.js" || context.Request.Path == "/task-card.css" || context.Request.Path == "/")
+    if (managementPath || IsAnimalIconAsset(context.Request.Path) || context.Request.Path == "/console.js" || context.Request.Path == "/console.css" || context.Request.Path == "/console-licenses.txt" || context.Request.Path == "/text-size.js" || context.Request.Path == "/task-card.css" || context.Request.Path == "/")
     { context.Response.StatusCode = 403; return; }
     context.Items["principal"] = p;
     try { await next(context); }
@@ -316,4 +316,8 @@ await app.StartAsync();
 if (app.Urls.Any(url => !url.StartsWith("http://unix:", StringComparison.Ordinal) && url != "http://" + operatorHost + ":17640")) throw new InvalidOperationException("Unexpected listener.");
 if (OperatingSystem.IsLinux()) File.SetUnixFileMode(config.SocketPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite);
 await app.WaitForShutdownAsync();
+
+static bool IsAnimalIconAsset(PathString path) => path == "/agent-icons.js" || path == "/agent-icons.css" ||
+    path.StartsWithSegments("/animal-icons");
+
 sealed record PeerIdentity(uint Uid);

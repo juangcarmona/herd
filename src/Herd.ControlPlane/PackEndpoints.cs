@@ -15,6 +15,12 @@ internal static class PackEndpoints
         app.MapGet("/operator/pack/agents.js", () => Asset("agents.js", "text/javascript"));
         app.MapGet("/operator/pack/management.html", () => Asset("management.html", "text/html"));
         app.MapGet("/operator/pack/management.css", () => Asset("management.css", "text/css"));
+        app.MapGet("/agent-icons.js", () => Asset("agent-icons.js", "text/javascript"));
+        app.MapGet("/agent-icons.css", () => Asset("agent-icons.css", "text/css"));
+        app.MapGet("/animal-icons/LICENSE.txt", () => Asset("animal-icons/LICENSE.txt", "text/plain"));
+        // Register only packaged illustrations; request text never selects a filesystem path.
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "wwwroot", "animal-icons"), "*.svg"))
+            app.MapGet("/animal-icons/" + Path.GetFileName(file), () => Results.File(file, "image/svg+xml"));
         IResult Invoke(Func<PackConversations, object?> action)
         {
             if (pack is null) return Results.Json(new { code = "pack-disabled" }, statusCode: 503);

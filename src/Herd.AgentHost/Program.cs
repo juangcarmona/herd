@@ -66,6 +66,11 @@ if (args.Contains("--serve"))
     web.MapGet("/task-card.css", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/task-card.css")), "text/css"));
     web.MapGet("/app.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/app.js")), "text/javascript"));
     web.MapGet("/text-size.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/text-size.js")), "text/javascript"));
+    web.MapGet("/agent-icons.js", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/agent-icons.js")), "text/javascript"));
+    web.MapGet("/agent-icons.css", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/agent-icons.css")), "text/css"));
+    web.MapGet("/animal-icons/LICENSE.txt", () => Results.Content(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wwwroot/animal-icons/LICENSE.txt")), "text/plain"));
+    foreach (var file in Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "wwwroot", "animal-icons"), "*.svg"))
+        web.MapGet("/animal-icons/" + Path.GetFileName(file), () => Results.File(file, "image/svg+xml"));
     web.MapGet("/api/agent", () => Results.Json(new { name = agent.Name, agent.Nodes, capabilities = agent.RequestedCapabilities,
         state = busy.CurrentCount == 0 ? "working" : "ready", deployment = "isolated-container", budgets = agent.Budgets }, Wire.Json));
     web.MapGet("/api/telemetry", async Task<IResult> (HttpContext context) =>

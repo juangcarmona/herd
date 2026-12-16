@@ -1,0 +1,8 @@
+.avatar.animal-avatar[data-lh-theme] {
+  display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+  width:var(--animal-avatar-size,2rem); height:var(--animal-avatar-size,2rem);
+  padding:var(--lh-space-1); background:var(--lh-surface); color:var(--lh-text);
+  border:1px solid var(--lh-border); border-radius:var(--lh-radius-control);
+  vertical-align:middle;
+}
+.animal-avatar img { display:block; width:100%; height:100%; object-fit:contain; }

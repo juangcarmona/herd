@@ -1,6 +1,7 @@
 import {markdown} from '/operator/pack/markdown.js';
 
 import {createWorkspace} from '/operator/pack/workspace.js';
+import {agentAvatar} from '/agent-icons.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => {const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (cls) node.className = cls; return node;};
@@ -14,7 +15,8 @@ let selected = storedThread();
 let workspace, refreshAgain = false, sending = false, selectionGeneration = 0;
 const drafts = new Map();
 function stashDraft() {drafts.set(selected || 'new',{message:$('message').value,recipient:$('recipient').value});}
-function restoreDraft() {const draft=drafts.get(selected || 'new'); $('message').value=draft?.message || ''; $('recipient').value=draft?.recipient || '';}
+function renderRecipient() {$('recipient-portrait').replaceChildren(agentAvatar($('recipient').value || 'owl'));}
+function restoreDraft() {const draft=drafts.get(selected || 'new'); $('message').value=draft?.message || ''; $('recipient').value=draft?.recipient || ''; renderRecipient();}
 
 let status = null, detail = null, threads = [], pendingMessage = null, createKey = key('thread'), refreshing = false;
 let questionSignature = '', workSignature = '', routineSignature = '';
@@ -56,7 +58,10 @@ function renderConversation() {
     if (existing.has(message.id)) continue;
     const article = el('article', undefined, 'message'); article.dataset.messageId = message.id; article.dataset.kind = message.kind;
     const who = message.agent || (['user','steer','choice'].includes(message.kind) ? 'You' : 'Herd');
-    article.append(el('small', who + ' · ' + new Date(message.at).toLocaleString()));
+    const author = el('div', undefined, 'message-author');
+    if (message.agent) author.append(agentAvatar(message.agent));
+    author.append(el('small', who + ' · ' + new Date(message.at).toLocaleString()));
+    article.append(author);
     if (message.kind === 'answer') {
       const turn = detail.turns.find(turn => turn.id === message.turnId);
       if (turn?.parentId) {
@@ -249,8 +254,13 @@ workspace = createWorkspace({
       const option = el('option',name); option.value = value; $('recipient').append(option);
     }
     $('recipient').value = value;
+    renderRecipient();
   },
 });
+$('recipient').addEventListener('change', renderRecipient);
+renderRecipient();
+const welcome = document.querySelector('.welcome-mark');
+if (welcome) welcome.replaceWith(agentAvatar('owl', 'welcome-mark'));
 $('message').addEventListener('keydown', event => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {event.preventDefault(); $('composer').requestSubmit();}
 });

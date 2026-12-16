@@ -37,3 +37,6 @@
 :root[data-text-size="200"] .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 :root[data-text-size="200"] .brand{margin-left:0;margin-right:0;gap:8px}
 @media(max-width:760px){:root[data-text-size="200"] .metrics{grid-template-columns:1fr}}
+
+.agent-emblem.animal-avatar { --animal-avatar-size:3.4rem; }
+@media(max-width:900px) { .agent-emblem.animal-avatar { --animal-avatar-size:2.6rem; } }

@@ -1,9 +1,10 @@
 # Herd animal icons
 
-Animal Pals is the owner-selected illustration reference. This asset-only branch
+Animal Pals is the owner-selected illustration reference. This directory
 contains the complete 93-animal upstream collection and four Herd extensions:
 97 transparent SVGs on a `0 0 64 64` viewBox, with rounded dark outlines and flat
-colours. It does not change the running console or deploy anything.
+colours. The unified workspace and AgentHost diagnostic pages use these
+illustrations for known agent names. Deployment remains a separate operation.
 
 Open `preview.html` through a static server rooted at this checkout to compare
 all 93 originals, browse their individual SVG links, and compare the four new
@@ -50,8 +51,28 @@ SHA-256. Recompute the recorded hash whenever an illustration changes.
 The matching style uses dark `#26394b` outlines, usually 2 units wide, and the
 original collection's blue, mint, coral, gold, violet, cream and brown palette.
 Keep file names tied to animal types, not individual deployed agent instances.
-When wiring these assets into the console, keep the visible animal name and use
-empty image alt text if the adjacent label already identifies it. On a dark
+The console keeps the visible animal name and uses empty image alt text when
+the adjacent label already identifies it. On a dark
 theme, place the transparent icon on a light semantic surface, as the preview
 does: the original dark outlines and thin insect legs lose contrast directly
 against the night canvas. Keep the SVG itself transparent.
+
+## Application integration
+
+`../agent-icons.js` maps known agent names to packaged portraits. It preserves
+initials for unknown names and when an image fails to load. This mapping never
+changes an agent identity, definition or grant. The seven current agents have
+portraits in the directory, selected-agent details, conversation author labels,
+recipient selector and compatible diagnostic navigation.
+
+Both web hosts copy all 97 SVGs, the shared module and styles, and the CC0 license
+into their build and publish output. Routes serve only packaged SVG filenames;
+the operator transport boundary and bounded asset rate limit also cover these
+resources. The provenance manifest is not a public application endpoint.
+
+Run `python3 run/verify_agent_icons_browser.py` after building the solution to
+exercise an owned local gateway and capture desktop previews under
+`.state/animal-icon-previews/`. Set `PUPPETEER_EXECUTABLE_PATH` if the browser is
+installed outside Puppeteer's default cache. The qualifier checks all 97 served
+file hashes, seven portraits, sender/recipient identity, both fallbacks and
+text resizing. It makes no real inference or household request.

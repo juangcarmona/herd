@@ -1,3 +1,5 @@
+import {agentAvatar} from '/agent-icons.js';
+
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => {const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (cls) node.className = cls; return node;};
 const roles = {
@@ -74,7 +76,9 @@ export function mountAgents({startChat}) {
       if (version !== selection) return;
       for (const agent of catalog.agents) {
         const card = el('article',undefined,'agent-card');
-        card.append(el('span',agent.name.slice(0,2).toUpperCase(),'avatar'),link(agent.name,{view:'agents',agent:agent.name}));
+        const heading = el('div', undefined, 'agent-card-heading');
+        heading.append(agentAvatar(agent.name),link(agent.name,{view:'agents',agent:agent.name}));
+        card.append(heading);
         card.append(el('p',roles[agent.name] || 'Operator-defined specialist','muted'));
         card.append(el('small',agent.pending ? 'Restart pending' : agent.draft ? 'Draft changes' : agent.running ? 'Deployed' : 'Not activated'));
         if (agent.name === name) card.setAttribute('aria-current','true');
@@ -87,7 +91,9 @@ export function mountAgents({startChat}) {
       const agent = await read('/operator/agents/'+encodeURIComponent(name));
       if (version !== selection) return;
       const definition = JSON.parse(agent.document.manifest);
-      const host = $('agent-detail'); host.replaceChildren(el('h2',name),el('p',roles[name] || 'Operator-defined specialist','muted'));
+      const host = $('agent-detail'), heading = el('div', undefined, 'agent-detail-heading');
+      const description = el('div'); description.append(el('h2',name),el('p',roles[name] || 'Operator-defined specialist','muted'));
+      heading.append(agentAvatar(name),description); host.replaceChildren(heading);
       const actions = el('div',undefined,'agent-actions');
       const talk = el('button','Talk to '+name); talk.type = 'button'; talk.disabled = !deployment.running;
       talk.onclick = () => startChat(name);

@@ -196,6 +196,12 @@ class PackProcessJourney(unittest.TestCase):
         self.assertEqual(home, self.http('/operator/requests')[1], 'Old entry points must serve the same workspace.')
         for asset in ('workspace.js','agents.js','management.html','management.css'):
             self.assertEqual(200, self.http('/operator/pack/'+asset)[0], asset)
+        for asset in ('/agent-icons.js', '/agent-icons.css', '/animal-icons/LICENSE.txt', '/animal-icons/owl.svg'):
+            self.assertEqual(200, self.http(asset)[0], asset)
+            self.assertEqual(403, uds(self.f.socket, asset)[0], 'Agent transport reached operator illustration assets')
+        self.assertIn('<svg', self.http('/animal-icons/owl.svg')[1])
+        self.assertEqual(404, self.http('/animal-icons/unknown.svg')[0])
+        self.assertEqual(404, self.http('/animal-icons/sources.json')[0], 'The static route exposed a non-illustration file')
         self.assertEqual([], self.model.calls)
 
     def test_long_answer_is_retained_without_transport_truncation(self):
