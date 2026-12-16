@@ -23,7 +23,7 @@ try {
     }
   };
   page.on('request', availabilityRequest);
-  await page.goto(url, {waitUntil: 'networkidle0'});
+  await page.goto(url+'#view=activity', {waitUntil: 'networkidle0'});
   await page.waitForFunction(() => document.querySelector('#collaboration-state').textContent.includes('disabled'));
   assert.equal(await page.$eval('#investigation-send', element => element.disabled), true);
   assert.match(await page.$eval('#investigations-title', element => element.textContent), /activity/i);
@@ -196,7 +196,9 @@ try {
   await page.click('.conversation-item[data-request-kind="individual"]');
   await page.waitForSelector('.task-card[data-status="returned"]');
   assert(await page.$('.task-card table'));
-  assert.match(await page.evaluate(()=>location.hash),/^#task=/);
+  assert.equal(await page.evaluate(()=>new URLSearchParams(location.hash.slice(1)).get('view')),'activity');
+  assert.equal(await page.evaluate(()=>new URLSearchParams(location.hash.slice(1)).get('task')),
+    await page.$eval('#conversation-messages',element=>element.dataset.taskId));
   await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.task-card[data-status="returned"]');
   await page.screenshot({path:'.state/collaboration-previews/shared-history.png',fullPage:true});
   await page.goto(url+selectedHash,{waitUntil:'networkidle0'});
