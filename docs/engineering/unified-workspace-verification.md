@@ -110,8 +110,20 @@ with the application. Compatibility projects and historical evidence retain thei
 callers and contracts. Local `.codex-attachments` are ignored, with their files
 preserved. The generated editor bundle was rebuilt from the cleaned source.
 
-The additional manual console qualification exposed a test that asserted a restored
-answer synchronously after clicking server history. It now waits for the response
-and verifies its table. This changes the qualifier only. The corrected application
-already passed hosted run `49859618027`, including all required browser and container
-journeys; the follow-up head receives its own hosted checks.
+The additional manual console qualification required waiting for an asynchronous
+history read. Diagnostic hit testing then showed that, with five agents, the sidebar
+footer covered the history button. Follow-up self-review of
+`f43c5b0ed7d4b7a25a6fab54c83e68bc245f43e4` covers the scrollable sidebar and
+the new pointer-hit assertion. The owned five-container qualifier passed, including
+server-history recovery, safe markdown, failed-draft recovery, keyboard tabs,
+desktop/mobile layouts, identity isolation and restart persistence. Zero real GPU
+requests were made; temporary containers and their image tags were removed.
+
+Hosted run `49859618027` passed all required journeys on the earlier corrected
+application. Run `49861576165` then exposed an existing one-second timing assumption
+in the collaboration test: disk work could consume its root deadline before the
+test dereferenced the active ledger result. The bounded-run fixture now allows five
+seconds for setup and waits until its actual recorded deadline before asserting
+cancellation, rejected effects and restart quarantine. Production deadlines are
+unchanged, the separate one-second expired-dispatch test remains, and all 94
+collaboration assertions passed locally. The final head receives fresh hosted checks.
