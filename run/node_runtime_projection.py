@@ -14,6 +14,7 @@ from pathlib import Path
 
 
 DOCKER = "/usr/bin/docker"
+SYSTEMCTL = "/usr/bin/systemctl"
 SOURCE = "local-runtime-projection"
 FRESHNESS_SECONDS = 30
 MAX_CONFIG_BYTES = 16 * 1024
@@ -24,6 +25,11 @@ SAFE_RUNTIME_ID = re.compile(r"[A-Za-z0-9._:-]{1,128}\Z")
 CONTAINER_ID = re.compile(r"[0-9a-f]{12,64}\Z")
 PILOT_CONTAINERS = {"domusmind", "homeassistant", "mqtt", "zigbee2mqtt", "unbound"}
 CONTAINER_STATES = {"running": "active", "exited": "inactive", "created": "inactive", "dead": "failed"}
+SYSTEMD_UNITS = {
+    "herd-control-plane.service": ("herd", "herd-control-plane", "system"),
+    "bastion-ai-qwen4-ninfer.service": ("local-ai-inference", "qwen4-inference", "user"),
+}
+SYSTEMD_STATES = {"active": "active", "inactive": "inactive", "failed": "failed"}
 
 
 class ProjectionError(Exception):
@@ -92,20 +98,46 @@ def _read_config(path):
         raise ProjectionError("runtime allowlist size rejected")
     normalized = []
     seen_instances = set()
-    seen_containers = set()
+    seen_sources = set()
     for item in runtimes:
-        if not isinstance(item, dict) or set(item) != {"serviceId", "instanceId", "containerName"}:
+        if not isinstance(item, dict):
             raise ProjectionError("runtime allowlist entry rejected")
-        service_id, instance_id, container_name = (item[key] for key in ("serviceId", "instanceId", "containerName"))
+        service_id, instance_id = item.get("serviceId"), item.get("instanceId")
         if (not isinstance(service_id, str) or not SAFE_AGENT_ID.fullmatch(service_id)
-                or not isinstance(instance_id, str) or not SAFE_AGENT_ID.fullmatch(instance_id)
-                or not isinstance(container_name, str) or container_name not in PILOT_CONTAINERS):
+                or not isinstance(instance_id, str) or not SAFE_AGENT_ID.fullmatch(instance_id)):
             raise ProjectionError("runtime identifier rejected")
-        if instance_id in seen_instances or container_name in seen_containers:
+        if instance_id in seen_instances:
             raise ProjectionError("duplicate runtime allowlist entry")
         seen_instances.add(instance_id)
-        seen_containers.add(container_name)
-        normalized.append({"serviceId": service_id, "instanceId": instance_id, "containerName": container_name})
+        legacy_container = set(item) == {"serviceId", "instanceId", "containerName"}
+        selected_container = set(item) == {"runtimeKind", "serviceId", "instanceId", "containerName"}
+        if legacy_container or selected_container:
+            container_name = item["containerName"]
+            if (selected_container and item["runtimeKind"] != "container"
+                    or not isinstance(container_name, str) or container_name not in PILOT_CONTAINERS):
+                raise ProjectionError("runtime identifier rejected")
+            runtime_kind = "container"
+            source_id = container_name
+        elif set(item) == {"runtimeKind", "serviceId", "instanceId", "unitName"}:
+            unit_name = item["unitName"]
+            if (item["runtimeKind"] != "systemd" or not isinstance(unit_name, str)
+                    or unit_name not in SYSTEMD_UNITS):
+                raise ProjectionError("runtime identifier rejected")
+            if SYSTEMD_UNITS[unit_name][:2] != (service_id, instance_id):
+                raise ProjectionError("systemd selection identity rejected")
+            runtime_kind = "systemd"
+            source_id = unit_name
+        else:
+            raise ProjectionError("runtime allowlist entry rejected")
+        if source_id in seen_sources:
+            raise ProjectionError("duplicate runtime allowlist entry")
+        seen_sources.add(source_id)
+        normalized.append({
+            "serviceId": service_id,
+            "instanceId": instance_id,
+            "runtimeKind": runtime_kind,
+            "sourceId": source_id,
+        })
     return node, output_path, normalized
 
 
@@ -131,15 +163,67 @@ def _inspect(container_name):
     return runtime_id, CONTAINER_STATES.get(raw_state, "unknown")
 
 
+def _inspect_systemd(unit_name):
+    selection = SYSTEMD_UNITS.get(unit_name)
+    if selection is None:
+        return None, "unknown"
+    _, _, manager_scope = selection
+    command = [SYSTEMCTL]
+    env = {"PATH": "/usr/bin:/bin", "LANG": "C"}
+    if manager_scope == "user":
+        uid = os.getuid()
+        runtime_directory = f"/run/user/{uid}"
+        command.extend(["--user"])
+        env["XDG_RUNTIME_DIR"] = runtime_directory
+        env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={runtime_directory}/bus"
+    elif manager_scope == "system":
+        command.append("--system")
+    else:
+        return None, "unknown"
+    command.extend(["show", "--no-pager", "--property=Id", "--property=ActiveState", unit_name])
+    try:
+        result = subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=2, check=False, env=env, close_fds=True,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None, "unknown"
+    output = result.stdout
+    if result.returncode != 0 or len(output) > 256:
+        return None, "unknown"
+    try:
+        lines = output.decode("ascii").split("\n")
+    except UnicodeDecodeError:
+        return None, "unknown"
+    if lines and lines[-1] == "":
+        lines.pop()
+    properties = {}
+    for line in lines:
+        if line.count("=") != 1:
+            return None, "unknown"
+        key, value = line.split("=", 1)
+        if key not in {"Id", "ActiveState"} or key in properties:
+            return None, "unknown"
+        properties[key] = value
+    if len(properties) != 2 or properties.get("Id") != unit_name:
+        return None, "unknown"
+    state = SYSTEMD_STATES.get(properties["ActiveState"], "unknown")
+    return (unit_name, state) if state != "unknown" else (None, "unknown")
+
+
 def _projection(node, runtimes):
     records = []
     for item in runtimes:
-        runtime_id, state = _inspect(item["containerName"])
+        if item["runtimeKind"] == "systemd":
+            runtime_id, state = _inspect_systemd(item["sourceId"])
+        else:
+            runtime_id, state = _inspect(item["sourceId"])
         records.append({
             "serviceId": item["serviceId"],
             "instanceId": item["instanceId"],
             "node": node,
-            "runtimeKind": "container",
+            "runtimeKind": item["runtimeKind"],
             "runtimeId": runtime_id,
             "state": state,
             "evidenceSource": SOURCE,
