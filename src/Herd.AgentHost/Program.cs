@@ -198,8 +198,7 @@ if (args.Contains("--serve"))
     var worker = nativeOnly ? Task.CompletedTask :
         new CollaborationWorker(startup, agent, description.Instructions, state, busy, description.Skills)
             .RunAsync(web.Lifetime.ApplicationStopping);
-    var packWorker = nativeOnly ? Task.CompletedTask :
-        new PackWorker(startup, description, state, busy).RunAsync(web.Lifetime.ApplicationStopping);
+    var packWorker = new PackWorker(startup, description, state, busy).RunAsync(web.Lifetime.ApplicationStopping);
     try { await web.RunAsync(); }
     finally
     {
