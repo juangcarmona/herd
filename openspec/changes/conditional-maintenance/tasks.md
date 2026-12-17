@@ -15,16 +15,18 @@
 
 ## 2. Source implementation
 
-- [ ] Add local monitor, incident transitions, cooldown and bounded durable notification handling.
-- [ ] Add isolated Castor, two fixed typed operations and independent exact-grant enforcement.
-- [ ] Implement private-policy candidate planning, current-pressure checks, safe bounded deletion and truthful receipts.
-- [ ] Add timer templates while preserving the daily summary and documenting the thirty-minute collector.
+- [x] Add local monitor, incident transitions, cooldown and bounded durable notification handling.
+- [x] Add isolated Castor, two fixed typed operations and independent exact-grant enforcement.
+- [x] Implement private-policy candidate planning, current-pressure checks, safe bounded deletion and truthful receipts.
+- [x] Add timer templates while preserving the daily summary and documenting the thirty-minute collector.
 
 ## 3. Verification and supervised qualification
 
-- [ ] Verify ordinary ticks, unchanged incidents, denied candidates, active files, traversal races, budgets and interrupted effects with deterministic fixtures.
+- [x] Verify ordinary ticks, unchanged incidents, denied candidates, active files, traversal races, budgets and interrupted effects with deterministic fixtures.
 - [ ] Run the complete repository gate and focused end-to-end fixtures; record exact revision and review evidence.
 - [ ] Inventory current Bastion pressure and approved generated temporary roots; prepare private recovery material.
 - [ ] Activate the exact reviewed runtime and timer scope under owner authorization; preserve inference serving.
 - [ ] Observe a real pressure-triggered Suri assessment, permitted Castor effects, post-check and the existing paired-group Telegram outcome. Record actual limitations and remaining pressure.
-- [ ] Verify current ProductShape/OpenSpec citations and update this checklist only from actual evidence.
+- [x] Verify current ProductShape/OpenSpec citations and update this checklist only from actual evidence.
+
+Source review: [revision-bound record](../../../docs/engineering/conditional-maintenance-review.md). The complete gate and supervised runtime tasks remain open until their own evidence is recorded.
