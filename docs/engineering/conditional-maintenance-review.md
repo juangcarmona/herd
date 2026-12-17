@@ -120,6 +120,13 @@ native plan/cleanup with no additional inference. All five endpoint cases passed
 No real cleanup, household request or GPU call was used for this qualification.
 The complete gate is recorded separately for the final candidate.
 
+The existing unit case assumed that a maintenance-only pack worker returned
+without checking pack status. With conversation support that assumption caused
+an indefinite retry against its unconfigured HTTP client. It now supplies an owned
+disabled-pack response and asserts that only `GET /pack/status` occurs. Model-tool
+exclusion, denied maintenance calls and the investigation-worker restriction remain
+asserted; the endpoint case separately exercises enabled conversation processing.
+
 Local verification initially encountered a full root filesystem. Only this task's
 generated dependencies were removed; matching installed dependencies were reused,
 and build outputs were staged on private temporary storage. A missing relative

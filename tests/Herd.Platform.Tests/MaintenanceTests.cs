@@ -70,9 +70,12 @@ static class MaintenanceTests
             }
             using var workerGate = new SemaphoreSlim(1);
             var description = new AgentDescription(definition, "Native fixture");
-            await new PackWorker(toolClient, description, directory, workerGate).RunAsync(default);
+            using var disabledPack = new DisabledPackHandler();
+            using var packClient = new HttpClient(disabledPack) { BaseAddress = new Uri("http://owned.invalid") };
+            await new PackWorker(packClient, description, directory, workerGate).RunAsync(default);
+            Check(disabledPack.Requests.SequenceEqual(["GET /pack/status"]), "Disabled pack started native-agent work");
             await new CollaborationWorker(toolClient, definition, "Native fixture", directory, workerGate).RunAsync(default);
-            Check(true, "Native-only agents entered background model workers");
+            Check(true, "Maintenance-only agent entered the investigation worker");
         }
         var principal = new Principal(62103, "castor", "agent", [
             new(TemporaryMaintenance.Plan, "bastion", TemporaryMaintenance.Resource),
@@ -136,6 +139,17 @@ static class MaintenanceTests
         Check(ledger.Get(ticket.ExecutionId, principal.Name) is null, "Maintenance run did not close");
         Console.WriteLine($"PASS: {checks} conditional maintenance adapter and independent-policy assertions.");
         return checks;
+    }
+
+    private sealed class DisabledPackHandler : HttpMessageHandler
+    {
+        public List<string> Requests { get; } = [];
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
+        {
+            Requests.Add(request.Method + " " + request.RequestUri!.AbsolutePath);
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) {
+                Content = new StringContent("{\"enabled\":false}") });
+        }
     }
 
     private sealed class CountingMaintenanceAdapter : ICapabilityAdapter
