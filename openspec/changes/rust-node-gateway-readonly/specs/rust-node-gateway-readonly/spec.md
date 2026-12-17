@@ -8,6 +8,8 @@ The candidate SHALL allow an agent request authenticated by Herd’s real gatewa
 
 <!-- pdac:cite id="BR-EXACT-GRANTS" digest="sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8" -->
 
+<!-- pdac:cite id="FR-NODE-RUNTIME-OBSERVATIONS" digest="sha256:a25a30d09b35fdce7e1f4ae5d135ee8dd246721333aa7c3caf1e677c770f772c" -->
+
 #### Scenario: Operator initiates an authorized agent read
 - **GIVEN** one enrolled node, an exact central grant and an independent matching node-local grant for a selected inventory resource
 - **WHEN** an operator asks an authorized agent for that resource through existing Herd interaction surfaces
@@ -57,14 +59,15 @@ The candidate SHALL allow an agent request authenticated by Herd’s real gatewa
 - **THEN** current admission denies the replay without returning cached sample data or executing the source read
 
 #### Scenario: Stale or saturated state denies continuous operation
-- **GIVEN** the source sample is stale, or bounded ingestion reaches its 8,192 remembered-ID capacity
-- **WHEN** a caller requests a current observation or a further item is ingested
+- **GIVEN** the source sample is stale, or bounded pending, replay or receipt state reaches its configured capacity
+- **WHEN** a caller requests a current observation or another request is admitted
 - **THEN** stale evidence is surfaced as stale/unknown and never as fresh
-- **AND** saturation is explicit and ingestion fails closed until an operator-controlled rotation procedure is approved
-- **AND** continuous pilot qualification is blocked until saturation and rotation are exercised
+- **AND** saturation is explicit and admission fails closed without evicting valid replay reservations
+- **AND** continuous pilot qualification is blocked until receipt retention and rotation are exercised
+- **AND** legacy EdgeBatch ingestion retains its separate 8,192 remembered-ID fail-closed bound
 
 #### Scenario: No broader service or actuation access
-- **GIVEN** a request targets SonarQube quality APIs, Home Assistant, a command, mutation, arbitrary path or arbitrary endpoint
+- **GIVEN** a request targets an application API, Home Assistant, a command, mutation, arbitrary path or arbitrary endpoint
 - **WHEN** the candidate validates its request
 - **THEN** it rejects the request because it is outside the selected host/systemd/container inventory read surface
 - **AND** it invokes no service API, connector, shell or mutation path

@@ -69,3 +69,21 @@ real bounded incident/notification cycle under that policy. Source approval and
 local apply do not prove review, merge, activation, real cleanup or message delivery;
 those require revision-bound evidence. Broader repairs, Docker/worktree cleanup,
 provider changes and inference reconfiguration remain excluded.
+
+## Node Home observations — owner-approved bounded increment
+
+On 2026-12-17 the owner approved the explained Node Home first slice with
+“apruebo este alcance” and explicitly authorized “incorporarlo al modelo del
+producto para continuar con la implementación”.
+[CHG-NODE-RUNTIME-OBSERVATIONS](../product/changes/completed/chg-node-runtime-observations/change.md)
+was overlay-validated, previewed and applied through the installed ProductShape
+CLI. The approved scope is read-only host and selected runtime observations,
+machine certificates, and independent central plus node-local permissions.
+Home Assistant retains its private connector boundary. The owner excluded
+project-quality integration from this delivery.
+
+[ADR 013](../architecture/09-architecture-decisions/013-readonly-node-gateway.md)
+bounds the isolated source experiment. Human merge, real Node Home installation,
+operational enrollment/renewal, the real inventory producer, live grants and
+continuous operation remain separate gates. This approval creates no mutation or
+general remote-command authority.

@@ -1,4 +1,8 @@
 use serde::Serialize;
+mod connect;
+mod config;
+mod protocol;
+mod runtime;
 use std::{
     env,
     fs::File,
@@ -29,9 +33,16 @@ struct HostSample {
 
 fn main() {
     match parse_args(env::args().skip(1)) {
-        Ok(()) => (),
+        Ok(Mode::Local) => (),
+        Ok(Mode::Connect(path)) => {
+            if let Err(error) = connect::run(std::path::Path::new(&path)) {
+                eprintln!("node observer failed: {error}");
+                std::process::exit(1);
+            }
+            return;
+        }
         Err(()) => {
-            eprintln!("invalid arguments; use --once");
+            eprintln!("invalid arguments; use --once or --connect-once --config /absolute/path");
             std::process::exit(2);
         }
     }
@@ -50,15 +61,16 @@ fn main() {
     }
 }
 
-fn parse_args(args: impl Iterator<Item = String>) -> Result<(), ()> {
-    let mut once = false;
-    for arg in args {
-        match arg.as_str() {
-            "--once" if !once => once = true,
-            _ => return Err(()),
-        }
+enum Mode { Local, Connect(String) }
+
+fn parse_args(args: impl Iterator<Item = String>) -> Result<Mode, ()> {
+    let args: Vec<String> = args.collect();
+    match args.as_slice() {
+        [once] if once == "--once" => Ok(Mode::Local),
+        [connect, config, path] if connect == "--connect-once" && config == "--config"
+            && std::path::Path::new(path).is_absolute() => Ok(Mode::Connect(path.clone())),
+        _ => Err(()),
     }
-    if once { Ok(()) } else { Err(()) }
 }
 
 fn sample() -> Result<Output, ()> {
@@ -137,6 +149,13 @@ fn parse_memory(text: &str, key: &str) -> Option<u64> {
         }
     }
     found
+}
+
+#[test]
+fn connect_mode_requires_absolute_config_and_rejects_removed_option() {
+    assert!(parse_args(["--connect-once", "--config", "relative.json"].map(str::to_string).into_iter()).is_err());
+    assert!(parse_args(["--sonarqube"].map(str::to_string).into_iter()).is_err());
+    assert!(matches!(parse_args(["--connect-once", "--config", "/etc/herd/node.json"].map(str::to_string).into_iter()), Ok(Mode::Connect(_))));
 }
 
 #[cfg(test)]

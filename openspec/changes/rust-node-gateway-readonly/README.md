@@ -1,3 +1,4 @@
 # rust-node-gateway-readonly
 
-Proposed delivery contract for the first isolated Rust node gateway
+Owner-approved Node Home read-only scope; isolated source qualification in progress.
+Product Change applied in the working branch. No remote installation or live grant change.

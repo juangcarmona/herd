@@ -13,5 +13,6 @@
     <Project Path="tests/Herd.Collaboration.Tests/Herd.Collaboration.Tests.csproj" />
     <Project Path="tests/Herd.Pack.Tests/Herd.Pack.Tests.csproj" />
     <Project Path="tests/Herd.Platform.Tests/Herd.Platform.Tests.csproj" />
+    <Project Path="tests/Herd.NodeGateway.Tests/Herd.NodeGateway.Tests.csproj" />
   </Folder>
 </Solution>

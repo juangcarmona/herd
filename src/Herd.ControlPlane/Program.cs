@@ -2,6 +2,7 @@ using Herd.Contracts;
 using Herd.Core;
 using Microsoft.AspNetCore.Connections.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.AspNetCore.Server.Kestrel.Https;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -42,7 +43,8 @@ using var collaboration = config.Collaboration?.Enabled == true ? new Collaborat
 var telemetry = new InferenceTelemetry(store);
 var taskHistory = new TaskHistory(store, ledger, telemetry);
 var pack = config.Pack?.Enabled == true ? new PackConversations(store, ledger, config, name => manifests.GetValueOrDefault(name), telemetry) : null;
-var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config), config);
+var nodeReads = config.NodeGateway is null ? null : new NodeReadCoordinator(config.NodeGateway);
+var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config), config, nodeReads);
 var edges = new EdgeRegistry(store);
 await using var admission = new Admission(config.InferenceConcurrency, config.QueueCapacity);
 using var upstream = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
@@ -98,6 +100,21 @@ builder.WebHost.ConfigureKestrel(k =>
     k.Limits.MaxRequestBodySize = 262144; k.Limits.MaxConcurrentConnections = 32;
     k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
     if (operatorHost is not null) k.Listen(System.Net.IPAddress.Parse(operatorHost), 17640);
+    if (config.NodeGateway is { } nodeConfig)
+    {
+        var certificate = NodeGatewaySecurity.LoadServerCertificate(nodeConfig);
+        k.Listen(System.Net.IPAddress.Parse(nodeConfig.ListenAddress), nodeConfig.Port, listen =>
+        {
+            listen.Protocols = HttpProtocols.Http1;
+            listen.UseHttps(https =>
+            {
+                https.ServerCertificate = certificate;
+                https.HandshakeTimeout = TimeSpan.FromSeconds(2);
+                https.ClientCertificateMode = ClientCertificateMode.RequireCertificate;
+                https.ClientCertificateValidation = (client, _, _) => NodeGatewaySecurity.ValidateClientCertificate(nodeConfig, client);
+            });
+        });
+    }
     k.ListenUnixSocket(config.SocketPath, listen =>
     {
         listen.Protocols = HttpProtocols.Http1;
@@ -110,8 +127,53 @@ builder.WebHost.ConfigureKestrel(k =>
     });
 });
 var app = builder.Build();
+async Task<string> ReadNodeBody(HttpContext context, CancellationToken cancellationToken)
+{
+    using var body = new MemoryStream();
+    var buffer = new byte[4096];
+    while (true)
+    {
+        int read = await context.Request.Body.ReadAsync(buffer, cancellationToken);
+        if (read == 0) break;
+        if (body.Length + read > NodeReadProtocol.ResultBytes) throw new InvalidDataException("Node result exceeds limit.");
+        body.Write(buffer, 0, read);
+    }
+    return new System.Text.UTF8Encoding(false, true).GetString(body.ToArray());
+}
 app.Use(async (context, next) =>
 {
+    if (config.NodeGateway is { } nodeConfig && context.Connection.LocalPort == nodeConfig.Port)
+    {
+        try
+        {
+            var certificate = await context.Connection.GetClientCertificateAsync();
+            if (certificate is null) { context.Response.StatusCode = 403; return; }
+            _ = NodeGatewaySecurity.MatchCertificate(nodeConfig, certificate);
+            if (context.Request.Method == "GET" && context.Request.Path == "/node/v1/poll" &&
+                context.Request.QueryString == QueryString.Empty && context.Request.ContentLength is null or 0 &&
+                !context.Request.Headers.ContainsKey("Transfer-Encoding"))
+            {
+                var poll = nodeReads!.Poll(certificate);
+                await context.Response.WriteAsJsonAsync(poll, Wire.Json, context.RequestAborted);
+                return;
+            }
+            if (context.Request.Method == "POST" && context.Request.Path == "/node/v1/result" && context.Request.QueryString == QueryString.Empty)
+            {
+                using var bodyTimeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+                bodyTimeout.CancelAfter(TimeSpan.FromMilliseconds(NodeReadProtocol.DeadlineMilliseconds));
+                var reply = Wire.Parse<NodeReadReply>(await ReadNodeBody(context, bodyTimeout.Token));
+                context.Response.StatusCode = nodeReads!.Complete(certificate, reply) ? 200 : 403;
+                return;
+            }
+            context.Response.StatusCode = 404;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidDataException or System.Security.Cryptography.CryptographicException)
+        { context.Response.StatusCode = 403; }
+        catch (Exception ex) when (ex is JsonException or DecoderFallbackException)
+        { context.Response.StatusCode = 400; }
+        catch (OperationCanceledException) { context.Response.StatusCode = 408; }
+        return;
+    }
     var peer = context.Features.Get<PeerIdentity>();
     // The operator listener is an explicitly enabled trusted-LAN control surface.
     // Agent UIDs can never use these endpoints through their Unix transport.
@@ -313,7 +375,12 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
         : Results.Text(result, "application/json");
 });
 await app.StartAsync();
-if (app.Urls.Any(url => !url.StartsWith("http://unix:", StringComparison.Ordinal) && url != "http://" + operatorHost + ":17640")) throw new InvalidOperationException("Unexpected listener.");
+var nodeAuthority = config.NodeGateway is { } configuredNode
+    ? new UriBuilder("https", System.Net.IPAddress.Parse(configuredNode.ListenAddress).ToString(), configuredNode.Port)
+        .Uri.GetLeftPart(UriPartial.Authority) : null;
+if (app.Urls.Any(url => !url.StartsWith("http://unix:", StringComparison.Ordinal) &&
+    url != "http://" + operatorHost + ":17640" && url != nodeAuthority))
+    throw new InvalidOperationException("Unexpected listener.");
 if (OperatingSystem.IsLinux()) File.SetUnixFileMode(config.SocketPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite);
 await app.WaitForShutdownAsync();
 

@@ -1,5 +1,13 @@
 # Implementation and qualification status
 
+The owner approved and authorized application of the Node Home read-only product
+scope on 2026-12-17. This branch applies `CHG-NODE-RUNTIME-OBSERVATIONS` and develops
+an isolated Rust node gateway source experiment with machine certificates and
+independent central/local grants. See
+[ADR 013](../architecture/09-architecture-decisions/013-readonly-node-gateway.md).
+Real Node Home installation, enrollment, runtime projection production, live
+grants and continuous operation remain unqualified and inactive.
+
 The conditional-maintenance source candidate separates a one-minute local monitor,
 incident-driven Suri assessment and independently authorized deterministic Castor
 cleanup. The network collector moves to thirty minutes; daily Suri summaries remain.

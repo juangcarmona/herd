@@ -2,7 +2,7 @@
 id: CHG-NODE-RUNTIME-OBSERVATIONS
 type: product-change
 title: 'Observe scoped node and runtime inventory through enrolled gateways'
-status: draft
+status: applied
 base-revision: 'c41eb90fec8381073203130892ad79629d334314'
 operations:
   add:
@@ -28,14 +28,15 @@ distinct. Missing, stale or unavailable evidence remains explicit.
 
 ## Rationale
 
-The owner corrected Herd #42 on 2026-12-17 and approved the explained direction
-with "OK, perfecto" before requesting Luna agents to continue. This records
-directional intent, not approval of these newly authored artifacts or permission
-to apply them. The previous SonarQube API adapter confused project-quality
-integration with infrastructure observation. SonarQube analysis belongs to
-Lighthouse and Lighthouse Control Center; a node can observe its runtime like
-other explicitly selected containers or services. Rust is the selected gateway
-implementation direction, while the product contract remains about outcomes.
+On 2026-12-17 the owner explicitly approved this explained scope and authorized
+incorporating it into the product model to continue implementation: "apruebo este
+alcance" and "te autorizo a incorporarlo al modelo del producto". Node Home is
+the first target; the first delivery is read-only host and selected runtime
+observation, with per-node certificates and central plus node-local permissions.
+Rust is the selected implementation direction. Home Assistant retains its private
+connectors. Project-quality services are outside this delivery and need no further
+integration work here. This authorization covers local product apply and source
+implementation, not a remote installation, live grant change or mutation.
 
 ## Affected Product Areas
 
@@ -61,9 +62,8 @@ does not imply application readiness, runner eligibility or project quality.
 
 ## Out of Scope
 
-Applying this proposal, accepting ADRs, remote installation, real grant changes,
-mutations, arbitrary commands, Docker administration, application business APIs,
-Home Assistant entity reads/actions, DomusMind household integration, SonarQube
-project analysis and Lighthouse Control Center reporting. Existing HA connections
+Remote installation, real grant changes, mutations, arbitrary commands, Docker
+administration, application business APIs, Home Assistant entity reads/actions,
+DomusMind household integration and project-quality reporting. Existing HA connections
 and household authorization retain their own contracts and delivery tracks.
 

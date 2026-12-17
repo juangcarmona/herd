@@ -12,12 +12,15 @@ public sealed class Gateway
     private readonly ICapabilityAdapter simulation;
     private readonly RuntimeConfig? config;
     private readonly DomusMindAgendaAdapter? domusMind;
+    private readonly NodeReadCoordinator? nodeReads;
     private readonly Dictionary<string, Receipt> receipts;
     private readonly SemaphoreSlim gate = new(1);
-    public Gateway(StateStore store, ExecutionLedger ledger, ICapabilityAdapter adapter, RuntimeConfig? config = null)
+    public Gateway(StateStore store, ExecutionLedger ledger, ICapabilityAdapter adapter, RuntimeConfig? config = null,
+        NodeReadCoordinator? nodeReads = null)
     {
         this.store = store; this.ledger = ledger; this.adapter = adapter;
         this.config = config;
+        this.nodeReads = nodeReads;
         domusMind = config is null ? null : new DomusMindAgendaAdapter(config);
         simulation = new SimulatedAdapter(store);
         receipts = store.Read("receipts.json", new Dictionary<string, Receipt>());
@@ -70,7 +73,8 @@ public sealed class Gateway
             var key = p.Name + ":" + r.IdempotencyKey;
             var fingerprint = StateStore.Digest(JsonSerializer.Serialize(r, Wire.Json));
             if (receipts.TryGetValue(key, out var previous))
-                return DomusMindReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-domusmind-authorization-required") :
+                return NodeReadProtocol.Capability == r.Capability ? End(Decision.PreconditionFailed, "fresh-node-authorization-required") :
+                    DomusMindReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-domusmind-authorization-required") :
                     HomeAssistantReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-household-authorization-required") :
                     previous.Fingerprint == fingerprint ? End(previous.Result.Status, "idempotent-replay", previous.Result.Data)
                     : End(Decision.Denied, "idempotency-conflict");
@@ -86,12 +90,15 @@ public sealed class Gateway
             timeout.CancelAfter(r.Deadline - DateTimeOffset.UtcNow);
             try
             {
-                var data = DomusMindReads.Handles(r.Capability)
+                var data = r.Capability == NodeReadProtocol.Capability
+                    ? await (nodeReads ?? throw new InvalidDataException("Node gateway is disabled.")).Invoke(p, r, timeout.Token)
+                    : DomusMindReads.Handles(r.Capability)
                     ? await (domusMind ?? throw new InvalidDataException("DomusMind connection not configured.")).Invoke(p, r, timeout.Token)
                     : await (r.Capability == "simulation.incident.resolve" ? simulation : adapter).Invoke(r, timeout.Token);
                 result = End(Decision.Executed, "adapter-completed", data);
             }
             catch (DomusMindReadException e) { result = End(e.Decision, e.Code); }
+            catch (NodeReadException e) { result = End(e.Decision, e.Code); }
             catch (Exception e) when (DomusMindReads.Handles(r.Capability) && e is HttpRequestException)
             { result = End(Decision.ExecutionFailed, "domusmind-source-unavailable"); }
             catch (Exception e) when (DomusMindReads.Handles(r.Capability) &&
@@ -102,7 +109,7 @@ public sealed class Gateway
             catch (Exception ex) when (ex is IOException or InvalidOperationException or JsonException)
             { result = End(Decision.ExecutionFailed, "adapter-unavailable"); }
             // Do not retain family payloads or replay stale evidence after a delegated grant is revoked.
-            receipts[key] = new(fingerprint, DomusMindReads.Handles(r.Capability) || HomeAssistantReads.Handles(r.Capability) ? result with { Data = null } : result);
+            receipts[key] = new(fingerprint, NodeReadProtocol.Capability == r.Capability || DomusMindReads.Handles(r.Capability) || HomeAssistantReads.Handles(r.Capability) ? result with { Data = null } : result);
             store.Write("receipts.json", receipts); return result;
         }
         finally { gate.Release(); }

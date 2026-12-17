@@ -1,57 +1,65 @@
-# Local Rust node observer experiment
+# Rust node observer experiment
 
-Rust is the owner's selected language for the next lightweight observer experiment.
-This one-shot Linux executable samples its own host load averages and memory from
-`/proc`, then emits one bounded JSON object. It is an isolated seed for a future
-node gateway: it has no remote Herd transport, authentication or authorization,
-and does not replace `src/Herd.EdgeRuntime` or implement the proposed distributed
-protocol.
+This Linux executable is a source experiment for a read-only NodeHome gateway.
+It samples its own host load and memory from bounded `/proc` reads and can make
+one polled read through outbound, mutually authenticated HTTPS calls to Herd.
+The host/container/systemd status input is a protected local projection file;
+this experiment has no producer for that file and does not query Docker or
+systemd directly. Missing, stale, or invalid projection evidence is reported as
+unknown. This is not a real NodeHome installation or deployment.
 
-The proposed host/container/systemd scope and deployment boundary are described
-in the [contract proposal](../../../docs/architecture/05-building-block-view/node-observer-contract-proposal.md).
-Herd already has a trusted Home Assistant connector. DomusMind's own private
-backend integration remains proposed. SonarQube project quality belongs to
-Lighthouse Control Center; this executable does not query SonarQube.
+## Commands
 
-## Run and verify
-
-Use Rust/Cargo 1.91.1. On a machine with rustup, select it without changing the
-default toolchain:
-
-```sh
-rustup toolchain install 1.91.1 --profile minimal --no-self-update
-RUSTUP_TOOLCHAIN=1.91.1 ./run/check.sh
-```
-
-The full repository check includes locked Rust tests and a release build.
-For focused iteration, run `./run/check_node_observer.sh` with that toolchain.
-Tests use synthetic proc data and do not contact network services or install a
-service.
-
-From the repository root, an operator can sample the current machine:
+Use Rust/Cargo 1.91.1. From the repository root, `--once` prints one local host
+sample:
 
 ```sh
 run/prototypes/node-observer/target/release/herd-node-observer --once
 ```
 
-## Output and bounds
+The one-shot gateway client accepts an absolute protected configuration path:
 
-The single JSON result uses `experimental-local-2`, not Herd's wire schema. This
-revision removes the previous optional SonarQube output and CLI flag. It
-contains a sample time, typed local load averages and total/available memory in
-KiB. A load average is not CPU utilization. Missing or invalid host evidence
-produces a fixed error and nonzero exit; it is never replaced with healthy values.
+```sh
+run/prototypes/node-observer/target/release/herd-node-observer \
+  --connect-once --config /etc/herd/node-observer.json
+```
 
-Proc reads are bounded to 64 KiB. Arguments are validated before sampling, and
-unknown or repeated flags fail. No network access, shell, model, background loop,
-mutation, credential handling, spool or retry is provided.
+The configuration shape is:
 
-## Next boundary
+```json
+{
+  "node": "node-home",
+  "endpoint": "https://gateway.example:7443",
+  "certificateFile": "/etc/herd/node-client.pem",
+  "privateKeyFile": "/etc/herd/node-client-key.pem",
+  "trustCertificateFile": "/etc/herd/gateway-ca.pem",
+  "policyFile": "/etc/herd/node-observer-policy.json",
+  "projectionFile": "/var/lib/herd/node-runtime-projection.json",
+  "replayFile": "/var/lib/herd/node-observer-replay.json"
+}
+```
 
-The [contract proposal](../../../docs/architecture/05-building-block-view/node-observer-contract-proposal.md)
-retains the open product and architecture decisions. Before an agent can use a
-remote observer, qualify the versioned schema, authenticated node enrollment,
-central and independent local grants, deadlines, certificate renewal/revocation,
-freshness and bounded replay/retention. Fleet installation and real grant changes
-require their own explicit authorization. This experiment provides no evidence
-for those paths.
+All paths must be absolute and protected from other-user modification; private
+keys and replay state require owner-only access. The endpoint must be HTTPS with
+an authority only. Policy contains exact local grants and the allowed runtime
+instance IDs, for example `{"grants":[{"originAgent":"suricata","capability":"node.inventory.read","node":"node-home","resource":"inventory"}],"runtimeInstances":["suricata-main"]}`.
+The policy is reloaded around sampling and result submission so revoked access
+fails closed. The client handles one poll and at most one result; it is not a
+daemon. It uses explicit CA roots, validates the server name and chain, presents
+the node certificate, disables redirects and proxies, and applies bounded
+request, response, and time limits.
+
+The optional local projection has shape
+`{"node":"node-home","runtimes":[...]}` using the node gateway runtime
+observation fields. Only selected instance IDs are returned. Entries must be
+fresh and valid; otherwise the selected instance is represented with unknown
+state and unknown evidence, without sampling another source.
+
+## Verification and limits
+
+Run `./run/check_node_observer.sh` from the repository root with Rust/Cargo
+1.91.1 to execute locked crate tests and a release build. Host measurements are
+local observations, not remote execution or general machine inventory. The
+projection is an input boundary only: no Docker socket, shell command, service
+installation, credential deployment, or real NodeHome source producer is part
+of this experiment.

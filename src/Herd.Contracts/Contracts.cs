@@ -55,7 +55,7 @@ public sealed record RuntimeConfig(string SocketPath, string StateDirectory, str
     string CollectorDirectory, string? ObservationFile = null, int InferenceConcurrency = 1, int QueueCapacity = 8, string? DiscoveryConfig = null, CollaborationConfig? Collaboration = null,
     Dictionary<string, HomeAssistantConnection>? HomeAssistant = null, string? ConferenceOpportunitiesFile = null, string? AiNewsFile = null, string? SkillCatalogFile = null,
     Dictionary<string, DomusMindAgendaConnection>? DomusMindAgenda = null, PackConfig? Pack = null,
-    string? MaintenancePolicyFile = null);
+    string? MaintenancePolicyFile = null, NodeGatewayConfig? NodeGateway = null);
 public sealed record BeginRun(string EventId);
 public sealed record RunTicket(string ExecutionId, DateTimeOffset Deadline);
 public sealed record CapabilityRequest(string ExecutionId, string Capability, string Node, string Resource,
