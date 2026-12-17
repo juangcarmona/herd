@@ -17,7 +17,6 @@ internal sealed class PackWorker(HttpClient client, AgentDescription description
 
     public async Task RunAsync(CancellationToken stopping)
     {
-        if (TemporaryMaintenance.NativeOnly(agent)) return;
         bool enabled = false;
         while (!stopping.IsCancellationRequested)
         {

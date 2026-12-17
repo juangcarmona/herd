@@ -165,6 +165,49 @@ print(json.dumps(dict(status=status,executionId=a.execution,planId='fixture-plan
         self.assertEqual(self.model_calls, Model.calls)
         self.assertEqual([], self.recorded_operations())
 
+    def test_pack_conversation_has_no_tools_and_cannot_start_maintenance(self):
+        self.config['pack'] = dict(enabled=True, firstResponder='castor', grants=[], routinesEnabled=False)
+        self.fixture.env.update(HERD_OPERATOR_HOST='127.0.0.1',
+                                HERD_AGENT_CATALOG=str(self.fixture.dir / 'catalog.json'), HERD_ALLOW_APPLY='0')
+        previous, requests = Model.mode, Model.budget_requests
+        Model.mode, Model.budget_requests = 'budget-context', []
+        try:
+            self.restart()
+            def operator(path, payload=None):
+                request = urllib.request.Request('http://127.0.0.1:17640/operator/pack' + path,
+                    data=None if payload is None else json.dumps(payload).encode(),
+                    headers={'Content-Type':'application/json', 'Origin':'http://127.0.0.1:17640'})
+                with urllib.request.urlopen(request, timeout=5) as response:
+                    return json.load(response)
+            thread = operator('/threads', dict(title='Owned advisory conversation', requestKey='owned-castor-thread'))
+            operator('/threads/' + thread['id'] + '/messages',
+                     dict(message='Explain what evidence you need; do not perform maintenance.', requestKey='owned-castor-message'))
+            until = time.monotonic() + 20
+            while time.monotonic() < until:
+                detail = operator('/threads/' + thread['id'])
+                if detail['turns'][0]['status'] not in ('queued', 'running'):
+                    break
+                time.sleep(.2)
+            turn = detail['turns'][0]
+            self.assertEqual('completed', turn['status'], turn)
+            self.assertIn('HERD_OK', turn['answer'])
+            self.assertEqual(1, len(Model.budget_requests))
+            self.assertFalse(Model.budget_requests[0].get('tools'), 'Conversation received maintenance or host tools')
+            self.assertEqual([], self.recorded_operations(), 'Conversation reached the maintenance helper')
+            self.assertEqual(self.model_calls + 1, Model.calls)
+            until = time.monotonic() + 5
+            while time.monotonic() < until:
+                runs = json.loads((self.fixture.dir / 'control/runs.json').read_text())
+                if runs[turn['ticket']['executionId']]['closed']:
+                    break
+                time.sleep(.05)
+            self.assertTrue(runs[turn['ticket']['executionId']]['closed'])
+            self.assertEqual(200, self.invoke({'eventId':'maintenance-after-owned-chat'})[0])
+            self.assertEqual(['plan', 'cleanup'], [item['operation'] for item in self.recorded_operations()])
+            self.assertEqual(self.model_calls + 1, Model.calls, 'Deterministic maintenance invoked inference')
+        finally:
+            Model.mode, Model.budget_requests = previous, requests
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -43,6 +43,21 @@ filesystem. Planning is bound to the admitted execution and expires. Cleanup
 rechecks fresh pressure, candidate identity and limits rather than trusting an
 old plan or a claim that a file is unused.
 
+## Conversations remain separate from maintenance
+
+Castor can answer questions in the shared pack workspace when pack conversations
+are enabled. The conversation worker does not expose maintenance capabilities
+as model tools. Castor's initial definition has no host-read or specialist-consultation
+grants, so it must distinguish general advice from unobserved machine facts.
+A question or model response never invokes the native maintenance endpoint.
+The legacy direct-chat and scheduled assessment paths remain unavailable for this
+maintenance-only capability profile.
+
+Conversation and maintenance work share the existing per-agent lock and execution
+budgets. The source definition allows twelve total runs per hour, a bounded 48 KB
+input and one model iteration for an advisory answer, with no output-token ceiling.
+This changes neither cleanup eligibility nor the independent maintenance policy.
+
 ## Initial policy and exclusions
 
 Initial activation is limited to exact operator-owned generated dependency-cache

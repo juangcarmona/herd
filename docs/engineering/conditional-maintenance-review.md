@@ -90,3 +90,47 @@ analysis, actual cleanup effects and Telegram delivery remain unverified in this
 source review and require a separate deployment receipt. No model-server change,
 broader repair, Docker pruning, worktree deletion or household write is approved
 by this review.
+
+## Castor conversation follow-up (2026-12-17, implementer review)
+
+The deployed `e2674823b218b1dce55e0adcba861d817d35dad2` accepted a pack
+message addressed to Castor, but both service startup and the worker itself skipped
+conversation processing for maintenance-only definitions. The retained turn had no
+claim or execution attempt. The operator subsequently selected conversation support
+with cleanup remaining deterministic. The reported live turn was observed cancelled;
+this follow-up does not resubmit it.
+
+The service now starts Castor's pack worker. Its existing tool projection excludes
+both maintenance capabilities, and the Castor definition grants no source reads or
+specialist consultation. The deterministic endpoint, independent policy, admission,
+per-agent lock and CLI/scheduler restrictions remain in place. Instructions require
+explicitly unknown machine facts instead of invented hardware evidence. The advisory
+input/output and hourly budgets are documented in the runbook; total work is still
+bounded and maintenance shares those limits with conversation.
+
+The implementer used the pinned `write-maintainable-code` and `review-pr` methods
+to trace service startup, tool construction, native execution and the shared lock.
+This follow-up is self-review, distinct from the independent review above. Its exact
+revision and hosted checks are bound in the accompanying PR.
+
+A new case in the existing endpoint fixture failed on the original worker with
+`completed != queued`. It passed after the correction: one synthetic model request,
+no model tools, no maintenance helper effects during conversation, then a completed
+native plan/cleanup with no additional inference. All five endpoint cases passed.
+No real cleanup, household request or GPU call was used for this qualification.
+The complete gate is recorded separately for the final candidate.
+
+The existing unit case assumed that a maintenance-only pack worker returned
+without checking pack status. With conversation support that assumption caused
+an indefinite retry against its unconfigured HTTP client. It now supplies an owned
+disabled-pack response and asserts that only `GET /pack/status` occurs. Model-tool
+exclusion, denied maintenance calls and the investigation-worker restriction remain
+asserted; the endpoint case separately exercises enabled conversation processing.
+
+Local verification initially encountered a full root filesystem. Only this task's
+generated dependencies were removed; matching installed dependencies were reused,
+and build outputs were staged on private temporary storage. A missing relative
+collector link in the staged compatibility layout was corrected before rerunning.
+These setup failures are not source-verification successes. Production replacement,
+live inference qualification and any new hardware-inspection permission remain
+separate decisions.

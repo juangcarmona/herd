@@ -9,9 +9,9 @@
     "maxToolCalls": 2,
     "maxIterations": 1,
     "maxRunSeconds": 180,
-    "maxRunsPerHour": 2,
-    "maxInputBytes": 4096,
-    "maxOutputTokens": 256,
+    "maxRunsPerHour": 12,
+    "maxInputBytes": 48000,
+    "maxOutputTokens": null,
     "maxRetries": 0
   },
   "scheduleSeconds": 21600
