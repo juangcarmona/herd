@@ -1,6 +1,12 @@
 # Minimal node observer runtime evaluation
 
-**Status: proposed evidence; no runtime decision or ADR is accepted.** This is a bounded comparison for the future edge-observer candidate in [the deployment view](README.md). It does not change the existing .NET EdgeRuntime or authorize deployment.
+**Status: benchmark evidence; distributed runtime adoption remains proposed.** This is a bounded comparison for the future edge-observer candidate in [the deployment view](README.md). It does not change the existing .NET EdgeRuntime or authorize deployment.
+
+On 2026-12-17 the owner selected Rust for the next
+[isolated local prototype](../../../run/prototypes/node-observer/README.md).
+The measurements below describe the original minimal benchmark, not that prototype
+with its HTTP/JSON dependencies. Distributed runtime acceptance and deployment
+remain separate.
 
 ## Method
 

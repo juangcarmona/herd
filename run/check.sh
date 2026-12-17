@@ -8,3 +8,4 @@ npm run verify:architecture
 npm run verify:specs
 npm run verify:secrets
 npm run verify:runtime
+./run/check_node_observer.sh

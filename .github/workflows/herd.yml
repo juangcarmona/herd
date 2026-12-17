@@ -29,6 +29,10 @@ jobs:
         with:
           global-json-file: global.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the pinned observer experiment toolchain
+        run: rustup toolchain install 1.91.1 --profile minimal --no-self-update
+      - name: Select the observer experiment toolchain
+        run: echo 'RUSTUP_TOOLCHAIN=1.91.1' >> "$GITHUB_ENV"
       - name: Verify the committed operator bundle
         run: |
           npm run build:operator

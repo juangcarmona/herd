@@ -7,7 +7,7 @@ description: Proposed bounded remote observer and read protocol for issue 42.
 
 **Status: proposed.** This note describes a contract for deterministic Linux
 observers on Bastion, NodeHome, Almorox and EdgeHub. It does not claim distributed
-transport, certificate enrollment, adapter implementations, ProductShape approval
+transport, certificate enrollment, production adapters, ProductShape approval
 or deployment. ADR 005 accepts local edge contracts and explicitly defers
 distributed HTTPS/mTLS. Existing types and names below describe current source;
 italicized `proposed` fields and terms are additions requiring review.
@@ -156,8 +156,10 @@ NodeHome, Almorox and EdgeHub. Herd owns identity-to-agent binding, grants, rece
 and observations; each node owner controls local grants and adapter access;
 Lighthouse Control Center, runner, SonarQube/PostgreSQL and inference operators own
 their source-of-truth status; shared identity/DNS operators own those services.
-Runtime language remains open pending separate measurements of footprint, startup,
-memory, update/security support and operational fit. The
+The owner selected Rust for the next isolated observer prototype on 2026-12-17.
+The [local Rust experiment](../../../run/prototypes/node-observer/README.md)
+implements bounded host and optional loopback SonarQube reads only. This selection
+does not accept the distributed protocol or replace the .NET EdgeRuntime. The
 [runtime evaluation](../07-deployment-view/node-observer-runtime-evaluation.md)
 records the prototype comparison and its limits; it does not qualify this protocol.
 
