@@ -5,10 +5,11 @@ scope on 2026-12-17. This branch applies `CHG-NODE-RUNTIME-OBSERVATIONS` and dev
 an isolated Rust node gateway source experiment with machine certificates and
 independent central/local grants. See
 [ADR 013](../architecture/09-architecture-decisions/013-readonly-node-gateway.md).
-The bounded real Node Home pilot was deployed and verified; continued operator
-resource queries are now being qualified. See the [query runbook](node-resource-queries.md)
-for current enrollment and limits; the old pilot record does not establish access
-to every node.
+Resident read-only clients on Bastion, Node Home and Almorox now return host
+resources through real Suricata chat. Node Home also returns five selected container
+states. Edge Hub remains uninstalled because its kernel cannot enforce the required
+sandbox. See the [query runbook](node-resource-queries.md) for revision-bound evidence,
+user-linger and certificate-lifecycle limits. The four-node rollout is incomplete.
 
 The conditional-maintenance source candidate separates a one-minute local monitor,
 incident-driven Suri assessment and independently authorized deterministic Castor
