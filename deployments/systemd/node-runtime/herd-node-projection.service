@@ -1,0 +1,10 @@
+[Unit]
+Description=Fixed selected Docker state projection (trusted operator producer)
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B %h/.herd-node-runtime/bin/node_runtime_projection.py --config %h/.herd-node-runtime/producer.json --once
+NoNewPrivileges=yes
+UMask=0077
+TimeoutStartSec=15
+MemoryMax=128M
+TasksMax=32

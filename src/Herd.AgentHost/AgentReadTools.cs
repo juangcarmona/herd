@@ -13,9 +13,10 @@ internal static class AgentReadTools
         var household = HouseholdSourceContext.ForTools(agent, sources);
         var tools = HomeAssistantTools.Create(household, ticket, client, ct);
         tools.AddRange(DomusMindTools.Create(household, ticket, client, ct));
+        tools.AddRange(NodeInventoryTools.Create(agent, ticket, client, ct));
         var generic = agent.RequestedCapabilities.Where(capability =>
             !HomeAssistantReads.Handles(capability) && !DomusMindReads.Handles(capability) &&
-            !TemporaryMaintenance.Handles(capability) &&
+            !TemporaryMaintenance.Handles(capability) && capability != NodeReadProtocol.Capability &&
             capability is not (PackConversations.ConsultCapability or PackConversations.QuestionCapability) &&
             (!agent.RequestedCapabilities.Any(HomeAssistantReads.Handles) || capability is not ("homeassistant.entities.read" or "climate.status.read"))).ToHashSet();
         if (generic.Count > 0) tools.Add(AIFunctionFactory.Create(async (

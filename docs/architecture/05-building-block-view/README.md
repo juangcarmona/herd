@@ -82,4 +82,6 @@ trusted read-only connector, private credentials and blocked activation gates.
 
 [Read-only node gateway contract](node-observer-contract-proposal.md) records the
 owner-approved Node Home slice and the isolated Rust source experiment for issue
-#42. Real node enrollment, installation and continuous operation remain deferred.
+#42. The resident client and model-facing inventory tool support per-node resource
+queries; actual enrollment and access are tracked in the
+[query runbook](../../operations/node-resource-queries.md).

@@ -206,7 +206,7 @@ public static class NodeGatewaySecurity
         if (policy.Nodes is null || policy.Nodes.Length > 256 ||
             policy.Nodes.Any(x => !Configuration.IsId(x.Node) || x.CertificateSha256 is null ||
                 !Regex.IsMatch(x.CertificateSha256, "^[0-9a-f]{64}$", RegexOptions.CultureInvariant) ||
-                x.RuntimeInstances is not { Length: > 0 and <= NodeReadProtocol.MaxInstances } ||
+                x.RuntimeInstances is not { Length: <= NodeReadProtocol.MaxInstances } ||
                 x.RuntimeInstances.Any(id => !Configuration.IsId(id)) || x.RuntimeInstances.Distinct(StringComparer.Ordinal).Count() != x.RuntimeInstances.Length) ||
             policy.Nodes.Select(x => x.Node).Distinct(StringComparer.Ordinal).Count() != policy.Nodes.Length ||
             policy.Nodes.Select(x => x.CertificateSha256).Distinct(StringComparer.Ordinal).Count() != policy.Nodes.Length)

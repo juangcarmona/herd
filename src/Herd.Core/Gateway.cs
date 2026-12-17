@@ -4,6 +4,7 @@ using System.Text.Json;
 namespace Herd.Core;
 
 public sealed record Receipt(string Fingerprint, CapabilityResult Result);
+public sealed record NodeReceiptRetention(string Fingerprint, DateTimeOffset RetainUntil);
 public sealed class Gateway
 {
     private readonly StateStore store;
@@ -14,6 +15,7 @@ public sealed class Gateway
     private readonly DomusMindAgendaAdapter? domusMind;
     private readonly NodeReadCoordinator? nodeReads;
     private readonly Dictionary<string, Receipt> receipts;
+    private readonly Dictionary<string, NodeReceiptRetention> nodeReceiptRetention;
     private readonly SemaphoreSlim gate = new(1);
     public Gateway(StateStore store, ExecutionLedger ledger, ICapabilityAdapter adapter, RuntimeConfig? config = null,
         NodeReadCoordinator? nodeReads = null)
@@ -24,6 +26,7 @@ public sealed class Gateway
         domusMind = config is null ? null : new DomusMindAgendaAdapter(config);
         simulation = new SimulatedAdapter(store);
         receipts = store.Read("receipts.json", new Dictionary<string, Receipt>());
+        nodeReceiptRetention = store.Read("node-read-receipt-retention.json", new Dictionary<string, NodeReceiptRetention>());
     }
     public async Task<CapabilityResult> Invoke(Principal p, AgentDefinition a, CapabilityRequest r, CancellationToken ct)
     {
@@ -70,6 +73,24 @@ public sealed class Gateway
                     return End(Decision.Denied, "household-entity-scope-denied");
             }
             else if (r.Arguments.EnumerateObject().Any()) return End(Decision.InvalidRequest, "arguments-not-supported");
+            // Only node reads receive expiry metadata; legacy operation receipts remain untouched.
+            if (r.Capability == NodeReadProtocol.Capability)
+            {
+                var expired = nodeReceiptRetention.Where(x => x.Value.RetainUntil < DateTimeOffset.UtcNow)
+                    .Select(x => x.Key).ToArray();
+                foreach (var old in expired)
+                {
+                    // A crash between the two files must never expire a newer reservation.
+                    if (receipts.TryGetValue(old, out var saved) && saved.Fingerprint == nodeReceiptRetention[old].Fingerprint)
+                        receipts.Remove(old);
+                    nodeReceiptRetention.Remove(old);
+                }
+                if (expired.Length > 0)
+                {
+                    store.Write("receipts.json", receipts);
+                    store.Write("node-read-receipt-retention.json", nodeReceiptRetention);
+                }
+            }
             var key = p.Name + ":" + r.IdempotencyKey;
             var fingerprint = StateStore.Digest(JsonSerializer.Serialize(r, Wire.Json));
             if (receipts.TryGetValue(key, out var previous))
@@ -85,6 +106,11 @@ public sealed class Gateway
             // Persist reservation first: after a crash, never blindly repeat a possibly executed operation.
             receipts[key] = new(fingerprint, new(Decision.ExecutionFailed, "indeterminate-reserved-operation"));
             store.Write("receipts.json", receipts);
+            if (r.Capability == NodeReadProtocol.Capability)
+            {
+                nodeReceiptRetention[key] = new(fingerprint, r.Deadline);
+                store.Write("node-read-receipt-retention.json", nodeReceiptRetention);
+            }
             CapabilityResult result;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct, ledger.Cancellation(r.ExecutionId, p.Name));
             timeout.CancelAfter(r.Deadline - DateTimeOffset.UtcNow);

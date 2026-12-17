@@ -89,6 +89,7 @@ try
         result.GetProperty("sample").GetProperty("runtimes").GetArrayLength() == 2, "typed protected observation envelope returned");
     Check(!coordinator.Complete(clientFromPem, reply), "duplicate or late result rejected");
 
+    await ReceiptRetention.Run(Path.Combine(rootPath, "receipt-retention"));
     Console.WriteLine("Node gateway focused tests passed.");
 }
 finally { Directory.Delete(rootPath, true); }

@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh selected runtime evidence for the Herd node observer
+[Timer]
+OnActiveSec=1s
+OnUnitInactiveSec=5s
+AccuracySec=100ms
+
+[Install]
+WantedBy=timers.target

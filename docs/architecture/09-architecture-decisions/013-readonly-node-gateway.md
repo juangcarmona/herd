@@ -1,6 +1,6 @@
 # ADR 013 — Isolated read-only node gateway
 
-Status: accepted for the source experiment and owner-authorized bounded Node Home pilot.
+Status: accepted for the read-only gateway and owner-authorized resident resource queries.
 Date: 2026-12-17.
 
 ## Authority and boundary
@@ -65,11 +65,11 @@ cached evidence. Gateway receipts for this capability retain no sample payload
 and require fresh admission with a new request. No read is automatically retried.
 
 This separate request/result flow does not use or change legacy `EdgeBatch`
-retention. The legacy 8,192-ID saturation remains fail-closed. A continuous pilot
-also needs a qualified retention/rotation procedure for the gateway's bounded
-receipt store. The supervised pilot checks capacity before admission, uses at
-most ten manual reads, polls without creating receipts while idle, and stops
-automatically after thirty minutes. It does not rotate or delete old receipts.
+retention. Node-read receipts retain a separate fingerprint/deadline journal;
+only expired matching reservations may release capacity, after the original
+capability deadline. Live, mismatched and legacy reservations remain protected.
+The existing 8,192-ID saturation remains fail-closed. The initial supervised
+thirty-minute pilot is retained as historical evidence in its runbook.
 
 ## Alternatives and consequences
 
@@ -77,9 +77,10 @@ SSH and a general command runner would require broad machine authority. Reusing
 the existing local UDS edge transport would conceal a new network identity
 boundary. A broker adds another service without a demonstrated need. Outbound
 HTTPS polling provides a small independently testable boundary for four intended
-machines. A user timer runs the one-shot client every 500 ms during the bounded
-pilot; a separate five-second timer refreshes the projection. No unattended
-agent/model run is introduced. Native execution preserves host root-disk metrics.
+machines. A resident Rust client polls with reused TLS connections and a 500 ms
+healthy delay; failures use bounded backoff. A separate five-second timer refreshes
+Node Home's selected projection. No unattended model run is introduced. Native
+execution preserves host root-disk metrics.
 
 Production CA custody, authorized enrollment/recovery operators, certificate
 lifetimes and renewal/rotation overlap, file ownership across service accounts,
@@ -91,3 +92,26 @@ is not claimed. Replacing a trust anchor requires a reviewed restart;
 this experiment implements no external revocation feed or automatic renewal.
 Home Assistant remains behind its independent private connectors. Actuation is
 future work with separately approved capability contracts.
+
+
+## Continued resource queries authorized by the owner
+
+After the bounded pilot, the owner explicitly requested usable chat queries for
+all four infrastructure nodes. A resident `--connect` client now reuses its TLS
+poll agent, reloads protected inputs each cycle, and backs off on failure. The
+one-shot modes remain available. User services replace the half-second process
+startup timer; ongoing read-only use is no longer limited to thirty minutes.
+Central node-read retention uses a separate fingerprint/deadline journal: only
+matching reservations after their original capability deadline may be pruned.
+Old receipt serialization and all non-node operation reservations remain intact.
+
+AgentHost exposes `ReadNodeInventory(node)` with fixed capability/resource and no
+caller-supplied commands, endpoints or runtime IDs. Host-only enrollment permits
+an empty runtime selection. Distinct nodes require distinct machine certificates
+and exact independent grants. Missing enrollment/access stays explicit.
+
+Bastion has no WireGuard interface. For remote VPN nodes an optional fixed
+`systemd-socket-proxyd` relay binds only Node Home's WireGuard address and forwards
+encrypted TCP to the existing Bastion listener. It does not terminate TLS or
+alter general LAN/VPN routing; the server certificate must include the relay IP
+SAN. Remote enrollment remains contingent on actual authenticated installation.

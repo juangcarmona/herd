@@ -1,0 +1,9 @@
+[Unit]
+Description=Private WireGuard ingress for the Herd node gateway
+[Socket]
+ListenStream=10.10.0.20:17443
+Accept=no
+Backlog=16
+NoDelay=true
+[Install]
+WantedBy=sockets.target

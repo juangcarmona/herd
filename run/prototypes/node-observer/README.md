@@ -24,6 +24,23 @@ run/prototypes/node-observer/target/release/herd-node-observer \
   --connect-once --config /etc/herd/node-observer.json
 ```
 
+For ongoing node resource observations, `--connect` runs a persistent poller:
+
+```sh
+run/prototypes/node-observer/target/release/herd-node-observer \
+  --connect --config /etc/herd/node-observer.json
+```
+
+It polls every 500 ms while healthy and applies an error backoff capped at 30
+seconds. Idle polls produce no repeated output; only state or error transitions
+are logged. Configuration and node policy are reloaded each cycle and checked
+again before result delivery. The poll TLS agent is reused while the endpoint,
+client certificate, key, and trust files remain byte-for-byte unchanged; those
+protected files are still re-read each cycle. Result delivery builds a fresh TLS
+agent with the remaining request deadline. Replay reservations and the two-second
+per-request budget remain in force. `--connect-once` remains available for a
+single poll/result exchange.
+
 The configuration shape is:
 
 ```json
@@ -44,10 +61,9 @@ keys and replay state require owner-only access. The endpoint must be HTTPS with
 an authority only. Policy contains exact local grants and the allowed runtime
 instance IDs, for example `{"grants":[{"originAgent":"suricata","capability":"node.inventory.read","node":"node-home","resource":"inventory"}],"runtimeInstances":["suricata-main"]}`.
 The policy is reloaded around sampling and result submission so revoked access
-fails closed. The client handles one poll and at most one result; it is not a
-daemon. It uses explicit CA roots, validates the server name and chain, presents
-the node certificate, disables redirects and proxies, and applies bounded
-request, response, and time limits.
+fails closed. The client uses explicit CA roots, validates the server name and
+chain, presents the node certificate, disables redirects and proxies, and applies
+bounded request, response, and time limits.
 
 The optional local projection has shape
 `{"node":"node-home","runtimes":[...]}` using the node gateway runtime

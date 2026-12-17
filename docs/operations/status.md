@@ -5,8 +5,10 @@ scope on 2026-12-17. This branch applies `CHG-NODE-RUNTIME-OBSERVATIONS` and dev
 an isolated Rust node gateway source experiment with machine certificates and
 independent central/local grants. See
 [ADR 013](../architecture/09-architecture-decisions/013-readonly-node-gateway.md).
-Real Node Home installation, enrollment, runtime projection production, live
-grants and continuous operation remain unqualified and inactive.
+The bounded real Node Home pilot was deployed and verified; continued operator
+resource queries are now being qualified. See the [query runbook](node-resource-queries.md)
+for current enrollment and limits; the old pilot record does not establish access
+to every node.
 
 The conditional-maintenance source candidate separates a one-minute local monitor,
 incident-driven Suri assessment and independently authorized deterministic Castor

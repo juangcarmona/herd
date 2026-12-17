@@ -85,6 +85,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', required=True)
     parser.add_argument('--executable', required=True)
+    parser.add_argument('--continuous', action='store_true')
     args = parser.parse_args()
     if os.geteuid() == 0:
         parser.error('Non-root observer required')
@@ -120,7 +121,7 @@ def main():
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
     enforce(read, str(executable), str(state), endpoint.port)
-    os.execve(executable, [str(executable), '--connect-once', '--config', str(config_path)], environment)
+    os.execve(executable, [str(executable), '--connect' if args.continuous else '--connect-once', '--config', str(config_path)], environment)
 
 
 if __name__ == '__main__':

@@ -63,7 +63,7 @@ The candidate SHALL allow an agent request authenticated by Herd’s real gatewa
 - **WHEN** a caller requests a current observation or another request is admitted
 - **THEN** stale evidence is surfaced as stale/unknown and never as fresh
 - **AND** saturation is explicit and admission fails closed without evicting valid replay reservations
-- **AND** continuous pilot qualification is blocked until receipt retention and rotation are exercised
+- **AND** expired node-read receipts may release capacity only after the original capability deadline, with a matching persisted request fingerprint; live or legacy reservations remain protected
 - **AND** legacy EdgeBatch ingestion retains its separate 8,192 remembered-ID fail-closed bound
 
 #### Scenario: No broader service or actuation access
@@ -71,3 +71,16 @@ The candidate SHALL allow an agent request authenticated by Herd’s real gatewa
 - **WHEN** the candidate validates its request
 - **THEN** it rejects the request because it is outside the selected host/systemd/container inventory read surface
 - **AND** it invokes no service API, connector, shell or mutation path
+
+
+#### Scenario: Operator asks about several nodes
+- **WHEN** an operator asks Suricata about resources of multiple named nodes
+- **THEN** the model-facing ReadNodeInventory tool binds the fixed capability/resource and issues independent exact node reads
+- **AND** each result retains its node, sample time and explicit unavailable/denied outcome
+- **AND** an enrolled host-only node may have an empty runtime selection without invented services
+
+#### Scenario: Resident client reconnects
+- **WHEN** the supervised resident node client loses its gateway or current policy
+- **THEN** it waits with bounded backoff and never replays an expired request
+- **AND** current protected configuration, credential bytes and local permissions are checked again on subsequent cycles
+- **AND** restarting the client preserves durable replay reservations

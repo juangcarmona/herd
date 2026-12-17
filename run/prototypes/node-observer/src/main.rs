@@ -41,8 +41,12 @@ fn main() {
             }
             return;
         }
+        Ok(Mode::Continuous(path)) => {
+            connect::run_continuous(std::path::Path::new(&path));
+            return;
+        }
         Err(()) => {
-            eprintln!("invalid arguments; use --once or --connect-once --config /absolute/path");
+            eprintln!("invalid arguments; use --once, --connect-once --config /absolute/path, or --connect --config /absolute/path");
             std::process::exit(2);
         }
     }
@@ -61,7 +65,7 @@ fn main() {
     }
 }
 
-enum Mode { Local, Connect(String) }
+enum Mode { Local, Connect(String), Continuous(String) }
 
 fn parse_args(args: impl Iterator<Item = String>) -> Result<Mode, ()> {
     let args: Vec<String> = args.collect();
@@ -69,6 +73,8 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Mode, ()> {
         [once] if once == "--once" => Ok(Mode::Local),
         [connect, config, path] if connect == "--connect-once" && config == "--config"
             && std::path::Path::new(path).is_absolute() => Ok(Mode::Connect(path.clone())),
+        [connect, config, path] if connect == "--connect" && config == "--config"
+            && std::path::Path::new(path).is_absolute() => Ok(Mode::Continuous(path.clone())),
         _ => Err(()),
     }
 }
@@ -156,6 +162,7 @@ fn connect_mode_requires_absolute_config_and_rejects_removed_option() {
     assert!(parse_args(["--connect-once", "--config", "relative.json"].map(str::to_string).into_iter()).is_err());
     assert!(parse_args(["--sonarqube"].map(str::to_string).into_iter()).is_err());
     assert!(matches!(parse_args(["--connect-once", "--config", "/etc/herd/node.json"].map(str::to_string).into_iter()), Ok(Mode::Connect(_))));
+    assert!(matches!(parse_args(["--connect", "--config", "/etc/herd/node.json"].map(str::to_string).into_iter()), Ok(Mode::Continuous(_))));
 }
 
 #[cfg(test)]

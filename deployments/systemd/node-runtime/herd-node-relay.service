@@ -1,0 +1,10 @@
+[Unit]
+Description=Fixed encrypted node-gateway TCP relay (Node Home only)
+Requires=herd-node-relay.socket
+After=herd-node-relay.socket
+[Service]
+Type=notify
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --connections-max=32 192.168.0.3:17443
+NoNewPrivileges=yes
+MemoryMax=32M
+TasksMax=8

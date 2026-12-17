@@ -2,6 +2,8 @@
 import concurrent.futures
 import hashlib
 import http.client
+import http.server
+import threading
 import json
 import os
 from pathlib import Path
@@ -27,7 +29,8 @@ def private_json(path, value):
 
 
 class NodeFixture:
-    def __init__(self):
+    def __init__(self, model_endpoint=None):
+        self.model_endpoint = model_endpoint
         self.temp = tempfile.TemporaryDirectory(prefix='herd-node-tls-', dir='/tmp')
         self.dir = Path(self.temp.name)
         self.process = None
@@ -84,7 +87,7 @@ class NodeFixture:
         manifest.update(nodes=['node-home'], requestedCapabilities=[CAP])
         private_json(manifest_path, manifest)
         config = json.loads((ROOT / 'config/runtime.example.json').read_text())
-        config['inferenceProfiles']['local']['endpoint'] = 'http://127.0.0.1:1/v1'
+        config['inferenceProfiles']['local']['endpoint'] = self.model_endpoint or 'http://127.0.0.1:1/v1'
         config.update(socketPath=str(self.socket), stateDirectory=str(self.dir / 'control'),
                       agentsDirectory=str(agents), collectorDirectory=str(ROOT / 'src/collector'))
         config['principals'] = [{'uid': os.getuid(), 'name': 'suricata', 'kind': 'agent',
@@ -216,6 +219,63 @@ class NodeGatewayIntegration(unittest.TestCase):
         self.assertEqual('Executed', result['status'], (result, node.stderr))
         self.assertEqual(0, node.returncode, node.stderr)
         self.assertGreater(result['data']['sample']['resources']['rootDiskTotalBytes'], 0)
+
+    def test_agent_model_uses_node_inventory_tool_with_real_rust_evidence(self):
+        received = []
+        class Model(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *_): pass
+            def do_POST(self):
+                request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                received.append(request)
+                done = any(m['role'] == 'tool' for m in request['messages'])
+                message = {'role': 'assistant', 'content': 'Fixture inventory read complete'} if done else {
+                    'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'inventory-one',
+                    'type': 'function', 'function': {'name': 'ReadNodeInventory',
+                    'arguments': json.dumps({'node': 'node-home'})}}]}
+                raw = json.dumps({'id': 'fixture-node', 'object': 'chat.completion', 'created': int(time.time()),
+                    'model': request['model'], 'choices': [{'index': 0, 'message': message,
+                    'finish_reason': 'stop' if done else 'tool_calls'}],
+                    'usage': {'prompt_tokens': 20, 'completion_tokens': 10, 'total_tokens': 30}}).encode()
+                self.send_response(200); self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(raw))); self.end_headers(); self.wfile.write(raw)
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Model)
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        fixture = NodeFixture(f'http://127.0.0.1:{server.server_port}/v1')
+        self.addCleanup(fixture.close)
+        stop = threading.Event()
+        def poll():
+            while not stop.is_set():
+                subprocess.run([str(RUST), '--connect-once', '--config', str(fixture.node_config)],
+                               capture_output=True, timeout=5)
+                stop.wait(.05)
+        worker = threading.Thread(target=poll); worker.start()
+        state = fixture.dir / 'agent-state'; state.mkdir(mode=0o700)
+        try:
+            result = subprocess.run(['dotnet', str(ROOT / 'src/Herd.AgentHost/bin/Debug/net10.0/Herd.AgentHost.dll'),
+                '--agent', 'suricata', '--prompt', 'Read node-home resources'],
+                env={**os.environ, 'HERD_SOCKET': str(fixture.socket), 'HERD_AGENT_STATE': str(state),
+                     'DOTNET_PROCESSOR_COUNT': '2'}, capture_output=True, text=True, timeout=20)
+        finally:
+            stop.set(); worker.join(timeout=6)
+        self.assertEqual(0, result.returncode, result.stderr)
+        tool = next(t['function'] for t in received[0]['tools'] if t['function']['name'] == 'ReadNodeInventory')
+        self.assertEqual({'node'}, set(tool['parameters']['properties']))
+        tool_data = next(json.loads(m['content']) for m in received[-1]['messages'] if m['role'] == 'tool')
+        self.assertEqual('Executed', tool_data['status'])
+        self.assertEqual('node-home', tool_data['data']['node'])
+        self.assertGreater(tool_data['data']['sample']['resources']['memoryTotalKib'], 0)
+        self.assertEqual(['domusmind-prod'], [x['instanceId'] for x in tool_data['data']['sample']['runtimes']])
+
+    def test_host_only_enrollment_never_invents_runtime_instances(self):
+        f = self.fixture
+        f.enrollment['runtimeInstances'] = []
+        private_json(f.central_policy, {'nodes': [f.enrollment]})
+        private_json(f.local_policy, {'grants': [f.grant], 'runtimeInstances': []})
+        result, node = f.read()
+        self.assertEqual('Executed', result['status'], (result, node.stderr))
+        self.assertEqual([], result['data']['sample']['runtimes'])
+        self.assertGreater(result['data']['sample']['resources']['memoryTotalKib'], 0)
 
     def test_local_policy_denial_and_stale_projection_never_claim_health(self):
         f = self.fixture

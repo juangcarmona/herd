@@ -6,7 +6,7 @@ fn rejects_removed_service_flag_before_sampling() {
         .unwrap();
     assert_eq!(result.status.code(), Some(2));
     assert!(result.stdout.is_empty());
-    assert_eq!(String::from_utf8_lossy(&result.stderr), "invalid arguments; use --once or --connect-once --config /absolute/path\n");
+    assert_eq!(String::from_utf8_lossy(&result.stderr), "invalid arguments; use --once, --connect-once --config /absolute/path, or --connect --config /absolute/path\n");
 }
 
 #[test]
