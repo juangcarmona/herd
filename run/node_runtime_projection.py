@@ -26,8 +26,8 @@ CONTAINER_ID = re.compile(r"[0-9a-f]{12,64}\Z")
 PILOT_CONTAINERS = {"domusmind", "homeassistant", "mqtt", "zigbee2mqtt", "unbound"}
 CONTAINER_STATES = {"running": "active", "exited": "inactive", "created": "inactive", "dead": "failed"}
 SYSTEMD_UNITS = {
-    "herd-control-plane.service": ("herd", "herd-control-plane"),
-    "bastion-ai-qwen4-ninfer.service": ("local-ai-inference", "qwen4-inference"),
+    "herd-control-plane.service": ("herd", "herd-control-plane", "system"),
+    "bastion-ai-qwen4-ninfer.service": ("local-ai-inference", "qwen4-inference", "user"),
 }
 SYSTEMD_STATES = {"active": "active", "inactive": "inactive", "failed": "failed"}
 
@@ -123,7 +123,7 @@ def _read_config(path):
             if (item["runtimeKind"] != "systemd" or not isinstance(unit_name, str)
                     or unit_name not in SYSTEMD_UNITS):
                 raise ProjectionError("runtime identifier rejected")
-            if SYSTEMD_UNITS[unit_name] != (service_id, instance_id):
+            if SYSTEMD_UNITS[unit_name][:2] != (service_id, instance_id):
                 raise ProjectionError("systemd selection identity rejected")
             runtime_kind = "systemd"
             source_id = unit_name
@@ -164,13 +164,28 @@ def _inspect(container_name):
 
 
 def _inspect_systemd(unit_name):
-    if unit_name not in SYSTEMD_UNITS:
+    selection = SYSTEMD_UNITS.get(unit_name)
+    if selection is None:
         return None, "unknown"
+    _, _, manager_scope = selection
+    command = [SYSTEMCTL]
+    env = {"PATH": "/usr/bin:/bin", "LANG": "C"}
+    if manager_scope == "user":
+        uid = os.getuid()
+        runtime_directory = f"/run/user/{uid}"
+        command.extend(["--user"])
+        env["XDG_RUNTIME_DIR"] = runtime_directory
+        env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={runtime_directory}/bus"
+    elif manager_scope == "system":
+        command.append("--system")
+    else:
+        return None, "unknown"
+    command.extend(["show", "--no-pager", "--property=Id", "--property=ActiveState", unit_name])
     try:
         result = subprocess.run(
-            [SYSTEMCTL, "show", "--no-pager", "--property=Id", "--property=ActiveState", "--value", unit_name],
+            command,
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            timeout=2, check=False, env={"PATH": "/usr/bin:/bin", "LANG": "C"}, close_fds=True,
+            timeout=2, check=False, env=env, close_fds=True,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None, "unknown"
@@ -183,9 +198,17 @@ def _inspect_systemd(unit_name):
         return None, "unknown"
     if lines and lines[-1] == "":
         lines.pop()
-    if len(lines) != 2 or lines[0] != unit_name:
+    properties = {}
+    for line in lines:
+        if line.count("=") != 1:
+            return None, "unknown"
+        key, value = line.split("=", 1)
+        if key not in {"Id", "ActiveState"} or key in properties:
+            return None, "unknown"
+        properties[key] = value
+    if len(properties) != 2 or properties.get("Id") != unit_name:
         return None, "unknown"
-    state = SYSTEMD_STATES.get(lines[1], "unknown")
+    state = SYSTEMD_STATES.get(properties["ActiveState"], "unknown")
     return (unit_name, state) if state != "unknown" else (None, "unknown")
 
 

@@ -41,7 +41,7 @@ class ProjectionProducerTests(unittest.TestCase):
         os.chmod(self.config, mode)
 
     def systemd_entry(self, unit_name):
-        service_id, instance_id = producer.SYSTEMD_UNITS[unit_name]
+        service_id, instance_id, _ = producer.SYSTEMD_UNITS[unit_name]
         return {
             "runtimeKind": "systemd",
             "serviceId": service_id,
@@ -87,22 +87,36 @@ class ProjectionProducerTests(unittest.TestCase):
         configured = dict(self.value, runtimes=selections)
         self.write_config(configured)
         run.side_effect = [
-            self.completed(b"herd-control-plane.service\nactive\n"),
-            self.completed(b"bastion-ai-qwen4-ninfer.service\ninactive\n"),
+            self.completed(b"ActiveState=active\nId=herd-control-plane.service\n"),
+            self.completed(b"Id=bastion-ai-qwen4-ninfer.service\nActiveState=inactive\n"),
         ]
 
         node, output, entries = producer._read_config(self.config)
         projection = producer._projection(node, entries)
         producer._publish(output, projection)
 
-        expected_prefix = [producer.SYSTEMCTL, "show", "--no-pager", "--property=Id",
-                           "--property=ActiveState", "--value"]
+        expected_prefix = [producer.SYSTEMCTL, "--system", "show", "--no-pager",
+                           "--property=Id", "--property=ActiveState"]
         self.assertEqual(run.call_args_list[0].args[0], expected_prefix + ["herd-control-plane.service"])
-        self.assertEqual(run.call_args_list[1].args[0], expected_prefix + ["bastion-ai-qwen4-ninfer.service"])
+        uid = os.getuid()
+        runtime_directory = f"/run/user/{uid}"
+        self.assertEqual(run.call_args_list[1].args[0], [
+            producer.SYSTEMCTL, "--user", "show", "--no-pager", "--property=Id",
+            "--property=ActiveState", "bastion-ai-qwen4-ninfer.service",
+        ])
+        self.assertEqual(run.call_args_list[0].kwargs["env"], {"PATH": "/usr/bin:/bin", "LANG": "C"})
+        self.assertEqual(run.call_args_list[1].kwargs["env"], {
+            "PATH": "/usr/bin:/bin",
+            "LANG": "C",
+            "XDG_RUNTIME_DIR": runtime_directory,
+            "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime_directory}/bus",
+        })
         for call in run.call_args_list:
             self.assertEqual(call.kwargs["timeout"], 2)
-            self.assertEqual(call.kwargs["env"], {"PATH": "/usr/bin:/bin", "LANG": "C"})
             self.assertIs(call.kwargs["stdin"], subprocess.DEVNULL)
+            self.assertIs(call.kwargs["stdout"], subprocess.PIPE)
+            self.assertIs(call.kwargs["stderr"], subprocess.DEVNULL)
+            self.assertTrue(call.kwargs["close_fds"])
         self.assertEqual(
             [(item["serviceId"], item["instanceId"], item["runtimeKind"], item["runtimeId"], item["state"])
              for item in projection["runtimes"]],
@@ -154,11 +168,14 @@ class ProjectionProducerTests(unittest.TestCase):
         unit = "herd-control-plane.service"
         cases = [
             self.completed(b"", returncode=1),
-            self.completed(b"herd-control-plane.service\nactivating\n"),
-            self.completed(b"other.service\nactive\n"),
-            self.completed(b"herd-control-plane.service\nactive\nextra\n"),
+            self.completed(b"Id=herd-control-plane.service\nActiveState=failed\n", returncode=1),
+            self.completed(b"Id=herd-control-plane.service\nActiveState=activating\n"),
+            self.completed(b"Id=other.service\nActiveState=active\n"),
+            self.completed(b"Id=herd-control-plane.service\nActiveState=active\nType=notify\n"),
+            self.completed(b"Id=herd-control-plane.service\nId=herd-control-plane.service\nActiveState=active\n"),
+            self.completed(b"Id=herd-control-plane.service\n"),
             self.completed(b"x" * 257),
-            self.completed(b"herd-control-plane.service\n\xff\n"),
+            self.completed(b"Id=herd-control-plane.service\nActiveState=\xff\n"),
         ]
         for result in cases:
             with self.subTest(result=result.stdout):
@@ -166,12 +183,40 @@ class ProjectionProducerTests(unittest.TestCase):
                 self.assertEqual(producer._inspect_systemd(unit), (None, "unknown"))
         run.side_effect = subprocess.TimeoutExpired([producer.SYSTEMCTL], 2)
         self.assertEqual(producer._inspect_systemd(unit), (None, "unknown"))
+        run.side_effect = OSError("system manager unavailable")
+        self.assertEqual(producer._inspect_systemd(unit), (None, "unknown"))
 
     @patch.object(producer.subprocess, "run")
     def test_systemd_failed_state_is_reported_as_failed(self, run):
         unit = "herd-control-plane.service"
-        run.return_value = self.completed(b"herd-control-plane.service\nfailed\n")
+        run.return_value = self.completed(b"Id=herd-control-plane.service\nActiveState=failed\n")
         self.assertEqual(producer._inspect_systemd(unit), (unit, "failed"))
+
+    @patch.object(producer.subprocess, "run")
+    def test_same_service_can_keep_two_docker_instances_distinct(self, run):
+        configured = dict(self.value, runtimes=[
+            {"runtimeKind": "container", "serviceId": "domusmind", "instanceId": "domusmind-prod",
+             "containerName": "homeassistant"},
+            {"runtimeKind": "container", "serviceId": "domusmind", "instanceId": "domusmind-dev",
+             "containerName": "mqtt"},
+        ])
+        self.write_config(configured)
+        run.side_effect = [
+            self.completed(("a" * 64 + "|running\n").encode()),
+            self.completed(("b" * 64 + "|exited\n").encode()),
+        ]
+        node, _, selections = producer._read_config(self.config)
+        projection = producer._projection(node, selections)
+
+        self.assertEqual([call.args[0][-1] for call in run.call_args_list], ["homeassistant", "mqtt"])
+        self.assertEqual(
+            [(item["serviceId"], item["instanceId"], item["runtimeId"], item["state"])
+             for item in projection["runtimes"]],
+            [
+                ("domusmind", "domusmind-prod", "a" * 64, "active"),
+                ("domusmind", "domusmind-dev", "b" * 64, "inactive"),
+            ],
+        )
 
     @patch.object(producer.subprocess, "run")
     def test_failed_or_invalid_inspect_never_reports_active(self, run):

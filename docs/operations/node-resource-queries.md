@@ -24,11 +24,17 @@ runtime projections. Its existing Docker allowlist remains the five Node Home
 containers. The systemd allowlist is limited to `herd-control-plane.service` and
 `bastion-ai-qwen4-ninfer.service`, identified as `herd/herd-control-plane` and
 `local-ai-inference/qwen4-inference` respectively. A protected selection uses
-`runtimeKind: "systemd"` with the exact unit name; it cannot provide a command or
-another unit. The producer reads only the unit ID and active state, with a
-two-second command timeout. Missing, failed, transitional, malformed or ambiguous
-results become unknown. Legacy container selection entries remain accepted, and
-new container entries may set `runtimeKind: "container"` explicitly.
+`runtimeKind: "systemd"` with the exact unit name; manager scope comes from the
+fixed unit metadata, never from selection input. Herd is queried through the
+system manager. Inference is queried through the producer's own user manager,
+using `/run/user/<producer-uid>` and its `bus`; the producer and user manager
+must run as the same user. The producer supplies a fixed environment rather than
+inheriting one. It reads only the unit ID and active state, with a two-second
+command timeout. A missing or inaccessible manager, command failure, unsupported
+transitional state, or malformed, duplicate, extra, missing or ambiguous output
+becomes unknown. A successful `ActiveState=failed` is reported as failed.
+Legacy container selection entries remain accepted, and new container entries
+may set `runtimeKind: "container"` explicitly.
 
 This systemd producer path is fixture-tested source behavior only. The existing
 qualification table below records earlier deployed observations; it does not
