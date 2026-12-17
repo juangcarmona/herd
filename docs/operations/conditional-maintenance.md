@@ -63,6 +63,9 @@ gateway obtains the actual adapter results and records the receipt and attribute
 answer; the worker/model cannot supply a successful maintenance answer. Confirmed
 work shares the agent execution budget, lock and durable conversation state.
 Restart or cancellation after a possible effect remains uncertain without replay.
+The trusted gateway can attach the already admitted execution's actual receipt after
+its ledger run closes or expires. Settlement checks the persisted Castor claim and
+confirmed started operation; it never reopens execution or accepts model receipts.
 
 The conversation offers no host shell, path selector, Docker pruning or remote
 actuation. Approved `/tmp` caches may live on tmpfs; reclaiming their allocation

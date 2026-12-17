@@ -73,12 +73,26 @@ public sealed partial class PackConversations
     // Called only with results obtained inside the trusted gateway, never worker/model supplied receipts.
     public PackTurn FinishMaintenance(Principal principal, PackClaimCommand command, PackMaintenanceReceipt receipt) => Change(d =>
     {
-        var turn = Owned(d, principal, command.TurnId, command.ClaimId);
-        if (principal.Name != "castor" || turn.MaintenanceId is null) throw new PackException("confirmed-maintenance-required");
+        // Settlement records an already admitted effect; it must survive run closure or expiry.
+        // Execution admission still uses Owned() and the live ledger in MaintenanceWork.
+        var turn = Turn(d, command.TurnId);
+        if (principal.Kind != "agent" || principal.Name != "castor" || turn.Agent != principal.Name ||
+            turn.ClaimId != command.ClaimId || turn.Ticket is null || turn.MaintenanceId is null || !turn.MaintenanceStarted ||
+            !d.Maintenance.Any(m => m.Id == turn.MaintenanceId && m.ThreadId == turn.ThreadId &&
+                m.TurnId == turn.Id && m.Status == "confirmed"))
+            throw new PackException("confirmed-maintenance-required");
+        if (turn.MaintenanceReceipt is not null)
+        {
+            if (JsonSerializer.Serialize(turn.MaintenanceReceipt, Wire.Json) != JsonSerializer.Serialize(receipt, Wire.Json))
+                throw new PackException("maintenance-receipt-conflict");
+            return turn;
+        }
+        var interrupted = turn.Status != "running" || turn.Deadline <= DateTimeOffset.UtcNow ||
+            ledger.Get(turn.Ticket.ExecutionId, principal.Name) is null;
         var result = MaintenanceResult(receipt);
-        turn = turn with { Status = turn.Status == "running" ? result.Status : "uncertain",
-            Answer = (turn.Status == "running" ? "" : "Interrupted operation; reconcile this retained receipt before retrying. ") + result.Answer,
-            Code = result.Code, MaintenanceReceipt = receipt };
+        turn = turn with { Status = interrupted ? "uncertain" : result.Status,
+            Answer = (interrupted ? "Interrupted operation; reconcile this retained receipt before retrying. " : "") + result.Answer,
+            Code = interrupted ? turn.Code ?? "maintenance-result-after-interruption" : result.Code, MaintenanceReceipt = receipt };
         Replace(d, turn); Message(d, turn.ThreadId, "answer", "castor", turn.Answer!, turn.Id); return turn;
     });
 

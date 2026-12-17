@@ -68,6 +68,46 @@ internal static class MaintenanceChecks
         Check(pack.Claim(cleaner, castor) is null, "cancelled proposal ran");
         var reset = Offer("reset-request"); pack.Reset(thread.Id);
         Reject(() => pack.DecideMaintenance(thread.Id, reset.Id, new(true)), "reset context left old confirmation active");
+        var cancelDuringEffect = Offer("cancel-during-effect");
+        pack.DecideMaintenance(thread.Id, cancelDuringEffect.Id, new(true));
+        var cancelledWork = pack.Claim(cleaner, castor)!;
+        var cancelledClaim = new PackClaimCommand(cancelledWork.Turn.Id, cancelledWork.Turn.ClaimId!);
+        Reject(() => pack.FinishMaintenance(cleaner, cancelledClaim, new(plan, cleanup)), "unstarted action accepted an effect receipt");
+        pack.MaintenanceWork(cleaner, cancelledClaim);
+        pack.Cancel(thread.Id, cancelledWork.Turn.Id);
+        Reject(() => pack.MaintenanceWork(cleaner, cancelledClaim), "cancellation readmitted an effect");
+        Reject(() => pack.FinishMaintenance(sender, cancelledClaim, new(plan, cleanup)), "another principal settled the effect");
+        Reject(() => pack.FinishMaintenance(cleaner, cancelledClaim with { ClaimId = "wrong-claim" }, new(plan, cleanup)), "wrong claim settled the effect");
+        var cancelledResult = pack.FinishMaintenance(cleaner, cancelledClaim, new(plan, cleanup));
+        Check(cancelledResult.Status == "uncertain" && cancelledResult.MaintenanceReceipt?.Cleanup == cleanup &&
+            cancelledResult.Code == "operator-cancelled" && cancelledResult.Answer!.Contains("Interrupted operation"),
+            "cancellation lost the actual receipt or concealed uncertainty");
+        var messagesBeforeReplay = JsonSerializer.Serialize(pack.Get(thread.Id), Wire.Json);
+        Check(JsonSerializer.Serialize(pack.FinishMaintenance(cleaner, cancelledClaim, new(plan, cleanup)), Wire.Json) ==
+            JsonSerializer.Serialize(cancelledResult, Wire.Json) &&
+            JsonSerializer.Serialize(pack.Get(thread.Id), Wire.Json) == messagesBeforeReplay, "duplicate settlement changed history");
+        Reject(() => pack.FinishMaintenance(cleaner, cancelledClaim, new(plan, null)), "conflicting settlement replaced the receipt");
+        var afterClosure = Offer("closed-run-result");
+        pack.DecideMaintenance(thread.Id, afterClosure.Id, new(true));
+        var closedWork = pack.Claim(cleaner, castor)!;
+        var closedClaim = new PackClaimCommand(closedWork.Turn.Id, closedWork.Turn.ClaimId!);
+        pack.MaintenanceWork(cleaner, closedClaim);
+        ledger.Close(closedWork.Turn.Ticket!.ExecutionId, "castor");
+        var closedResult = pack.FinishMaintenance(cleaner, closedClaim, new(plan, cleanup));
+        Check(closedResult.Status == "uncertain" && closedResult.MaintenanceReceipt?.Cleanup == cleanup,
+            "closed/expired ledger discarded a late trusted result");
+        var afterExpiry = Offer("expired-run-result");
+        pack.DecideMaintenance(thread.Id, afterExpiry.Id, new(true));
+        var expiresSoon = castor with { Budgets = castor.Budgets with { MaxRunSeconds = 1 } };
+        var expiringWork = pack.Claim(cleaner, expiresSoon)!;
+        var expiredClaim = new PackClaimCommand(expiringWork.Turn.Id, expiringWork.Turn.ClaimId!);
+        pack.MaintenanceWork(cleaner, expiredClaim);
+        Thread.Sleep(TimeSpan.FromMilliseconds(1200));
+        Reject(() => pack.MaintenanceWork(cleaner, expiredClaim), "deadline expiry readmitted an effect");
+        var expiredResult = pack.FinishMaintenance(cleaner, expiredClaim, new(plan, cleanup));
+        Check(expiredResult.Status == "uncertain" && expiredResult.MaintenanceReceipt?.Cleanup == cleanup,
+            "deadline expiry discarded the late trusted result");
+        ledger.Close(expiringWork.Turn.Ticket!.ExecutionId, "castor");
         var interrupted = Offer("interrupted-request");
         pack.DecideMaintenance(thread.Id, interrupted.Id, new(true));
         var interruptedWork = pack.Claim(cleaner, castor)!;
