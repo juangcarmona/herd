@@ -29,4 +29,7 @@ See [adoption evidence](../../engineering/evidence/living-product-foundation/) a
 ## Applied baseline references
 
 <!-- pdac:cite id="CON-INFRASTRUCTURE-INDEPENDENCE" digest="sha256:ff69f3f7c95a39b0623a28368de9e4da8d3c3baa1260315327bbbbeda432608d" -->
-<!-- pdac:cite id="CON-NO-REAL-MUTATION" digest="sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55" -->
+<!-- pdac:cite id="CON-NO-REAL-MUTATION" digest="sha256:2ea91f19a423f6298c1891bbb634204b5d14946fca0eb12b1b8c28981c72a6c4" -->
+
+The later owner-approved conditional-maintenance exception is defined in
+CHG-CONDITIONAL-MAINTENANCE and [ADR 012](012-conditional-maintenance.md). It does not grant this document's engineering or read-only collaboration workflow any cleanup authority.

@@ -6,7 +6,10 @@ A distributed infrastructure agent platform using .NET 10 and Microsoft Agent
 Framework 1.28.0. Seven declarative agents run through a kernel-authenticated Unix
 socket gateway. Independent policy grants exact capabilities; a shared bounded
 broker protects the existing local inference service. Infrastructure remains
-independent of AI. Real automatic repairs are disabled.
+independent of AI. General automatic repairs are disabled. The opt-in
+[conditional-maintenance candidate](docs/operations/conditional-maintenance.md)
+adds one independently authorized generated-temporary cleanup operation; source
+verification and supervised runtime qualification remain separate.
 
 The active Bastion deployment runs seven separate agent containers and a host
 gateway under Aspire from this repository. The original DevUI is stopped; its
@@ -126,12 +129,14 @@ reads. Systemd adds dedicated UIDs, cgroups and protected application paths.
 | Cricket | Conference and CFP discovery | Read approved public sources |
 | Dolphin | Prepare a source-linked newsletter | Read approved sources; publication requires its separate explicit authority |
 | Owl | Default interlocutor and specialist coordination | Consult only independently authorized recipients; no inherited household authority |
+| Castor | Conditional generated-temporary maintenance candidate | Fixed planning/cleanup operations only with exact independent grants and private operator policy |
 
-Suri, Castor and Raven remain in the stopped compatibility application;
+The original Suri, Castor and Raven remain in the stopped compatibility application;
 see [migration](docs/operations/migration.md). Shepherd also has typed Home Assistant
 sensor tools and a required native skill; live reads need exact policy, a configured
-sensor scope and actual provider authorization. Beaver, Elephant and Fox remain
-future roles.
+sensor scope and actual provider authorization. The new isolated Castor candidate
+is separate from its compatibility namesake; it performs no model-driven deletion.
+Elephant and Fox remain future roles.
 
 - [Architecture and decisions](docs/architecture/README.md)
 - [Discovery and source provenance](docs/discovery/current-state.md)

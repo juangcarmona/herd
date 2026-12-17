@@ -1,9 +1,9 @@
 [Unit]
-Description=Refresh Herd observations every five minutes without model calls
+Description=Refresh Herd network observations every thirty minutes without model calls
 
 [Timer]
 OnBootSec=2min
-OnUnitActiveSec=5min
+OnUnitActiveSec=30min
 AccuracySec=15s
 Persistent=true
 

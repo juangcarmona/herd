@@ -24,3 +24,5 @@ There is no competing `docs/adr` tree.
 - [ADR 010: Durable trusted-LAN investigation](010-trusted-lan-investigation.md) — proposed; narrow product approval/apply and implementation qualification pending.
 
 - [ADR 011: Named animal individuals and SQLite catalog](011-agent-individual-catalog.md)
+
+- [ADR 012: Conditional host maintenance](012-conditional-maintenance.md) — owner-approved narrow temporary-cleanup exception, 2026-12-17; runtime qualification is separate.

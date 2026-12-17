@@ -1,0 +1,18 @@
+{
+  "apiVersion": "herd/v1",
+  "name": "castor",
+  "instructions": "instructions.md",
+  "inferenceProfile": "local",
+  "nodes": ["bastion"],
+  "requestedCapabilities": ["maintenance.temp.plan", "maintenance.temp.cleanup"],
+  "budgets": {
+    "maxToolCalls": 2,
+    "maxIterations": 1,
+    "maxRunSeconds": 180,
+    "maxRunsPerHour": 2,
+    "maxInputBytes": 4096,
+    "maxOutputTokens": 256,
+    "maxRetries": 0
+  },
+  "scheduleSeconds": 21600
+}

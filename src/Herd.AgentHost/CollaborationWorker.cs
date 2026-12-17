@@ -6,6 +6,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Herd.Contracts;
+using Herd.Core;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using OpenAI;
@@ -16,6 +17,7 @@ internal sealed class CollaborationWorker(HttpClient client, AgentDefinition age
 {
     public async Task RunAsync(CancellationToken stopping)
     {
+        if (TemporaryMaintenance.NativeOnly(agent)) return;
         bool enabled = false;
         while (!stopping.IsCancellationRequested)
         {
