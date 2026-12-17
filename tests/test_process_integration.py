@@ -70,8 +70,11 @@ class Model(http.server.BaseHTTPRequestHandler):
                 Model.dolphin_instructions = '\n'.join(m['content'] for m in messages if m['role'] == 'system' and isinstance(m.get('content'), str))
             if Model.mode == 'cricket':
                 Model.cricket_instructions = '\n'.join(m['content'] for m in messages if m['role'] == 'system' and isinstance(m.get('content'), str))
-            if data.get('tools') and (Model.mode == 'loop' or not any(m['role'] == 'tool' for m in messages)):
+            proposal_only = data.get('tools') and all(t['function']['name'] == 'ProposeBastionCleanup' for t in data['tools'])
+            if data.get('tools') and not (Model.mode == 'budget-context' and proposal_only) and (Model.mode == 'loop' or not any(m['role'] == 'tool' for m in messages)):
                 message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'tool-one', 'type': 'function', 'function': {'name': 'ReadCapability', 'arguments': json.dumps({'capability': 'system.health.read', 'node': 'bastion', 'resource': 'host'})}}]}
+                if Model.mode == 'maintenance-proposal':
+                    message['tool_calls'][0]['function'] = dict(name='ProposeBastionCleanup', arguments='{}')
                 if Model.mode == 'dolphin':
                     message['tool_calls'][0]['function']['arguments'] = json.dumps({'capability': 'ai.news.read', 'node': 'bastion', 'resource': 'ai-news'})
                 if Model.mode == 'cricket':

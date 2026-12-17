@@ -11,6 +11,7 @@ internal static class PackEndpoints
         app.MapGet("/operator/pack/app.css", () => Asset("pack.css", "text/css"));
         app.MapGet("/operator/pack/tokens.css", () => Asset("pack-tokens.css", "text/css"));
         app.MapGet("/operator/pack/markdown.js", () => Asset("pack-markdown.js", "text/javascript"));
+        app.MapGet("/operator/pack/maintenance.js", () => Asset("pack-maintenance.js", "text/javascript"));
         app.MapGet("/operator/pack/workspace.js", () => Asset("workspace.js", "text/javascript"));
         app.MapGet("/operator/pack/agents.js", () => Asset("agents.js", "text/javascript"));
         app.MapGet("/operator/pack/management.html", () => Asset("management.html", "text/html"));

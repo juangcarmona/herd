@@ -13,7 +13,8 @@ public sealed record PackTurn(string Id, string ThreadId, string Agent, string P
     RunTicket? Ticket = null, string? Answer = null, string? Code = null, PackQuestion? Question = null,
     string[]? Steering = null, int Attempt = 0, bool IsRoutine = false, string? RoutineId = null,
     string? Outcome = null, string? Summary = null, bool HasRead = false, bool ReadUnavailable = false,
-    RunTicket[]? Executions = null);
+    RunTicket[]? Executions = null, string? MaintenanceId = null, PackMaintenanceReceipt? MaintenanceReceipt = null,
+    bool MaintenanceStarted = false);
 public sealed record PackContextMessage(string Kind, string? Agent, string Text);
 public sealed record PackWork(PackTurn Turn, PackContextMessage[] Context, int OmittedExchanges, string[] ConsultableAgents);
 public sealed record PackClaimCommand(string TurnId, string ClaimId);
@@ -27,3 +28,7 @@ public sealed record PackRoutine(string Id, string ThreadId, string Name, string
 public sealed record CreatePackRoutine(string Name, string Prompt, string Agent, string TimeZone,
     string LocalTime, int[] Days, bool Confirmed);
 public sealed record ReportPackRoutine(string TurnId, string ClaimId, string Outcome, string Summary);
+public sealed record PackMaintenanceProposal(string Id, string ThreadId, string SourceTurnId,
+    DateTimeOffset ExpiresAt, string Status = "pending", string? TurnId = null);
+public sealed record ConfirmPackMaintenance(bool Confirmed);
+public sealed record PackMaintenanceReceipt(CapabilityResult Plan, CapabilityResult? Cleanup);

@@ -74,3 +74,26 @@ The system SHALL retain actual effects, remaining pressure, errors, uncertainty 
 
 - **WHEN** the existing paired-group API accepts a message derived from retained verified effects
 - **THEN** the receipt records API acceptance and does not claim that a human read it
+
+
+### Requirement: Operator-confirmed maintenance in a conversation
+
+The shared operator conversation SHALL offer a fixed Bastion temporary-cache proposal without effects. Only explicit confirmation through the trusted operator interface SHALL queue one deterministic Castor execution under its existing exact grants and private policy. A model, routine, specialist answer or pasted history SHALL NOT confirm the operation. The conversation SHALL retain results obtained by the gateway, distinguishing actual effects, no candidates, denial, partial work and uncertainty. Confirmations SHALL expire and repeated confirmation SHALL NOT repeat work.
+
+<!-- pdac:cite id="FR-CHAT-BASTION-MAINTENANCE" digest="sha256:d03693af9f4873a31176da6d160e987ca3f1d0e159504438ffe66a0aa3c27ce7" -->
+<!-- pdac:cite id="UC-REQUEST-BASTION-MAINTENANCE" digest="sha256:876d88c0ede019690d1fa5efe11fd84f80df820a59cbb953679e2e810c191d92" -->
+
+#### Scenario: An operator requests and confirms cleanup
+
+- **WHEN** an authorized conversation proposes Bastion cleanup and the operator explicitly confirms the fixed unexpired card
+- **THEN** Castor executes the existing deterministic policy and the gateway-derived result appears in that conversation without an execution model call
+
+#### Scenario: A proposal is not permission
+
+- **WHEN** a model proposes cleanup, a caller forges a success, a routine attempts it, confirmation expires, or a duplicate confirmation arrives
+- **THEN** no unconfirmed or duplicate execution occurs and no fabricated result replaces the gateway receipt
+
+#### Scenario: An execution is interrupted
+
+- **WHEN** an operator cancels or the runtime restarts after confirmed work may have acted
+- **THEN** the outcome remains uncertain and is never automatically replayed

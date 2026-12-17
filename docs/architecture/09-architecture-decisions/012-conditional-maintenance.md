@@ -36,3 +36,16 @@ A six-hour unconditional task would do unnecessary work and react slowly to pres
 This narrowly supersedes ADR 006's prohibition on registering real cleanup. Its evidence classes, synthetic test path, default-deny grants and restrictions on other real operations remain in force. Cleanup eligibility is not established by age or low free space alone. Generated files may still be in use. A bounded pass can leave pressure unresolved; report the actual result.
 
 Activation requires an exact reviewed release, private policy, independently configured grants, current root inventory and recovery preparation. Disabling the monitor and revoking maintenance grants stops new operations. Restoring timer/runtime configuration cannot restore deleted files; only approved disposable generated output is eligible. See the [runbook](../../operations/conditional-maintenance.md).
+
+
+## Operator conversation integration (2026-12-17)
+
+The owner requested repair of the disconnected Owl/Castor experience.
+`CHG-CHAT-BASTION-MAINTENANCE` adds a fixed proposal and an explicit trusted-operator
+confirmation card. Model output can propose, never confirm. Confirmation queues
+one durable native Castor turn; its worker bypasses inference and requests fixed
+plan/cleanup through kernel-authenticated transport. The gateway derives the
+conversation result from its own adapter receipts. Generic worker completion
+cannot claim successful maintenance. Duplicate decisions reuse existing work;
+interrupted possible effects remain uncertain. Independent grants, candidate
+policy and all exclusions above remain unchanged. Other nodes stay read-only.

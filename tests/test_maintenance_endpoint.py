@@ -41,7 +41,7 @@ policy=pathlib.Path(a.policy)
 with policy.with_suffix('.operations').open('a') as log:
     log.write(json.dumps(dict(operation=a.operation,executionId=a.execution))+'\\n')
 status=policy.read_text() if a.operation=='plan' else 'completed'
-print(json.dumps(dict(status=status,executionId=a.execution,planId='fixture-plan',removedEntries=0)))
+print(json.dumps(dict(status=status,executionId=a.execution,planId='fixture-plan',removedEntries=0,removedBytes=0,pressureRemains=True)))
 ''')
         self.config.update(collectorDirectory=str(self.helper), maintenancePolicyFile=str(self.mode))
         self.model_calls = Model.calls
@@ -165,7 +165,7 @@ print(json.dumps(dict(status=status,executionId=a.execution,planId='fixture-plan
         self.assertEqual(self.model_calls, Model.calls)
         self.assertEqual([], self.recorded_operations())
 
-    def test_pack_conversation_has_no_tools_and_cannot_start_maintenance(self):
+    def test_pack_advice_has_only_proposal_tool_and_cannot_start_maintenance(self):
         self.config['pack'] = dict(enabled=True, firstResponder='castor', grants=[], routinesEnabled=False)
         self.fixture.env.update(HERD_OPERATOR_HOST='127.0.0.1',
                                 HERD_AGENT_CATALOG=str(self.fixture.dir / 'catalog.json'), HERD_ALLOW_APPLY='0')
@@ -192,7 +192,7 @@ print(json.dumps(dict(status=status,executionId=a.execution,planId='fixture-plan
             self.assertEqual('completed', turn['status'], turn)
             self.assertIn('HERD_OK', turn['answer'])
             self.assertEqual(1, len(Model.budget_requests))
-            self.assertFalse(Model.budget_requests[0].get('tools'), 'Conversation received maintenance or host tools')
+            self.assertEqual(['ProposeBastionCleanup'], [t['function']['name'] for t in Model.budget_requests[0].get('tools', [])], 'Conversation received execution or host tools')
             self.assertEqual([], self.recorded_operations(), 'Conversation reached the maintenance helper')
             self.assertEqual(self.model_calls + 1, Model.calls)
             until = time.monotonic() + 5
@@ -207,6 +207,66 @@ print(json.dumps(dict(status=status,executionId=a.execution,planId='fixture-plan
             self.assertEqual(self.model_calls + 1, Model.calls, 'Deterministic maintenance invoked inference')
         finally:
             Model.mode, Model.budget_requests = previous, requests
+
+    def test_confirmed_conversation_uses_native_receipts_without_an_execution_model_call(self):
+        self.config['pack'] = dict(enabled=True, firstResponder='castor', grants=[], routinesEnabled=False)
+        self.fixture.env.update(HERD_OPERATOR_HOST='127.0.0.1',
+                                HERD_AGENT_CATALOG=str(self.fixture.dir / 'catalog.json'), HERD_ALLOW_APPLY='0')
+        previous = Model.mode
+        Model.mode = 'maintenance-proposal'
+        self.addCleanup(setattr, Model, 'mode', previous)
+        self.restart()
+
+        def operator(path, payload=None, origin='http://127.0.0.1:17640'):
+            request = urllib.request.Request('http://127.0.0.1:17640/operator/pack' + path,
+                data=None if payload is None else json.dumps(payload).encode(),
+                headers={'Content-Type':'application/json', 'Origin':origin})
+            try:
+                response = urllib.request.urlopen(request, timeout=5)
+            except urllib.error.HTTPError as error:
+                response = error
+            with response:
+                raw = response.read()
+                return response.status, json.loads(raw) if raw else None
+
+        _, thread = operator('/threads', dict(title='Owned confirmed cleanup', requestKey='confirmed-cleanup-thread'))
+        path = '/threads/' + thread['id']
+        operator(path + '/messages', dict(message='Ask Castor to clean Bastion.', requestKey='confirmed-cleanup-message'))
+        until = time.monotonic() + 20
+        while time.monotonic() < until:
+            _, detail = operator(path)
+            if detail['maintenance'] and detail['turns'][0]['status'] == 'completed':
+                break
+            time.sleep(.1)
+        self.assertEqual('completed', detail['turns'][0]['status'], detail)
+        proposal = detail['maintenance'][0]
+        self.assertEqual([], self.recorded_operations(), 'A model proposal executed cleanup')
+        self.assertEqual(self.model_calls + 1, Model.calls)
+        decision = path + '/maintenance/' + proposal['id']
+        self.assertEqual(403, operator(decision, dict(confirmed=True), origin='http://untrusted.invalid')[0])
+        self.assertEqual(403, uds(self.fixture.socket, '/operator/pack' + decision, dict(confirmed=True))[0])
+        self.assertEqual(400, operator(decision, dict(confirmed=True, path='/unapproved'))[0])
+        self.assertEqual(200, operator(decision, dict(confirmed=True))[0])
+        self.assertEqual(200, operator(decision, dict(confirmed=True))[0])
+        until = time.monotonic() + 20
+        while time.monotonic() < until:
+            _, detail = operator(path)
+            actions = [t for t in detail['turns'] if t.get('maintenanceId')]
+            if actions and actions[0]['status'] not in ('queued', 'running'):
+                break
+            time.sleep(.1)
+        self.assertEqual(1, len(actions))
+        action = actions[0]
+        self.assertEqual('completed', action['status'], action)
+        self.assertEqual('Executed', action['maintenanceReceipt']['cleanup']['status'])
+        self.assertIn('Storage pressure remains', action['answer'])
+        self.assertEqual(['plan', 'cleanup'], [op['operation'] for op in self.recorded_operations()])
+        self.assertEqual({action['ticket']['executionId']}, {op['executionId'] for op in self.recorded_operations()})
+        self.assertEqual(self.model_calls + 1, Model.calls, 'Native execution used inference')
+        self.assertEqual(200, operator(decision, dict(confirmed=True))[0])
+        time.sleep(.2)
+        self.assertEqual(2, len(self.recorded_operations()), 'Repeated confirmation repeated cleanup')
+        self.assertEqual(403, uds(self.fixture.socket, '/pack/maintenance/execute', dict(turnId=action['id'], claimId=action['claimId']))[0])
 
 
 if __name__ == '__main__':

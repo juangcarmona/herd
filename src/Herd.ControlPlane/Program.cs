@@ -213,6 +213,7 @@ async Task<T> Read<T>(HttpContext c) => Wire.Parse<T>(await new StreamReader(c.R
 CollaborationEndpoints.Map(app, collaboration, Principal, Agent);
 TaskHistoryEndpoints.Map(app, taskHistory, collaboration, Principal);
 PackEndpoints.Map(app, pack, Principal, Agent);
+PackMaintenanceEndpoints.Map(app, pack, gateway, Principal, Agent);
 new HouseholdConnections(config, store, operatorHost, name => manifests.GetValueOrDefault(name)).Map(app);
 app.MapGet("/health/live", () => new { status = "alive" });
 app.MapGet("/health/ready", () => new { policy = "loaded", inference = quarantined ? "quarantined" : circuitUntil > DateTimeOffset.UtcNow ? "unavailable" : "configured-not-probed", nodes = edges.Health() });

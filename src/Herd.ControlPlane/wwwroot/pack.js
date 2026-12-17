@@ -39,7 +39,7 @@ async function api(path, body) {
 function showError(error) {$('error').textContent = error.message || 'The connection is unavailable.'; $('error').hidden = false;}
 function clearError() {$('error').hidden = true; $('error').textContent = '';}
 async function action(operation) {try {clearError(); await operation(); await refresh();} catch (error) {showError(error);}}
-function pick(id) {selectionGeneration++; $('routine-confirm').checked=false; stashDraft(); selected = id; detail = null; pendingMessage = null; rememberThread(id); restoreDraft(); $('transcript').replaceChildren(); $('questions').replaceChildren(); $('work').replaceChildren(); $('activity-list').replaceChildren(); $('usage').textContent=''; $('activity').open=false; $('busy-controls').hidden=true; questionSignature = workSignature = routineSignature = ''; refresh();}
+function pick(id) {selectionGeneration++; $('routine-confirm').checked=false; stashDraft(); selected = id; detail = null; pendingMessage = null; rememberThread(id); restoreDraft(); $('transcript').replaceChildren(); $('questions').replaceChildren(); $('maintenance').replaceChildren(); $('work').replaceChildren(); $('activity-list').replaceChildren(); $('usage').textContent=''; $('activity').open=false; $('busy-controls').hidden=true; questionSignature = workSignature = routineSignature = ''; refresh();}
 
 function renderThreads() {
   const previous = new Map([...$('thread-list').children].map(node => [node.dataset.id, node]));
@@ -122,6 +122,7 @@ function renderConversation() {
     $('activity-list').dataset.signature = activitySignature;
     $('activity-list').replaceChildren(...activities.map(item => el('p', `${item.agent} · ${item.kind} · ${item.text} · ${new Date(item.timestamp).toLocaleTimeString()}`, 'muted')));
   }
+  renderMaintenance($('maintenance'), detail, action, api);
   renderRoutines();
 }
 function renderRoutines() {
@@ -207,7 +208,7 @@ function newThread() {
   selectionGeneration++;
   $('routine-confirm').checked=false; stashDraft(); selected = null; detail = null; createKey = key('thread'); pendingMessage = null; rememberThread(null);
   $('transcript').replaceChildren(el('p','Your next message starts a new conversation.','muted'));
-  $('questions').replaceChildren(); $('work').replaceChildren(); $('routine-list').replaceChildren();
+  $('questions').replaceChildren(); $('maintenance').replaceChildren(); $('work').replaceChildren(); $('routine-list').replaceChildren();
   $('activity-list').replaceChildren(); $('usage').textContent=''; $('activity').open=false;
   $('thread-title').textContent = 'New conversation'; $('reset-context').disabled = true;
   $('busy-controls').hidden = true; $('busy-action').value = 'queue';
@@ -269,3 +270,4 @@ $('message').addEventListener('keydown', event => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {event.preventDefault(); $('composer').requestSubmit();}
 });
 await refresh();
+import {renderMaintenance} from './maintenance.js';

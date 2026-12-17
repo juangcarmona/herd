@@ -62,7 +62,14 @@ internal sealed class PackWorker(HttpClient client, AgentDescription description
             {
                 using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(stopping);
                 lifetime.CancelAfter(ticket.Deadline - DateTimeOffset.UtcNow);
-                await Execute(work, lifetime.Token);
+                if (work.Turn.MaintenanceId is not null)
+                {
+                    // This is a fixed operator-confirmed operation, never a model tool call.
+                    using var executed = await client.PostAsJsonAsync("/pack/maintenance/execute",
+                        new PackClaimCommand(work.Turn.Id, work.Turn.ClaimId!), Wire.Json, lifetime.Token);
+                    executed.EnsureSuccessStatusCode();
+                }
+                else await Execute(work, lifetime.Token);
             }
             catch (Exception ex) when (ex is HttpRequestException or ClientResultException or IOException or JsonException or
                 InvalidOperationException or OperationCanceledException or ArgumentException)
@@ -98,6 +105,19 @@ internal sealed class PackWorker(HttpClient client, AgentDescription description
         bool yielded = false;
         var householdSources = Wire.Parse<AgentDescription>(await client.GetStringAsync("/agent", waiting.Token)).HouseholdSources;
         var tools = AgentReadTools.Create(agent, ticket, client, waiting.Token, householdSources);
+        if (!turn.IsRoutine && turn.ParentId is null && (agent.Name == "castor" || work.ConsultableAgents.Contains("castor")))
+            tools.Add(AIFunctionFactory.Create(async () =>
+            {
+                using var proposed = await client.PostAsJsonAsync("/pack/maintenance/propose",
+                    new PackClaimCommand(turn.Id, turn.ClaimId!), Wire.Json, waiting.Token);
+                if (!proposed.IsSuccessStatusCode) return "Maintenance proposal unavailable; no cleanup started.";
+                using var completed = await client.PostAsJsonAsync("/pack/complete",
+                    new CompletePackTurn(turn.Id, turn.ClaimId!, "Castor's bounded Bastion cleanup is prepared. Confirm it using the card in this conversation. Nothing has run yet."),
+                    Wire.Json, waiting.Token);
+                completed.EnsureSuccessStatusCode(); yielded = true; waiting.Cancel();
+                return "The operator confirmation card is ready; cleanup has not started.";
+            }, "ProposeBastionCleanup", "Offer the operator a confirmation card for Castor's existing bounded Bastion temporary-cache cleanup. " +
+                "This only proposes the fixed action; it executes nothing. The operator must use the confirmation button. No paths or broader cleanup can be requested."));
         if (turn.IsRoutine) tools.Add(AIFunctionFactory.Create(async (
             [Description("One of news, no-news or unavailable. Missing source data is unavailable, never unchanged.")] string outcome,
             [Description("A concise public result of at most 280 characters.")] string summary) =>
