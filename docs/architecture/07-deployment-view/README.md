@@ -58,3 +58,7 @@ New catalog-defined animals add isolated Aspire containers with reserved UIDs
 62100–62115 and distinct volumes/ports. Activating a saved definition restarts
 Herd after active work finishes; NInfer and remote observers are unchanged.
 See [operator definitions](../../operations/agent-definitions.md).
+
+[Node observer runtime evaluation](node-observer-runtime-evaluation.md) records
+the bounded Rust/.NET comparison for issue #42. Its measurements concern a local
+prototype; production transport, packaging and host enrollment remain separate.
