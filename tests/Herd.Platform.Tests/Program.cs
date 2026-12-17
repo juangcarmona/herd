@@ -12,6 +12,7 @@ try
     passed += TaskHistoryChecks.Run(root, temp);
     var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(Path.Combine(root, "config/runtime.example.json"))) with { AgentsDirectory = Path.Combine(root, "agents"), SkillCatalogFile = Path.Combine(root, ".state/runtime-skills.json") };
     Configuration.Validate(config);
+    passed += await MaintenanceTests.Run(config, temp);
     Check(RuntimeSkillCatalog.Resolve(config with { SkillCatalogFile = null }, null).Length == 0, "legacy agents require a catalog");
     var selectedSkills = RuntimeSkillCatalog.Resolve(config, new(["write-like-human"], ["write-for-llms"]));
     Check(selectedSkills.Length == 2 && selectedSkills[0].Required && !selectedSkills[1].Required, "required/optional bindings lost");

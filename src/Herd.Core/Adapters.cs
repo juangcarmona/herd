@@ -14,6 +14,8 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
 {
     public async Task<JsonElement> Invoke(CapabilityRequest request, CancellationToken cancellation)
     {
+        if (TemporaryMaintenance.Handles(request.Capability))
+            return await new MaintenanceAdapter(config).Invoke(request, cancellation);
         if (HomeAssistantReads.Handles(request.Capability))
             return await new HomeAssistantAdapter(config).Invoke(request, cancellation);
         object data;

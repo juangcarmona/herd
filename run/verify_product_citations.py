@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 
@@ -14,12 +15,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=REPOSITORY)
     args = parser.parse_args()
-    result = subprocess.run(
-        [str(REPOSITORY / 'node_modules/.bin/prodshape'), 'citations', 'verify',
-         '--provider', 'openspec', '--format', 'json', '--root', str(args.root)],
-        capture_output=True, text=True, check=False,
-        env={**os.environ, 'PATH': str(REPOSITORY / 'node_modules/.bin')
-             + os.pathsep + os.environ.get('PATH', '')})
+    # The pinned provider can exit before a large piped stdout write drains.
+    # A regular temporary file preserves the complete report; validation below
+    # remains fail-closed and still checks every citation and diagnostic count.
+    with tempfile.TemporaryFile(mode='w+') as output:
+        result = subprocess.run(
+            [str(REPOSITORY / 'node_modules/.bin/prodshape'), 'citations', 'verify',
+             '--provider', 'openspec', '--format', 'json', '--root', str(args.root)],
+            stdout=output, stderr=subprocess.PIPE, text=True, check=False,
+            env={**os.environ, 'PATH': str(REPOSITORY / 'node_modules/.bin')
+                 + os.pathsep + os.environ.get('PATH', '')})
+        output.seek(0)
+        result.stdout = output.read()
     if result.stderr:
         print(result.stderr, file=sys.stderr, end='')
     if result.returncode:

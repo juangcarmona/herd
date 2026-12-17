@@ -13,7 +13,8 @@ public static partial class Configuration
         "vpn.status.read", "vpn.configuration.propose", "homeassistant.entities.read", "climate.status.read",
         HomeAssistantReads.Find, HomeAssistantReads.State, DomusMindReads.Children, DomusMindReads.Agenda,
         "conferences.opportunities.read", "ai.news.read", "simulation.incident.resolve",
-        PackConversations.ConsultCapability, PackConversations.QuestionCapability];
+        PackConversations.ConsultCapability, PackConversations.QuestionCapability,
+        TemporaryMaintenance.Plan, TemporaryMaintenance.Cleanup];
 
     public static AgentDefinition Agent(string path, RuntimeConfig config)
     {
@@ -66,6 +67,8 @@ public static partial class Configuration
         }
         if (c.AiNewsFile is not null && !Path.IsPathFullyQualified(c.AiNewsFile))
             throw new InvalidDataException("Absolute AI news snapshot path required.");
+        if (c.MaintenancePolicyFile is not null && !Path.IsPathFullyQualified(c.MaintenancePolicyFile))
+            throw new InvalidDataException("Absolute maintenance policy path required.");
         if (c.SkillCatalogFile is not null) RuntimeSkillCatalog.Read(c.SkillCatalogFile);
         HomeAssistantReads.Validate(c);
         DomusMindReads.Validate(c);

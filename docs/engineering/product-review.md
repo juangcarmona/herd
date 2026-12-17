@@ -53,3 +53,19 @@ records that scope and authorized local apply. Herd #47 tracks implementation.
 SQLite migration, display names, personality and archival of undeployed individuals
 retain independent grants and separate activation. Deployed retirement, live
 promotion, provider accounts and broader society features remain outside this delta.
+
+## Conditional Bastion maintenance — owner-approved bounded increment
+
+On 2026-12-17 the owner requested the explained local-monitor, event-driven Suri,
+conditional Castor and verified Telegram flow with “Dale. Si lo implementas ahora,
+visto los inodos, debería recorrer el ciclo entero”.
+[CHG-CONDITIONAL-MAINTENANCE](../product/changes/completed/chg-conditional-maintenance/change.md)
+was overlay-validated, previewed and applied through the installed ProductShape CLI.
+The explicit exception to the previous no-real-mutation constraint covers only
+independently authorized expired generated temporary files. Castor has fixed typed
+operations and exact independent grants; models cannot select cleanup paths or
+change policy. The owner also authorized supervised local activation and one
+real bounded incident/notification cycle under that policy. Source approval and
+local apply do not prove review, merge, activation, real cleanup or message delivery;
+those require revision-bound evidence. Broader repairs, Docker/worktree cleanup,
+provider changes and inference reconfiguration remain excluded.

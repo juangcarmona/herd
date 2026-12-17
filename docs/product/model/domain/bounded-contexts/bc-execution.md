@@ -19,7 +19,7 @@ Use explicit requested, granted, observed and verified states.
 
 ## Boundaries
 
-Only synthetic actuation exists; real mutations require a separate decision.
+Synthetic actuation remains available. The approved conditional-maintenance slice additionally owns a deterministic operator-side temporary-file operation under BR-CONDITIONAL-CLEANUP. Castor receives only independently granted typed planning and cleanup operations; agents do not gain shell access or policy authority. Other real mutations require a separate decision.
 
 ## External Relationships
 

@@ -1,0 +1,12 @@
+[Unit]
+Description=Herd local pressure monitor and conditional maintenance
+After=network-online.target bastion-aspire-lan.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/herd/conditional-maintenance/conditional_maintenance.py --config %h/.config/herd/conditional-maintenance/config.json
+UMask=0077
+NoNewPrivileges=true
+TimeoutStartSec=5min
+StandardOutput=journal
+StandardError=journal

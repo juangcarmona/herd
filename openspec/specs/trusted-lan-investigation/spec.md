@@ -151,7 +151,7 @@ implementation acceptance. Test grants are temporary fixtures, never live policy
 <!-- pdac:cite id="BR-EXACT-GRANTS" digest="sha256:3c591f61727c3379805e3ed2c9b40294d3c17fca58a5dbb226f5209d42ce3fe8" -->
 <!-- pdac:cite id="BR-BOUNDED-EXECUTION" digest="sha256:396fefadab6ad5d5b4e12c0746db5cfa60fc2043d270d5ab90beb49457684c5d" -->
 <!-- pdac:cite id="BR-INFERENCE-ADMISSION" digest="sha256:329effd18bccd4239d284eaf4b0e03a39105586517cc8d744d3895f4ae66d383" -->
-<!-- pdac:cite id="CON-NO-REAL-MUTATION" digest="sha256:f439a5bf35c47e753e7f50f7992751536f82473a48bbfa88ea2f5736b87f0b55" -->
+<!-- pdac:cite id="CON-NO-REAL-MUTATION" digest="sha256:2ea91f19a423f6298c1891bbb634204b5d14946fca0eb12b1b8c28981c72a6c4" -->
 <!-- pdac:cite id="CON-TRUSTED-LAN-BASELINE" digest="sha256:ae421f6e31b55f441012cb43451862d43e583eedc0e6c2ad1debf0efa7e1c068" -->
 
 ## Applied narrow product contract
@@ -167,3 +167,6 @@ implementation acceptance. Test grants are temporary fixtures, never live policy
 <!-- pdac:cite id="FR-DURABLE-CONVERSATION" digest="sha256:b9f9b4efd7f36136111de599a3ba01cc3bcb1143c67b870e7546f1d72e877c55" -->
 <!-- pdac:cite id="FR-SHARED-INVESTIGATION-BUDGET" digest="sha256:5aa678e7f5161b2491096ebeba4a57ce356a0704593b0b57f7be5223768264c5" -->
 <!-- pdac:cite id="FR-CANCEL-COLLABORATION" digest="sha256:47e2f41d0e20774a81f2d51f2c6979e3b67ddcb12e13c1e8d295f0615d7af01d" -->
+
+The later owner-approved conditional-maintenance exception is defined in
+CHG-CONDITIONAL-MAINTENANCE and [ADR 012](../../../docs/architecture/09-architecture-decisions/012-conditional-maintenance.md). It does not grant this document's engineering or read-only collaboration workflow any cleanup authority.

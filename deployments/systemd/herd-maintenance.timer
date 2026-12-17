@@ -1,0 +1,11 @@
+[Unit]
+Description=Check local pressure each minute without periodic model calls
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=1min
+AccuracySec=5s
+Unit=herd-maintenance.service
+
+[Install]
+WantedBy=timers.target

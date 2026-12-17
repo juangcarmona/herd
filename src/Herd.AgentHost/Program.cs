@@ -21,8 +21,11 @@ for (int attempt = 0; attempt < 50; attempt++)
     catch (HttpRequestException) when (attempt < 49) { await Task.Delay(200); }
 }
 var agent = description!.Definition;
+var nativeOnly = TemporaryMaintenance.NativeOnly(agent);
 if (requested != agent.Name) throw new UnauthorizedAccessException("Requested identity differs from kernel-authenticated policy.");
 if (args.Contains("--validate")) { Console.WriteLine($"ready:{agent.Name}"); return; }
+if (nativeOnly && (!args.Contains("--serve") || args.Contains("--pack-worker") || args.Contains("--collaboration-worker")))
+    throw new InvalidOperationException("This native-only agent accepts bounded maintenance requests through its service endpoint.");
 if (args.Contains("--pack-worker"))
 {
     using var stopping = new CancellationTokenSource();
@@ -131,8 +134,32 @@ if (args.Contains("--serve"))
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { return Results.StatusCode(503); }
     });
+    web.MapPost("/api/maintenance", async Task<IResult> (HttpContext context) =>
+    {
+        if (!agent.RequestedCapabilities.Contains(TemporaryMaintenance.Plan) ||
+            !agent.RequestedCapabilities.Contains(TemporaryMaintenance.Cleanup) || !agent.Nodes.Contains("bastion"))
+            return Results.StatusCode(404);
+        if (!context.Request.HasJsonContentType()) return Results.BadRequest(new { error = "JSON is required." });
+        MaintenanceInput input;
+        try { input = Wire.Parse<MaintenanceInput>(await new StreamReader(context.Request.Body).ReadToEndAsync(context.RequestAborted)); }
+        catch (JsonException) { return Results.BadRequest(new { error = "Invalid maintenance request." }); }
+        if (input.EventId is not null && !Configuration.IsId(input.EventId))
+            return Results.BadRequest(new { error = "A valid event identifier is required." });
+        if (!await busy.WaitAsync(0, context.RequestAborted))
+            return Results.Conflict(new { error = "The agent is handling another operation.", code = "agent-busy" });
+        try { return Results.Json(await RunMaintenance(input.EventId, context.RequestAborted), Wire.Json); }
+        catch (OperationCanceledException)
+        { return Results.Json(new { error = "Maintenance was cancelled or timed out; inspect its receipt before retrying." }, statusCode: 408); }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or JsonException)
+        {
+            web.Logger.LogWarning("Agent {Agent} maintenance failed: {ErrorType}", agent.Name, ex.GetType().Name);
+            return Results.Json(new { error = "Maintenance failed; inspect gateway receipts before retrying." }, statusCode: 503);
+        }
+        finally { busy.Release(); }
+    });
     web.MapPost("/api/chat", async Task<IResult> (HttpContext context) =>
     {
+        if (nativeOnly) return Results.StatusCode(404);
         if (!context.Request.HasJsonContentType()) return Results.BadRequest(new { error = "JSON is required." });
         ChatInput input;
         try { input = Wire.Parse<ChatInput>(await new StreamReader(context.Request.Body).ReadToEndAsync(context.RequestAborted)); }
@@ -167,10 +194,12 @@ if (args.Contains("--serve"))
         { web.Logger.LogWarning("Agent {Agent} request failed: {ErrorType}", agent.Name, ex.GetType().Name); return Results.Json(new { error = "The query failed. Check agent status and limits in Aspire." }, statusCode: 503); }
         finally { busy.Release(); }
     });
-    Console.WriteLine($"Herd agent {agent.Name} ready; kernel-authenticated identity; read-only capabilities.");
-    var worker = new CollaborationWorker(startup, agent, description.Instructions, state, busy, description.Skills)
-        .RunAsync(web.Lifetime.ApplicationStopping);
-    var packWorker = new PackWorker(startup, description, state, busy).RunAsync(web.Lifetime.ApplicationStopping);
+    Console.WriteLine($"Herd agent {agent.Name} ready; kernel-authenticated identity; independently granted capabilities.");
+    var worker = nativeOnly ? Task.CompletedTask :
+        new CollaborationWorker(startup, agent, description.Instructions, state, busy, description.Skills)
+            .RunAsync(web.Lifetime.ApplicationStopping);
+    var packWorker = nativeOnly ? Task.CompletedTask :
+        new PackWorker(startup, description, state, busy).RunAsync(web.Lifetime.ApplicationStopping);
     try { await web.RunAsync(); }
     finally
     {
@@ -180,8 +209,47 @@ if (args.Contains("--serve"))
     return;
 }
 Console.WriteLine((await Run(Value("--prompt") ?? "Read your authorized observations and provide one concise evidence-based assessment. State unavailable data explicitly.", Value("--event"), CancellationToken.None)).Answer);
+async Task<MaintenanceAssessment> RunMaintenance(string? eventId, CancellationToken cancellation)
+{
+    using var client = LocalTransport.Client(socket);
+    using var ownLock = new FileStream(Path.Combine(state, "run.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    using var begin = await client.PostAsJsonAsync("/runs", new BeginRun(eventId ?? "maintenance-" + Guid.NewGuid().ToString("N")), Wire.Json, cancellation);
+    begin.EnsureSuccessStatusCode();
+    var ticket = Wire.Parse<RunTicket>(await begin.Content.ReadAsStringAsync(cancellation));
+    try
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(ticket.Deadline - DateTimeOffset.UtcNow);
+        async Task<CapabilityResult> InvokeMaintenance(string capability, string operation)
+        {
+            var request = new CapabilityRequest(ticket.ExecutionId, capability, "bastion", TemporaryMaintenance.Resource,
+                JsonSerializer.SerializeToElement(new { }), "maintenance-" + operation,
+                "maintenance-" + operation + "-" + ticket.ExecutionId, ticket.Deadline, []);
+            using var response = await client.PostAsJsonAsync("/capabilities", request, Wire.Json, timeout.Token);
+            response.EnsureSuccessStatusCode();
+            return Wire.Parse<CapabilityResult>(await response.Content.ReadAsStringAsync(timeout.Token));
+        }
+        var plan = await InvokeMaintenance(TemporaryMaintenance.Plan, "plan");
+        CapabilityResult? cleanup = null;
+        if (plan.Status == Decision.Executed && plan.Data is { ValueKind: JsonValueKind.Object } data &&
+            data.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String && status.GetString() == "planned")
+            cleanup = await InvokeMaintenance(TemporaryMaintenance.Cleanup, "cleanup");
+        return new(ticket.ExecutionId, plan, cleanup);
+    }
+    finally
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            using var close = await client.PostAsync($"/runs/{ticket.ExecutionId}/close", null, timeout.Token);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        { Console.Error.WriteLine("Maintenance run close not acknowledged; gateway deadline remains authoritative."); }
+    }
+}
 async Task<Assessment> Run(string prompt, string? eventOverride, CancellationToken requestCancellation, string? requestId = null, bool retainPublicQuery = false)
 {
+    if (nativeOnly) throw new InvalidOperationException("Native-only agents cannot enter model execution.");
     using var fresh = args.Contains("--serve") ? LocalTransport.Client(socket) : null;
     var client = fresh ?? startup;
 // A local advisory lock complements the independent gateway's persistent per-agent concurrency budget.
@@ -259,6 +327,8 @@ finally
 string? Value(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
 
 sealed record ChatInput(string Message, string? RequestId = null, bool RetainPublicQuery = false);
+sealed record MaintenanceInput(string? EventId = null);
+sealed record MaintenanceAssessment(string ExecutionId, CapabilityResult Plan, CapabilityResult? Cleanup);
 
 sealed record Assessment(string Answer, string ExecutionId);
 sealed class HistoryAdmissionException : InvalidOperationException { }

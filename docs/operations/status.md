@@ -1,5 +1,13 @@
 # Implementation and qualification status
 
+The conditional-maintenance source candidate separates a one-minute local monitor,
+incident-driven Suri assessment and independently authorized deterministic Castor
+cleanup. The network collector moves to thirty minutes; daily Suri summaries remain.
+See the [bounded maintenance runbook](conditional-maintenance.md) and
+[ADR 012](../architecture/09-architecture-decisions/012-conditional-maintenance.md).
+Product apply is recorded; deployment, actual effects and Telegram delivery require
+a separate revision-bound runtime receipt.
+
 The current source candidate adds named same-species individuals, versioned
 starting profiles, personality snapshots and a SQLite operator catalog. See
 [agent definitions](agent-definitions.md) and [ADR 011](../architecture/09-architecture-decisions/011-agent-individual-catalog.md).
@@ -168,7 +176,10 @@ isolated privileged adapter process. Operator policy, manifests, credentials and
 raw observation files are outside all containers. LAN clients are trusted; user
 login and Internet publication are not provided.
 
-The five-minute deterministic observer now executes this repository's collector.
+The historical five-minute deterministic observer executes this repository's collector.
+The conditional-maintenance candidate changes only its cadence to thirty minutes
+and adds a separate lightweight one-minute local monitor; installed timer evidence
+is recorded separately.
 The existing daily timer now calls Suricata through its bounded API instead of
 running three legacy direct-model tasks. Other agents run on demand. Each agent receives its authenticated manifest
 identity, node names and exact capability identifiers in the model context. Active Hawk
@@ -189,9 +200,13 @@ semantic memory and full CRUD for every inventory kind remain deferred.
 4. Extend inventory lifecycle and evidence-aware memory from observed demand;
    add approved VPN peer diagnostics without reading private keys.
 5. Design exact-bound approval receipts/recovery, then test a chosen real bounded
-   action independently. All real repairs, climate/VPN changes remain unavailable.
+   action independently. The conditional-maintenance candidate adds only the explicitly
+   authorized generated-temporary cleanup exception; other real repairs and
+   climate/VPN changes remain unavailable.
 
-Beaver, Elephant and Fox are documented future roles only. Owl is implemented by
+Castor is implemented by the opt-in conditional-maintenance candidate described
+above; broader Beaver maintenance remains deferred. Elephant and Fox are future
+roles only. Owl is implemented by
 the later pack delivery described above. No Keycloak,
 SPIRE, Kubernetes, mandatory RabbitMQ or graph database was introduced.
 
