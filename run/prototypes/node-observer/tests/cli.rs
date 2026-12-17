@@ -6,7 +6,7 @@ fn rejects_bad_arguments_before_sampling() {
         .unwrap();
     assert_eq!(result.status.code(), Some(2));
     assert!(result.stdout.is_empty());
-    assert_eq!(String::from_utf8_lossy(&result.stderr), "invalid arguments; use --once [--sonarqube]\n");
+    assert_eq!(String::from_utf8_lossy(&result.stderr), "invalid arguments; use --once\n");
 }
 
 #[test]
@@ -32,5 +32,5 @@ fn once_emits_one_local_host_json_object() {
     let available = host["memory_available_kib"].as_u64().unwrap();
     assert!(total > 0);
     assert!(available <= total);
-    assert!(json.get("sonarqube").is_none());
+    assert_eq!(json.as_object().unwrap().keys().cloned().collect::<std::collections::BTreeSet<_>>(), ["host", "observedAtUnixMs", "schemaVersion", "source"].map(str::to_string).into());
 }
