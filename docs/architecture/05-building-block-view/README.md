@@ -80,6 +80,7 @@ trusted read-only connector, private credentials and blocked activation gates.
 
 [Continuing pack conversations](pack-conversations.md) describes Owl, authorized specialist consultations, clarification, explicit context and confirmed read-only routines.
 
-[Node observer contract proposal](node-observer-contract-proposal.md) describes
-the proposed first distributed read slice for issue #42. It does not extend the
-accepted local edge contract or activate a remote observer.
+[Node observer contract proposal](node-observer-contract-proposal.md) records the
+proposed first read slice and the owner's experimental Rust selection for issue
+#42. Remote transport, node enrollment and installation remain unimplemented and
+separately authorized.
