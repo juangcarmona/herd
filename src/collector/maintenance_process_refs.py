@@ -160,5 +160,8 @@ def main():
 if __name__ == '__main__':
     # Docker's daemon owns this ephemeral process. An external helper kill must
     # not leave it running; enforce a process-local wall-clock lifetime as well.
+    # Container PID 1 can ignore signals with default dispositions. Install an
+    # explicit handler so even a blocked procfs read has a hard lifetime.
+    signal.signal(signal.SIGALRM, lambda signum, frame: os._exit(124))
     signal.alarm(MAX_SECONDS + 1)
     main()
