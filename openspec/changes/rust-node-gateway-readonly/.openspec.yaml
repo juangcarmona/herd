@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-17
+goal: Qualify an operator and agent read path through the real Herd gateway to
+  one explicitly authorized node
