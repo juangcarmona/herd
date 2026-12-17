@@ -70,7 +70,7 @@ fn sample() -> Result<Output, ()> {
         .map_err(|_| ())?
         .as_millis();
     Ok(Output {
-        schema_version: "experimental-local-1",
+        schema_version: "experimental-local-2",
         source: "local",
         observed_at_unix_ms: now,
         host,

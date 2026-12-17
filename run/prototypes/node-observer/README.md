@@ -36,7 +36,8 @@ run/prototypes/node-observer/target/release/herd-node-observer --once
 
 ## Output and bounds
 
-The single JSON result uses `experimental-local-1`, not Herd's wire schema. It
+The single JSON result uses `experimental-local-2`, not Herd's wire schema. This
+revision removes the previous optional SonarQube output and CLI flag. It
 contains a sample time, typed local load averages and total/available memory in
 KiB. A load average is not CPU utilization. Missing or invalid host evidence
 produces a fixed error and nonzero exit; it is never replaced with healthy values.

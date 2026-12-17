@@ -1,7 +1,7 @@
 #[test]
-fn rejects_bad_arguments_before_sampling() {
+fn rejects_removed_service_flag_before_sampling() {
     let result = std::process::Command::new(env!("CARGO_BIN_EXE_herd-node-observer"))
-        .arg("--sonarqube")
+        .args(["--once", "--sonarqube"])
         .output()
         .unwrap();
     assert_eq!(result.status.code(), Some(2));
@@ -20,7 +20,7 @@ fn once_emits_one_local_host_json_object() {
     let output = String::from_utf8(result.stdout).unwrap();
     assert_eq!(output.lines().count(), 1);
     let json: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
-    assert_eq!(json["schemaVersion"], "experimental-local-1");
+    assert_eq!(json["schemaVersion"], "experimental-local-2");
     assert_eq!(json["source"], "local");
     assert!(json["observedAtUnixMs"].as_u64().is_some());
     let host = &json["host"];
