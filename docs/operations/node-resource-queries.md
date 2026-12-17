@@ -19,8 +19,22 @@ running state, not application readiness.
 timers with a resident unprivileged user service. Keep protected files under
 `~/.herd-node-runtime/`, separate `credentials`, `policy`, `projection`, `state`
 and `bin` directories; migrate durable replay state while the old client is
-stopped. The optional fixed producer refreshes the selected Node Home container
-projection. Host-only nodes need no Docker authority or producer.
+stopped. The optional fixed producer refreshes selected container and systemd
+runtime projections. Its existing Docker allowlist remains the five Node Home
+containers. The systemd allowlist is limited to `herd-control-plane.service` and
+`bastion-ai-qwen4-ninfer.service`, identified as `herd/herd-control-plane` and
+`local-ai-inference/qwen4-inference` respectively. A protected selection uses
+`runtimeKind: "systemd"` with the exact unit name; it cannot provide a command or
+another unit. The producer reads only the unit ID and active state, with a
+two-second command timeout. Missing, failed, transitional, malformed or ambiguous
+results become unknown. Legacy container selection entries remain accepted, and
+new container entries may set `runtimeKind: "container"` explicitly.
+
+This systemd producer path is fixture-tested source behavior only. The existing
+qualification table below records earlier deployed observations; it does not
+claim either systemd unit was sampled or selected on Bastion. Real producer
+privileges, installed selection/configuration and operational qualification remain
+separate work. Host-only nodes need no Docker authority or producer.
 
 The Rust process reuses the poll TLS client, checks protected input bytes and
 policy again each cycle, sleeps between idle polls and uses capped failure
