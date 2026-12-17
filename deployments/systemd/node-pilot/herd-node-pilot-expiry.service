@@ -1,0 +1,5 @@
+[Unit]
+Description=Stop the supervised Herd node pilot after its observation window
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --user stop herd-node-observer.timer herd-node-projection.timer herd-node-observer.service herd-node-projection.service

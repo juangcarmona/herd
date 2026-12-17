@@ -1,6 +1,6 @@
 # ADR 013 — Isolated read-only node gateway
 
-Status: accepted for the source experiment; operational enrollment and deployment deferred.
+Status: accepted for the source experiment and owner-authorized bounded Node Home pilot.
 Date: 2026-12-17.
 
 ## Authority and boundary
@@ -9,8 +9,9 @@ The owner explicitly approved Node Home as the first target, read-only host and
 selected runtime observations, a certificate identity per machine, independent
 central and node-local permissions, and applying the Product Change before
 continuing implementation. `CHG-NODE-RUNTIME-OBSERVATIONS` is applied in this
-branch. Human merge accepts that baseline; this record does not authorize real
-installation or create an operator grant.
+branch. Human merge accepts that baseline. The owner subsequently explicitly
+authorized deployment and live testing ("despleguemos, probemos"). This permits
+a supervised read-only Node Home pilot, not fleet rollout or actuation.
 
 <!-- pdac:cite id="FR-NODE-RUNTIME-OBSERVATIONS" digest="sha256:a25a30d09b35fdce7e1f4ae5d135ee8dd246721333aa7c3caf1e677c770f772c" -->
 
@@ -45,8 +46,13 @@ deadline. These are experimental ceilings to qualify, not a production SLA.
 Host evidence comes from bounded local kernel reads. Runtime evidence comes
 from an owner-controlled typed projection; the gateway gains no root, shell,
 Docker socket or service API access. Missing or stale runtime evidence becomes
-explicitly unknown. A producer for real Node Home containers/services requires
-its own least-privilege implementation and qualification before installation.
+explicitly unknown. A separate trusted operator producer inspects only five fixed container names
+using a fixed Docker format (ID and state), with no agent input. It has the
+operator account's existing Docker authority; the Rust client does not inherit
+that authority. Linux Landlock ABI 6 and seccomp restrict the client to its own
+credentials, policy/projection, fixed kernel reads and replay writes, deny Unix
+sockets, and allow outbound IPv4 TCP only on the gateway port. TLS validates the
+server address/identity; Landlock restricts ports, not destination IPs.
 
 ## Replay and capacity
 
@@ -61,7 +67,9 @@ and require fresh admission with a new request. No read is automatically retried
 This separate request/result flow does not use or change legacy `EdgeBatch`
 retention. The legacy 8,192-ID saturation remains fail-closed. A continuous pilot
 also needs a qualified retention/rotation procedure for the gateway's bounded
-receipt store; successful one-shot tests cannot authorize a daemon or rollout.
+receipt store. The supervised pilot checks capacity before admission, uses at
+most ten manual reads, polls without creating receipts while idle, and stops
+automatically after thirty minutes. It does not rotate or delete old receipts.
 
 ## Alternatives and consequences
 
@@ -69,13 +77,17 @@ SSH and a general command runner would require broad machine authority. Reusing
 the existing local UDS edge transport would conceal a new network identity
 boundary. A broker adds another service without a demonstrated need. Outbound
 HTTPS polling provides a small independently testable boundary for four intended
-machines, with a known cost: the experiment is one-shot and an operator must
-arrange a poll while a request is pending.
+machines. A user timer runs the one-shot client every 500 ms during the bounded
+pilot; a separate five-second timer refreshes the projection. No unattended
+agent/model run is introduced. Native execution preserves host root-disk metrics.
 
 Production CA custody, authorized enrollment/recovery operators, certificate
 lifetimes and renewal/rotation overlap, file ownership across service accounts,
 reconnect/rate behavior, disk failure, clock synchronization and resource use
-remain operational gates. Replacing a trust anchor requires a reviewed restart;
+remain gates for ongoing operation. Pilot certificates expire after seven days;
+the node key is generated and retained on Node Home, and the private pilot CA
+stays on Bastion. The user manager currently has no linger, so reboot continuity
+is not claimed. Replacing a trust anchor requires a reviewed restart;
 this experiment implements no external revocation feed or automatic renewal.
 Home Assistant remains behind its independent private connectors. Actuation is
 future work with separately approved capability contracts.

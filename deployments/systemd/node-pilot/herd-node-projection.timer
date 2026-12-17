@@ -1,0 +1,6 @@
+[Unit]
+Description=Refresh selected runtime evidence during the Herd node pilot
+[Timer]
+OnActiveSec=1s
+OnUnitInactiveSec=5s
+AccuracySec=100ms

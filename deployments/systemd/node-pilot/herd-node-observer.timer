@@ -1,0 +1,6 @@
+[Unit]
+Description=Poll during the supervised Herd node pilot
+[Timer]
+OnActiveSec=500ms
+OnUnitInactiveSec=500ms
+AccuracySec=10ms

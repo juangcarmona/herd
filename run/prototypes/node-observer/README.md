@@ -60,6 +60,7 @@ state and unknown evidence, without sampling another source.
 Run `./run/check_node_observer.sh` from the repository root with Rust/Cargo
 1.91.1 to execute locked crate tests and a release build. Host measurements are
 local observations, not remote execution or general machine inventory. The
-projection is an input boundary only: no Docker socket, shell command, service
-installation, credential deployment, or real NodeHome source producer is part
-of this experiment.
+projection is an input boundary only: Rust has no Docker socket or shell
+command capability. A separately trusted fixed producer and isolated user
+services support the [bounded Node Home pilot](../../../docs/operations/node-home-pilot.md);
+ongoing operation and fleet rollout remain unqualified.

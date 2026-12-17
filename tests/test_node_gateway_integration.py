@@ -142,13 +142,13 @@ class NodeFixture:
                 'idempotencyKey': 'read.' + uuid.uuid4().hex, 'deadline': run['deadline'],
                 'evidence': [], **extra}
 
-    def read(self):
+    def read(self, command=None):
         request = self.request()
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             try:
                 pending = pool.submit(uds, self.socket, '/capabilities', request)
                 time.sleep(.15)
-                node = subprocess.run([str(RUST), '--connect-once', '--config', str(self.node_config)],
+                node = subprocess.run(command or [str(RUST), '--connect-once', '--config', str(self.node_config)],
                                       capture_output=True, text=True, timeout=5)
                 status, body = pending.result(timeout=5)
             finally:
@@ -197,6 +197,17 @@ class NodeGatewayIntegration(unittest.TestCase):
         receipts = json.loads((f.dir / 'control/receipts.json').read_text())
         self.assertTrue(receipts)
         self.assertTrue(all(x['result'].get('data') is None for x in receipts.values()))
+
+    def test_rust_client_completes_read_under_native_node_sandbox(self):
+        f = self.fixture
+        configuration = json.loads(f.node_config.read_text())
+        configuration['endpoint'] = f'https://127.0.0.1:{f.port}'
+        private_json(f.node_config, configuration)
+        result, node = f.read(['python3', str(ROOT / 'run/isolate_node.py'),
+                              '--config', str(f.node_config), '--executable', str(RUST)])
+        self.assertEqual('Executed', result['status'], (result, node.stderr))
+        self.assertEqual(0, node.returncode, node.stderr)
+        self.assertGreater(result['data']['sample']['resources']['rootDiskTotalBytes'], 0)
 
     def test_local_policy_denial_and_stale_projection_never_claim_health(self):
         f = self.fixture
