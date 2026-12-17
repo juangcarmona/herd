@@ -18,7 +18,10 @@ An `active` container means running, not application health or readiness.
 
 Private files live under `~/.config/herd-node-pilot/` on Node Home and
 `~/.config/herd/node-home-pilot/` on Bastion, outside Git. Every directory is 0700;
-JSON, certificates, keys and observations are 0600. The node key is generated on
+JSON, certificates, keys and observations are 0600. Use separate `credentials/`,
+`policy/`, `projection/` and `state/` subdirectories. The writable replay directory
+must never contain a policy, projection, config, credential or executable; the
+launcher rejects such overlap. The node key is generated on
 Node Home. A seven-day pilot CA on Bastion signs server/client certificates;
 there is no automatic renewal. Central enrollment pins the node certificate
 fingerprint. Central and node-local exact grants are independently required.

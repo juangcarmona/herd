@@ -69,6 +69,18 @@ def enforce(read, executable, state, port):
         raise OSError(c.get_errno(), 'seccomp')
 
 
+def validate_state_separation(state, protected):
+    """Landlock grants accumulate: writable replay must never contain a protected input."""
+    state = Path(state)
+    if not state.is_absolute() or not state.is_dir() or state in [Path('/'), Path('/tmp'), Path.home()]:
+        raise ValueError('Dedicated existing absolute state directory required')
+    resolved = state.resolve(strict=True)
+    for value in protected:
+        path = Path(value).resolve()
+        if path == resolved or resolved in path.parents:
+            raise ValueError('Replay directory overlaps a protected input')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', required=True)
@@ -88,8 +100,8 @@ def main():
     if endpoint.scheme != 'https' or not endpoint.port:
         parser.error('Explicit IPv4 HTTPS authority required')
     state = Path(config['replayFile']).parent
-    if not state.is_dir() or state in [Path('/'), Path('/tmp'), Path.home()]:
-        parser.error('Dedicated state directory required')
+    validate_state_separation(state, [str(config_path), str(executable)] + [config[k] for k in
+        ['certificateFile', 'privateKeyFile', 'trustCertificateFile', 'policyFile', 'projectionFile']])
     read = ['/usr/lib', '/lib', '/lib64', '/etc/ld.so.cache', '/dev/urandom', '/dev/null',
             '/proc/loadavg', '/proc/meminfo', '/proc/stat', str(config_path)]
     read += [config[k] for k in ['certificateFile', 'privateKeyFile', 'trustCertificateFile']]

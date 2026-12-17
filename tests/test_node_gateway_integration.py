@@ -202,6 +202,14 @@ class NodeGatewayIntegration(unittest.TestCase):
         f = self.fixture
         configuration = json.loads(f.node_config.read_text())
         configuration['endpoint'] = f'https://127.0.0.1:{f.port}'
+        for name in ['policy', 'projection', 'state']:
+            (f.dir / name).mkdir(mode=0o700)
+        f.local_policy.rename(f.dir / 'policy/policy.json')
+        f.local_policy = f.dir / 'policy/policy.json'
+        f.projection.rename(f.dir / 'projection/runtime.json')
+        f.projection = f.dir / 'projection/runtime.json'
+        configuration.update(policyFile=str(f.local_policy), projectionFile=str(f.projection),
+                             replayFile=str(f.dir / 'state/replay.json'))
         private_json(f.node_config, configuration)
         result, node = f.read(['python3', str(ROOT / 'run/isolate_node.py'),
                               '--config', str(f.node_config), '--executable', str(RUST)])
