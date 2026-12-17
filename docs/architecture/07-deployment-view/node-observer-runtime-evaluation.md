@@ -1,12 +1,13 @@
 # Minimal node observer runtime evaluation
 
-**Status: benchmark evidence; distributed runtime adoption remains proposed.** This is a bounded comparison for the future edge-observer candidate in [the deployment view](README.md). It does not change the existing .NET EdgeRuntime or authorize deployment.
-
-On 2026-12-17 the owner selected Rust for the next
-[isolated local prototype](../../../run/prototypes/node-observer/README.md).
-The measurements below describe the original minimal benchmark, not that prototype
-with its HTTP/JSON dependencies. Distributed runtime acceptance and deployment
-remain separate.
+**Status: historical prototype evidence.** On 2026-12-17, the owner selected
+Rust as the experimental implementation candidate for the proposed node
+observer. This is not an accepted ADR, Product Change, implementation decision
+or deployment authorization. The measurements below retain their original
+scope: two minimal prototypes against a Sonar-shaped device-level loopback
+fixture. That fixture is a measuring device only, not the product target, and
+the comparison does not evaluate a SonarQube API adapter or project-quality
+integration. It does not change or qualify the existing .NET EdgeRuntime.
 
 ## Method
 
@@ -22,7 +23,14 @@ Each mode had five fresh-process runs on this shared Linux x64 host. Startup is 
 
 The framework-dependent directory includes its PDB. It requires the .NET 10 shared runtime: that runtime was already installed on this host (75,634,774 B for `Microsoft.NETCore.App` 10.0.16), so incremental runtime download was zero here. On a host without it, runtime provisioning is an additional deployment cost. Rust's executable dynamically uses glibc and libgcc; it has no OpenSSL dependency. The self-contained .NET size includes its runtime. These are host-specific sizes.
 
-The minimum Rust prototype has materially lower measured memory and payload size. This makes Rust a reasonable **proposed next edge-runtime candidate** for focused qualification when nodes lack .NET, while framework-dependent .NET remains a viable small transfer when the shared runtime is already managed. The CPU samples are especially noisy and the observed .NET values should not drive a decision. Neither prototype includes the existing observer's authenticated transport, durable bounded spool, TLS, or operational controls. NativeAOT was not measured. These results do not establish end-to-end equivalence or justify replacing the current .NET runtime.
+The minimum Rust prototype had lower measured memory and payload size in this
+specific short loopback fixture. The owner selected Rust for a focused
+experiment; that selection does not derive from these numbers alone. The CPU
+samples are especially noisy and the observed .NET values should not drive a
+decision. Neither prototype includes the proposed observer's authenticated
+transport, durable bounded offline retention, TLS, or operational controls.
+NativeAOT was not measured. These results do not establish end-to-end
+equivalence or justify replacing the current .NET runtime.
 
 ## Reproduction and evidence
 

@@ -1,167 +1,151 @@
 ---
 title: Node observer contract proposal
-description: Proposed bounded remote observer and read protocol for issue 42.
+description: Proposed first read contract for issue 42 across four infrastructure nodes.
 ---
 
 # Node observer contract proposal
 
-**Status: proposed.** This note describes a contract for deterministic Linux
-observers on Bastion, NodeHome, Almorox and EdgeHub. It does not claim distributed
-transport, certificate enrollment, production adapters, ProductShape approval
-or deployment. ADR 005 accepts local edge contracts and explicitly defers
-distributed HTTPS/mTLS. Existing types and names below describe current source;
-italicized `proposed` fields and terms are additions requiring review.
+**Status: proposed.** On 2026-12-17, the owner selected a small Rust observer as
+the experimental implementation candidate. This records a proposal and a
+technology selection for an experiment; it does not accept an ADR, apply a
+Product Change, implement distributed transport or authorize installation on
+any node. The four nodes in scope are Bastion, NodeHome, Almorox and EdgeHub.
 
 ## Responsibilities and scope
 
-- **Local observer:** a small, unprivileged process samples only a fixed catalogue
-  of typed read adapters on its own node. It has no model, shell, script runner,
-  arbitrary URL fetch, Docker socket or root grant. Its evidence is untrusted data.
-- **Herd ControlPlane:** authenticates the enrolled node certificate, maps it to
-  exactly one registered node principal, enforces central grants, validates
-  envelopes and deadlines, deduplicates requests, and stores bounded receipts and
-  observations. The certificate identifies a node, never an originating agent.
-- **Node-local policy:** independently grants exact adapter/capability, node and
-  resource tuples. A request runs only when both the central grant and local grant
-  authorize it. Central revocation stops future admissions; local revocation
-  stops local execution. Neither side can create the other's grant.
-- **Originating agent:** remains the existing kernel-authenticated local Herd
-  principal. It asks Herd for a typed read; Herd binds its authenticated principal
-  and execution to the remote request. A node cannot supply, choose or impersonate
-  an `originAgent` value. The local kernel principal and SO_PEERCRED mapping remain
-  unchanged.
+- **Node observer:** one unprivileged Rust process on each node collects host OS
+  metrics and a selected, fixed inventory of container, systemd-service and
+  process lifecycle state from that node. It has no model, shell, arbitrary URL
+  fetch, Docker socket or root grant. Its evidence is untrusted data. Later
+  fixed, bounded operations are a separate future scope.
+- **Herd on Bastion:** owns agents, grants and observations. Its existing HA
+  connector configuration maps each node to its own connection and supports
+  several configured instances; current capabilities are read-only.
+  Herd derives the requesting agent from the existing authenticated local
+  context, applies Herd's own grants, and records the result. A node certificate
+  identifies a node; it does not identify an agent.
+- **Node-local policy:** independently limits which selected inventory the
+  observer may read on its own node. A remote read requires both Herd's exact
+  grant and the node's local grant. Neither side creates the other's grant.
+- **Source systems:** remain authoritative for their own state. The observer
+  reports runtime lifecycle only; it is not a SonarQube API adapter. SonarQube
+  project-quality results belong to Lighthouse and Lighthouse Control Center.
 
-The factory catalogue may describe Lighthouse Control Center, runners,
-SonarQube with PostgreSQL, inference/LiteLLM, and shared identity/DNS as services
-and dependencies. This is inventory scope, not a promise to implement every
-adapter. The proposed `service.health.read` capability uses SonarQube as its first
-read example; it is not an existing or accepted capability. Report service runtime
-state and quality-gate result as separate observations; a running service does not mean a
-gate passed. Report runner connectivity (`online`) separately from job admission
-or successful job execution. Those source authorities remain authoritative.
+Inventory must distinguish a service, its concrete instance, the runtime that
+hosts it, and the node that runs that runtime. In particular, Lighthouse Control
+Center production and development instances are separate inventory entries.
+NInfer runtime placement is unknown until directly observed; do not infer it
+from an old benchmark fixture or configuration mention. A SonarQube container's
+generic lifecycle may be inventoried without claiming project quality status.
 
-## Proposed protocol
+## First read contract
+
+The first slice is limited to host metrics and selected local inventory. It
+reports typed values such as CPU, memory, disk and uptime samples, plus lifecycle
+state for explicitly selected containers, systemd units and processes. It does
+not include project-quality APIs, arbitrary process arguments or logs, command
+execution, or repair. The selection and field allowlist are configured by the
+node owner; absence or access denial produces unknown/unavailable evidence,
+never an inferred healthy state.
 
 Use versioned, strict JSON over an outbound node-initiated HTTPS connection with
-mTLS. No inbound listener is required on a node. Reject unknown fields, duplicate
+mTLS. No inbound node listener is required. Reject unknown fields, duplicate
 JSON keys, unsupported schema versions, malformed IDs, oversized bodies and
-expired messages. Because strict schemas reject unknown fields, every field-set
-change requires an explicitly supported schema version; negotiate the exact
-supported version/features during registration. Do not assume optional fields are
-compatible within a version; incompatible field changes require a version bump.
-Keep current `EdgeRegistration`, `EdgeBatch`, `EdgeCommand` and `Observation` names
-where applicable.
+expired messages. Because schemas are strict, a changed field set requires an
+explicitly supported version. Keep current `EdgeRegistration`, `EdgeBatch`,
+`EdgeCommand` and `Observation` names where applicable.
 
-Proposed request envelope:
+Each request binds a request ID, execution/correlation IDs, idempotency key,
+node, typed capability, selected resource, exact content digest and short
+deadline. Herd derives the originating agent from its authenticated request;
+the node cannot choose or impersonate an agent. The result echoes the bindings
+and carries a typed value, decision, completion time, source timestamp and
+freshness interval. Herd accepts it only when every binding matches and stores
+an observation with source, node, resource, observation type, provenance and
+freshness. These are proposed fields, not accepted API contracts or invented
+capability identifiers.
 
-```json
-{
-  "protocolVersion": "1.0",
-  "requestId": "opaque-id",
-  "executionId": "herd-run-id",
-  "correlationId": "opaque-id",
-  "idempotencyKey": "opaque-id",
-  "node": "sonarqube-node",
-  "capability": "service.health.read",
-  "resource": "sonarqube",
-  "arguments": {},
-  "deadline": "UTC timestamp"
-}
-```
-
-Herd derives origin agent from its authenticated local request context and binds
-it, the certificate node identity, request ID, exact content digest and execution
-ID into the durable receipt. Proposed result envelope echoes protocol version,
-request ID, execution ID, correlation ID, node, capability, resource and digest;
-includes decision, code, completion time and typed evidence/result; and is accepted
-only when every binding matches. `Observation` retains source, node, resource,
-type, timestamp, freshness, `Observed` evidence kind and provenance. Adapters
-return structured values; they never return commands for another process to run.
-
-Registration advertises only the intersection of local configured capabilities
-and centrally granted exact tuples. Heartbeat reports process reachability and
-certificate status only. A successful heartbeat does not refresh observation
-freshness. Samples carry their own source time and freshness interval; consumers
-must report stale/unknown after that interval even while heartbeats continue.
+Registration advertises only the intersection of locally configured reads and
+centrally granted exact tuples. A heartbeat reports observer reachability and
+certificate status only; it never refreshes sample freshness. Consumers mark a
+sample stale or unknown when its own freshness interval expires, even if
+heartbeats continue.
 
 ## Identity, authorization and failure behavior
 
-Enrollment binds a centrally approved node ID to a short-lived client certificate
-and pinned trust chain. Renewal proves possession of the existing key or completes
-a separately approved re-enrollment; revocation blocks new TLS sessions and
-in-flight admissions. Exact enrollment, renewal, revocation authority and service
-availability are open decisions. Do not equate WireGuard membership with node
-identity. Cert revocation is enforced at the next handshake/admission check;
-already-running local reads may finish only within their short deadline. If the
-revocation feed is stale or unreachable, central admission fails closed and status
-is **unknown**, never healthy by assumption.
+Enrollment binds an approved node ID to a short-lived client certificate.
+Renewal, revocation authority and service availability remain open decisions.
+WireGuard/private-LAN membership is network reachability, not node identity.
+Central grants and node-local grants both apply to each request. Preserve strict
+schema validation, the central grant, local grant and own-node certificate
+identity checks at every admission.
 
-The current EdgeRuntime gives its local health sample a 5-second deadline. This is
-source evidence for that local path, not a remote service budget. Set remote request
-and end-to-end deadlines from measured, configured limits before implementation.
-Cancellation stops waiting/admission and is recorded, but is not proof of undo or
-of stopping an already-started read. Do not automatically retry after an
-indeterminate execution. Every replay rechecks current central and local
-authorization, certificate revocation state and request expiry before returning a
-receipt. A same-key, same-digest replay may return only the original receipt and
-sample timestamp/freshness; it must not refresh stale evidence or return cached
-sample data after a grant is revoked. Same key with different content is a conflict
-and is denied. A new key requires a new admission and grant check. Expired requests
-are rejected before execution.
+Requests and local collection have short configured deadlines. Set concrete
+values from measurement before implementation; the existing five-second local
+health sample is evidence for its own path, not a remote budget. Cancellation
+stops waiting/admission but does not prove a running read stopped. A stale or
+unreachable authorization/revocation view fails closed and status is unknown.
 
-Retain only bounded metadata, typed result data and the minimum replay state needed
-for the documented deduplication window. Existing edge ingestion limits are 32
-observations per batch, 1,024 current observations and 8,192 remembered batch IDs;
-at batch saturation ingestion rejects and requires operator rotation. The current
-edge registration/heartbeat/observation state is JSON-backed and has no distributed
-certificate lifecycle. A production design must set retention/rotation policy,
-surface saturation and avoid silent eviction that re-enables duplicate execution.
+Every replay rechecks current central and local authorization, certificate
+status and request expiry before returning a receipt. A same-key, same-digest
+replay may return the original receipt and sample timestamp/freshness only; it
+must not refresh evidence or disclose cached sample data after revocation. A
+same key with different content is denied as a conflict. An indeterminate
+execution is not automatically retried. Preserve bounded offline retention.
+The existing registry saturates at 8,192 remembered batch IDs. Before continuous
+collection, define and implement a bounded retention/rotation and replay window
+that supports valid retries across restart. Surface saturation; never silently
+evict replay state in a way that re-enables duplicate execution.
 
-## Example paths
+## Representative paths
 
-**Successful read:** Suricata asks Herd for a SonarQube health read. Herd resolves
-Suricata from its local kernel UID, checks its manifest and central exact grant,
-then sends a bounded typed request over the node-initiated outbound mTLS
-session. The SonarQube node checks its independent local grant and samples a fixed
-read adapter. The result returns with matching bindings; Herd persists the receipt
-and provenance-bound observation. The report can say “service up” while the
-quality gate remains separately “unknown” until its own authorized read completes.
+**Successful read:** Suricata requests a selected lifecycle read. Herd resolves
+Suricata from its local authenticated context and checks its manifest and exact
+grant. Herd authenticates the client certificate as the exact enrolled node and
+sends the request over the session initiated by that node. The observer validates
+the trusted Herd endpoint, the request's own-node binding and its local grant.
+This transport is proposed and not implemented. It reads only the selected
+host/container/systemd/process data and
+returns matching bindings. Herd checks the bindings and current authorization,
+then persists the receipt and provenance-bound observation. A lifecycle result
+does not imply project-quality status.
 
-**Rejected:** a node submits an arbitrary URL, shell text, another node/resource,
-an agent identity, unsupported version or changed-content duplicate. Strict
-validation or either grant denies it before adapter execution; audit records IDs
-and decision metadata, not secrets or raw prompts.
+**Rejected:** a request includes an arbitrary URL or command, another node's
+resource, an agent identity, unsupported version, expired deadline, or changed
+content under a reused idempotency key. Strict validation or either grant
+rejects it before collection; audit retains IDs and decision metadata, not
+credentials or raw prompts.
 
-**Uncertain:** connection drops after local execution but before result receipt.
-Herd records the request indeterminate and does not replay it automatically. The
-operator sees unknown/stale until a later fresh sample or explicit resolution.
-Heartbeat alone cannot resolve the sample. Cancellation does not roll back a read
-or establish that work stopped.
+**Uncertain:** the connection drops after collection but before Herd receives
+the result. Herd records the request as indeterminate and does not retry it
+automatically. Operators see unknown/stale until a later newly admitted sample
+arrives. A heartbeat cannot resolve the sample.
 
-## Evolution and decisions
+## Ownership and evolution
 
-This proposal adds a product capability for cross-node observation and identity,
-credential lifecycle, trust-boundary and freshness semantics. Update ProductShape
-only through a reviewed Product Change with real citations; no product IDs,
-digests or approval are asserted here. Record consequential protocol, identity,
-retention and revocation choices as accepted ADR changes before implementation.
-Preserve ADR 005's local own-node read and no-mutation boundary until those decisions
-are accepted.
+Herd owns agents, grants and observations. Each node owner controls its local
+inventory selection and grants. Private LAN/VPN routes must be verified for each
+node; the remote observer transport remains proposed. This adds
+no generic proxy, broker, microfrontend or platform. DomusMind household use
+is a separate proposed integration: its backend would use its own credentials
+and person/house/entity/action policy to access the private Home Assistant APIs.
+That integration is not implemented here. Ordinary household views must remain
+independent of Herd or Bastion LLM availability.
 
-Pilot in stages: (1) contract/schema and threat review, (2) Bastion loopback/synthetic
-TLS fixture with one read-only SonarQube adapter, (3) one explicitly authorized
-node and certificate lifecycle rehearsal, (4) independent review and observed
-freshness/revocation/restart qualification, (5) separately authorized expansion to
-NodeHome, Almorox and EdgeHub. Herd owns identity-to-agent binding, grants, receipts
-and observations; each node owner controls local grants and adapter access;
-Lighthouse Control Center, runner, SonarQube/PostgreSQL and inference operators own
-their source-of-truth status; shared identity/DNS operators own those services.
-The owner selected Rust for the next isolated observer prototype on 2026-12-17.
-The [local Rust experiment](../../../run/prototypes/node-observer/README.md)
-implements bounded host and optional loopback SonarQube reads only. This selection
-does not accept the distributed protocol or replace the .NET EdgeRuntime. The
-[runtime evaluation](../07-deployment-view/node-observer-runtime-evaluation.md)
-records the prototype comparison and its limits; it does not qualify this protocol.
+The initial experiment should collect host metrics and one selected lifecycle
+inventory on Bastion using synthetic fixtures, then evaluate resource limits,
+schema validation, identity binding, deadlines, freshness, replay and bounded
+offline retention. Only after independent review and a separate authorization
+should a single remote node be enrolled; expansion to NodeHome, Almorox and
+EdgeHub requires its own node-owner authorization and qualification. Do not
+introduce fixed operations until their exact purpose and authority are separately
+designed.
+
+The [runtime evaluation](../07-deployment-view/node-observer-runtime-evaluation.md)
+contains a historical minimal-prototype comparison. Its Sonar-shaped loopback
+fixture measured only a device-level HTTP exchange; it is not the product target
+or evidence for a SonarQube adapter. The comparison remains useful only within
+its recorded fixture scope.
 
 ## Evidence and implementation boundary
 
@@ -176,9 +160,10 @@ records the prototype comparison and its limits; it does not qualify this protoc
   [ADR 005](../09-architecture-decisions/005-edge-runtime.md),
   [Section 06 runtime](../06-runtime-view/README.md), and
   [Section 07 deployment](../07-deployment-view/README.md).
+- [Existing read-only Home Assistant connector](shepherd-home-assistant-reads.md).
 
-Current code supports local deterministic reads, kernel-derived local principals,
-registered edge identities, own-node observed data, bounded batches, replay
-rejection and freshness metadata. It does **not** implement remote mTLS,
+Current code supports local deterministic reads, kernel-derived local
+principals, registered edge identities, own-node observed data, bounded batches,
+replay rejection and freshness metadata. It does **not** implement remote mTLS,
 certificate enrollment/renewal/revocation, typed remote command/result transport,
-dual-ended grants or the service catalogue adapters described above.
+dual-ended grants or the proposed observer inventory contract.
