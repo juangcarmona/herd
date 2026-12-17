@@ -43,20 +43,36 @@ filesystem. Planning is bound to the admitted execution and expires. Cleanup
 rechecks fresh pressure, candidate identity and limits rather than trusting an
 old plan or a claim that a file is unused.
 
-## Conversations remain separate from maintenance
+## Request maintenance from the conversation
 
-Castor can answer questions in the shared pack workspace when pack conversations
-are enabled. The conversation worker does not expose maintenance capabilities
-as model tools. Castor's initial definition has no host-read or specialist-consultation
-grants, so it must distinguish general advice from unobserved machine facts.
-A question or model response never invokes the native maintenance endpoint.
-The legacy direct-chat and scheduled assessment paths remain unavailable for this
-maintenance-only capability profile.
+Owl requires an independent pack consultation grant to `castor`. Castor remains a
+separate identity from Shepherd; an absent grant must be reported as missing
+connectivity, never as proof that no maintenance agent exists.
 
-Conversation and maintenance work share the existing per-agent lock and execution
-budgets. The source definition allows twelve total runs per hour, a bounded 48 KB
-input and one model iteration for an advisory answer, with no output-token ceiling.
-This changes neither cleanup eligibility nor the independent maintenance policy.
+Ask Owl or Castor to clean Bastion. `ProposeBastionCleanup` prepares a fixed,
+ten-minute confirmation card and ends that advisory turn. No deletion has started.
+The operator uses **Confirm cleanup on Bastion** in the same conversation. This
+trusted-operator HTTP action durably queues one fixed Castor turn. Cancellation or
+expiry does not queue it; repeated confirmation returns the existing decision.
+Read-only routines and specialist child answers cannot propose execution.
+
+The Castor worker recognizes gateway-issued confirmed work and bypasses inference.
+Its kernel-authenticated request invokes the same exact plan/cleanup capabilities,
+empty arguments and private policy used by the native maintenance endpoint. The
+gateway obtains the actual adapter results and records the receipt and attributed
+answer; the worker/model cannot supply a successful maintenance answer. Confirmed
+work shares the agent execution budget, lock and durable conversation state.
+Restart or cancellation after a possible effect remains uncertain without replay.
+The trusted gateway can attach the already admitted execution's actual receipt after
+its ledger run closes or expires. Settlement checks the persisted Castor claim and
+confirmed started operation; it never reopens execution or accepts model receipts.
+
+The conversation offers no host shell, path selector, Docker pruning or remote
+actuation. Approved `/tmp` caches may live on tmpfs; reclaiming their allocation
+does not free the root disk. The result must preserve remaining pressure and
+no-candidate/blocked outcomes. Manual conversation maintenance records its result
+in the conversation; this route adds no Telegram send. The existing conditional
+monitor and its Telegram policy remain separate.
 
 ## Initial policy and exclusions
 

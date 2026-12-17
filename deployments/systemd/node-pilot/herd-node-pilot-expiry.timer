@@ -1,0 +1,5 @@
+[Unit]
+Description=Thirty-minute limit for the supervised Herd node pilot
+[Timer]
+OnActiveSec=30min
+AccuracySec=1s

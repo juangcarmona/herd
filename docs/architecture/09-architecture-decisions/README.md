@@ -26,3 +26,5 @@ There is no competing `docs/adr` tree.
 - [ADR 011: Named animal individuals and SQLite catalog](011-agent-individual-catalog.md)
 
 - [ADR 012: Conditional host maintenance](012-conditional-maintenance.md) — owner-approved narrow temporary-cleanup exception, 2026-12-17; runtime qualification is separate.
+
+- [ADR 013: Isolated read-only node gateway](013-readonly-node-gateway.md) — accepted for a source experiment, 2026-12-17; operational enrollment and deployment deferred.

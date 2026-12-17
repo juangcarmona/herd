@@ -1,5 +1,16 @@
 # Implementation and qualification status
 
+The owner approved and authorized application of the Node Home read-only product
+scope on 2026-12-17. This branch applies `CHG-NODE-RUNTIME-OBSERVATIONS` and develops
+an isolated Rust node gateway source experiment with machine certificates and
+independent central/local grants. See
+[ADR 013](../architecture/09-architecture-decisions/013-readonly-node-gateway.md).
+Resident read-only clients on Bastion, Node Home and Almorox now return host
+resources through real Suricata chat. Node Home also returns five selected container
+states. Edge Hub remains uninstalled because its kernel cannot enforce the required
+sandbox. See the [query runbook](node-resource-queries.md) for revision-bound evidence,
+user-linger and certificate-lifecycle limits. The four-node rollout is incomplete.
+
 The conditional-maintenance source candidate separates a one-minute local monitor,
 incident-driven Suri assessment and independently authorized deterministic Castor
 cleanup. The network collector moves to thirty minutes; daily Suri summaries remain.

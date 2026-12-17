@@ -4,6 +4,7 @@ using System.Text.Json;
 namespace Herd.Core;
 
 public sealed record Receipt(string Fingerprint, CapabilityResult Result);
+public sealed record NodeReceiptRetention(string Fingerprint, DateTimeOffset RetainUntil);
 public sealed class Gateway
 {
     private readonly StateStore store;
@@ -12,15 +13,20 @@ public sealed class Gateway
     private readonly ICapabilityAdapter simulation;
     private readonly RuntimeConfig? config;
     private readonly DomusMindAgendaAdapter? domusMind;
+    private readonly NodeReadCoordinator? nodeReads;
     private readonly Dictionary<string, Receipt> receipts;
+    private readonly Dictionary<string, NodeReceiptRetention> nodeReceiptRetention;
     private readonly SemaphoreSlim gate = new(1);
-    public Gateway(StateStore store, ExecutionLedger ledger, ICapabilityAdapter adapter, RuntimeConfig? config = null)
+    public Gateway(StateStore store, ExecutionLedger ledger, ICapabilityAdapter adapter, RuntimeConfig? config = null,
+        NodeReadCoordinator? nodeReads = null)
     {
         this.store = store; this.ledger = ledger; this.adapter = adapter;
         this.config = config;
+        this.nodeReads = nodeReads;
         domusMind = config is null ? null : new DomusMindAgendaAdapter(config);
         simulation = new SimulatedAdapter(store);
         receipts = store.Read("receipts.json", new Dictionary<string, Receipt>());
+        nodeReceiptRetention = store.Read("node-read-receipt-retention.json", new Dictionary<string, NodeReceiptRetention>());
     }
     public async Task<CapabilityResult> Invoke(Principal p, AgentDefinition a, CapabilityRequest r, CancellationToken ct)
     {
@@ -67,10 +73,29 @@ public sealed class Gateway
                     return End(Decision.Denied, "household-entity-scope-denied");
             }
             else if (r.Arguments.EnumerateObject().Any()) return End(Decision.InvalidRequest, "arguments-not-supported");
+            // Only node reads receive expiry metadata; legacy operation receipts remain untouched.
+            if (r.Capability == NodeReadProtocol.Capability)
+            {
+                var expired = nodeReceiptRetention.Where(x => x.Value.RetainUntil < DateTimeOffset.UtcNow)
+                    .Select(x => x.Key).ToArray();
+                foreach (var old in expired)
+                {
+                    // A crash between the two files must never expire a newer reservation.
+                    if (receipts.TryGetValue(old, out var saved) && saved.Fingerprint == nodeReceiptRetention[old].Fingerprint)
+                        receipts.Remove(old);
+                    nodeReceiptRetention.Remove(old);
+                }
+                if (expired.Length > 0)
+                {
+                    store.Write("receipts.json", receipts);
+                    store.Write("node-read-receipt-retention.json", nodeReceiptRetention);
+                }
+            }
             var key = p.Name + ":" + r.IdempotencyKey;
             var fingerprint = StateStore.Digest(JsonSerializer.Serialize(r, Wire.Json));
             if (receipts.TryGetValue(key, out var previous))
-                return DomusMindReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-domusmind-authorization-required") :
+                return NodeReadProtocol.Capability == r.Capability ? End(Decision.PreconditionFailed, "fresh-node-authorization-required") :
+                    DomusMindReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-domusmind-authorization-required") :
                     HomeAssistantReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-household-authorization-required") :
                     previous.Fingerprint == fingerprint ? End(previous.Result.Status, "idempotent-replay", previous.Result.Data)
                     : End(Decision.Denied, "idempotency-conflict");
@@ -81,17 +106,25 @@ public sealed class Gateway
             // Persist reservation first: after a crash, never blindly repeat a possibly executed operation.
             receipts[key] = new(fingerprint, new(Decision.ExecutionFailed, "indeterminate-reserved-operation"));
             store.Write("receipts.json", receipts);
+            if (r.Capability == NodeReadProtocol.Capability)
+            {
+                nodeReceiptRetention[key] = new(fingerprint, r.Deadline);
+                store.Write("node-read-receipt-retention.json", nodeReceiptRetention);
+            }
             CapabilityResult result;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct, ledger.Cancellation(r.ExecutionId, p.Name));
             timeout.CancelAfter(r.Deadline - DateTimeOffset.UtcNow);
             try
             {
-                var data = DomusMindReads.Handles(r.Capability)
+                var data = r.Capability == NodeReadProtocol.Capability
+                    ? await (nodeReads ?? throw new InvalidDataException("Node gateway is disabled.")).Invoke(p, r, timeout.Token)
+                    : DomusMindReads.Handles(r.Capability)
                     ? await (domusMind ?? throw new InvalidDataException("DomusMind connection not configured.")).Invoke(p, r, timeout.Token)
                     : await (r.Capability == "simulation.incident.resolve" ? simulation : adapter).Invoke(r, timeout.Token);
                 result = End(Decision.Executed, "adapter-completed", data);
             }
             catch (DomusMindReadException e) { result = End(e.Decision, e.Code); }
+            catch (NodeReadException e) { result = End(e.Decision, e.Code); }
             catch (Exception e) when (DomusMindReads.Handles(r.Capability) && e is HttpRequestException)
             { result = End(Decision.ExecutionFailed, "domusmind-source-unavailable"); }
             catch (Exception e) when (DomusMindReads.Handles(r.Capability) &&
@@ -102,7 +135,7 @@ public sealed class Gateway
             catch (Exception ex) when (ex is IOException or InvalidOperationException or JsonException)
             { result = End(Decision.ExecutionFailed, "adapter-unavailable"); }
             // Do not retain family payloads or replay stale evidence after a delegated grant is revoked.
-            receipts[key] = new(fingerprint, DomusMindReads.Handles(r.Capability) || HomeAssistantReads.Handles(r.Capability) ? result with { Data = null } : result);
+            receipts[key] = new(fingerprint, NodeReadProtocol.Capability == r.Capability || DomusMindReads.Handles(r.Capability) || HomeAssistantReads.Handles(r.Capability) ? result with { Data = null } : result);
             store.Write("receipts.json", receipts); return result;
         }
         finally { gate.Release(); }

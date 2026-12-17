@@ -20,6 +20,7 @@ public sealed partial class PackConversations
         public List<PackTurn> Turns { get; set; } = [];
         public Dictionary<string, string> Requests { get; set; } = [];
         public List<PackRoutine> Routines { get; set; } = [];
+        public List<PackMaintenanceProposal> Maintenance { get; set; } = [];
     }
     private readonly StateStore store;
     private readonly ExecutionLedger ledger;
@@ -84,7 +85,9 @@ public sealed partial class PackConversations
                 .OrderBy(e => e.Timestamp).TakeLast(100).Select(e => new TaskActivity(e.Principal, e.Capability,
                     e.Code + " · " + e.Decision, e.Timestamp)).ToArray();
             var samples = agents.SelectMany(agent => telemetry?.Read(agent) ?? []).Where(s => executions.Contains(s.ExecutionId)).ToArray();
-            return new { thread = Thread(data, id), turns, routines = data.Routines.Where(r => r.ThreadId == id).ToArray(), activity,
+            return new { thread = Thread(data, id), turns, routines = data.Routines.Where(r => r.ThreadId == id).ToArray(),
+                maintenance = data.Maintenance.Where(m => m.ThreadId == id).Select(m =>
+                    m.Status == "pending" && m.ExpiresAt <= DateTimeOffset.UtcNow ? m with { Status = "expired" } : m).ToArray(), activity,
                 usage = new { modelRequests = samples.Length,
                     totalTokens = samples.Length > 0 && samples.All(s => s.TotalTokens is not null) ? samples.Sum(s => s.TotalTokens) : null,
                     meaning = "Measured retained samples across this conversation's execution attempts; missing usage is unknown." } };
@@ -124,7 +127,7 @@ public sealed partial class PackConversations
         if (command.BusyAction == "steer")
         {
             var current = active.LastOrDefault(t => t.Agent == agent && t.Status == "running") ?? throw new PackException("no-turn-to-steer");
-            if (current.IsRoutine) throw new PackException("routine-cannot-be-steered");
+            if (current.IsRoutine || current.MaintenanceId is not null) throw new PackException("fixed-work-cannot-be-steered");
             if ((current.Steering?.Length ?? 0) >= 8) throw new PackException("steering-capacity");
             var steered = current with { Steering = [..current.Steering ?? [], command.Message] };
             Replace(d, steered); Message(d, thread.Id, "steer", null, command.Message, current.Id);
@@ -145,6 +148,8 @@ public sealed partial class PackConversations
     {
         var t = Thread(d, threadId);
         if (d.Turns.Any(x => x.ThreadId == t.Id && Active(x))) throw new PackException("conversation-busy");
+        d.Maintenance = d.Maintenance.Select(m => m.ThreadId == threadId && m.Status == "pending"
+            ? m with { Status = "cancelled" } : m).ToList();
         d.Threads[d.Threads.FindIndex(x => x.Id == t.Id)] = t with { ContextStart = t.Messages.Length };
         Message(d, threadId, "status", null, "Earlier exchanges will not be used as model context.", null); return true;
     });
@@ -161,7 +166,8 @@ public sealed partial class PackConversations
         if (ledger.IsBusy(caller.Name)) return null;
         foreach (var expired in d.Turns.Where(Expired).ToArray())
         {
-            var terminal = expired with { Status = "expired", Code = "deadline-exceeded" };
+            var terminal = expired with { Status = expired.MaintenanceId is not null && expired.Ticket is not null
+                ? "uncertain" : "expired", Code = "deadline-exceeded" };
             Replace(d, terminal); SettleRoutine(d, terminal); WakeParent(d, terminal);
             if (expired.Ticket is { } oldTicket) ledger.Close(oldTicket.ExecutionId, expired.Agent);
             Message(d, expired.ThreadId, "status", expired.Agent, "The task expired before it could finish.", expired.Id);
@@ -204,6 +210,8 @@ public sealed partial class PackConversations
     public PackTurn Complete(Principal p, CompletePackTurn command) => Change(d =>
     {
         var t = Owned(d, p, command.TurnId, command.ClaimId);
+        if (t.MaintenanceId is not null && command.Status is not ("failed" or "uncertain"))
+            throw new PackException("maintenance-receipt-required");
         if (command.Status is not ("completed" or "partial" or "failed" or "uncertain")) throw new PackException("invalid-result-status");
         if (command.Status is "completed" or "partial") Text(command.Answer, 1024 * 1024);
         if (t.Status != "running") throw new PackException("claim-not-running");
@@ -306,7 +314,8 @@ public sealed partial class PackConversations
         foreach (var current in d.Turns.Where(x => x.Id == t.Id || x.ParentId == t.Id).ToArray())
             if (Active(current))
             {
-                Replace(d, current with { Status = "cancelled", Code = "operator-cancelled" });
+                Replace(d, current with { Status = current.MaintenanceId is not null && current.Ticket is not null
+                    ? "uncertain" : "cancelled", Code = "operator-cancelled" });
                 if (current.Ticket is { } ticket) ledger.Close(ticket.ExecutionId, current.Agent);
             }
         Message(d, t.ThreadId, "status", t.Agent, "Work cancelled. An upstream computation may still be stopping.", t.Id);

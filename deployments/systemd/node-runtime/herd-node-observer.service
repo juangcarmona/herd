@@ -1,0 +1,16 @@
+[Unit]
+Description=Herd read-only node resource observer
+StartLimitIntervalSec=30s
+StartLimitBurst=5
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -B %h/.herd-node-runtime/bin/isolate_node.py --continuous --config %h/.herd-node-runtime/node.json --executable %h/.herd-node-runtime/bin/herd-node-observer
+Restart=on-failure
+RestartSec=10s
+NoNewPrivileges=yes
+UMask=0077
+MemoryMax=96M
+TasksMax=16
+TimeoutStopSec=5
+[Install]
+WantedBy=default.target

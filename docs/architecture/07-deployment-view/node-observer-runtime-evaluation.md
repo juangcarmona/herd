@@ -2,8 +2,9 @@
 
 **Status: historical prototype evidence.** On 2026-12-17, the owner selected
 Rust as the experimental implementation candidate for the proposed node
-observer. This is not an accepted ADR, Product Change, implementation decision
-or deployment authorization. The measurements below retain their original
+observer. The owner subsequently approved and applied the first remote-read Product
+Change in the working branch; ADR 013 bounds the source experiment. These
+historical measurements do not qualify that transport or authorize deployment. The measurements below retain their original
 scope: two minimal prototypes against a Sonar-shaped device-level loopback
 fixture. That fixture is a measuring device only, not the product target, and
 the comparison does not evaluate a SonarQube API adapter or project-quality

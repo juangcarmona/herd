@@ -1,0 +1,13 @@
+[Unit]
+Description=Herd read-only Node Home client (supervised pilot)
+StartLimitIntervalSec=10s
+StartLimitBurst=25
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B %h/.config/herd-node-pilot/bin/isolate_node.py --config %h/.config/herd-node-pilot/node.json --executable %h/.config/herd-node-pilot/bin/herd-node-observer
+NoNewPrivileges=yes
+UMask=0077
+TimeoutStartSec=5
+MemoryMax=96M
+TasksMax=16
+StandardOutput=null

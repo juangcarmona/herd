@@ -51,7 +51,9 @@ configuration/PID and remote observer installations were not changed.
 See the [container runbook](../../operations/aspire-containers.md) and
 [ADR 007](../09-architecture-decisions/007-aspire-containers.md). Systemd templates
 for dedicated host accounts are an alternative, not the active deployment.
-Distributed mTLS and new edge-runtime installations remain deferred.
+An isolated distributed mTLS source experiment is described in
+[ADR 013](../09-architecture-decisions/013-readonly-node-gateway.md).
+Real distributed enrollment and new edge-runtime installations remain deferred.
 
 The optional trusted-LAN operator console binds port 17640 on the host gateway.
 New catalog-defined animals add isolated Aspire containers with reserved UIDs
