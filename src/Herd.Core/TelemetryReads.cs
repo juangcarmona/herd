@@ -260,7 +260,7 @@ public sealed class TelemetryQueryAdapter : IDisposable
                         durationMilliseconds = (end - start) / 1000000d, errorType = fields.GetValueOrDefault("error.type") is { } e && Technical(e) ? e : null });
                 }
         }
-        return new { status = spans.Count == 0 ? "unknown" : "observed", executionId = execution, traceId = id,
+        return new { status = spans.Count == 0 ? "unknown" : "observed", executionId = execution, traceId = spans.Count == 0 ? null : id,
             spans, limitReached = spans.Count == 50, coverage = "one matching trace within the last hour; authorized spans only" };
     }
 
@@ -270,7 +270,8 @@ public sealed class TelemetryQueryAdapter : IDisposable
         if (element.TryGetProperty("attributes", out var attributes))
             foreach (var entry in attributes.EnumerateArray())
                 if (entry.GetProperty("value").TryGetProperty("stringValue", out var value))
-                    result[entry.GetProperty("key").GetString()!] = value.GetString()!;
+                    if (!result.TryAdd(entry.GetProperty("key").GetString()!, value.GetString()!))
+                        throw new InvalidDataException("Duplicate trace attribute.");
         return result;
     }
     private static bool Technical(string value) => Regex.IsMatch(value, "^[A-Za-z0-9_.-]{1,128}$", RegexOptions.CultureInvariant);

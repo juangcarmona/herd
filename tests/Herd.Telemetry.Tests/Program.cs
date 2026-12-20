@@ -141,6 +141,8 @@ try
     Check(missing.Code == "telemetry-not-configured", "Unconfigured source became observed");
     var replay = await gateway.Invoke(allowed, agent, request, default);
     Check(replay.Code == "fresh-telemetry-request-required" && replay.Data is null, "Telemetry replay returned cached payload");
+    var conflict = await gateway.Invoke(allowed, agent, request with { Arguments = JsonSerializer.SerializeToElement(new { lookbackMinutes = 60 }) }, default);
+    Check(conflict.Status == Decision.Denied && conflict.Code == "idempotency-conflict", "Conflicting telemetry replay was not denied");
     Check(!File.ReadAllText(Path.Combine(root, "state", "receipts.json")).Contains("SENSITIVE", StringComparison.Ordinal), "Payload retained in receipt");
     ledger.Close(ticket.ExecutionId, allowed.Name);
     Check(ledger.OwnsRetainedExecution(ticket.ExecutionId, allowed.Name) && ledger.Get(ticket.ExecutionId, allowed.Name) is null,

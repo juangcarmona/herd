@@ -105,7 +105,8 @@ public sealed class Gateway
             var key = p.Name + ":" + r.IdempotencyKey;
             var fingerprint = StateStore.Digest(JsonSerializer.Serialize(r, Wire.Json));
             if (receipts.TryGetValue(key, out var previous))
-                return TelemetryReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-telemetry-request-required") :
+                return TelemetryReads.Handles(r.Capability) ? previous.Fingerprint != fingerprint
+                    ? End(Decision.Denied, "idempotency-conflict") : End(Decision.PreconditionFailed, "fresh-telemetry-request-required") :
                     NodeReadProtocol.Capability == r.Capability ? End(Decision.PreconditionFailed, "fresh-node-authorization-required") :
                     DomusMindReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-domusmind-authorization-required") :
                     HomeAssistantReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-household-authorization-required") :
