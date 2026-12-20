@@ -10,6 +10,8 @@ using System.Text.Json.Nodes;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Logs;
+using System.Reflection;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 
@@ -44,7 +46,7 @@ var telemetry = new InferenceTelemetry(store);
 var taskHistory = new TaskHistory(store, ledger, telemetry);
 var pack = config.Pack?.Enabled == true ? new PackConversations(store, ledger, config, name => manifests.GetValueOrDefault(name), telemetry) : null;
 var nodeReads = config.NodeGateway is null ? null : new NodeReadCoordinator(config.NodeGateway);
-var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config), config, nodeReads);
+var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config), config, nodeReads, telemetry);
 var edges = new EdgeRegistry(store);
 await using var admission = new Admission(config.InferenceConcurrency, config.QueueCapacity);
 using var upstream = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
@@ -52,14 +54,35 @@ bool quarantined = store.Read("inference-quarantine.json", false);
 int failures = 0;
 DateTimeOffset circuitUntil = DateTimeOffset.MinValue;
 var builder = WebApplication.CreateBuilder(Array.Empty<string>());
+var telemetryInstance = Guid.NewGuid().ToString("N");
+var telemetryVersion = typeof(SafeTelemetryLogProcessor).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 // The only server configuration is the validated operator document; no implicit TCP endpoints from appsettings/environment.
 builder.Configuration.Sources.Clear();
+// The SDK binds exporter settings through IConfiguration. Restore only OTEL
+// inputs; do not re-enable implicit Kestrel, policy or application configuration.
+var otelKeys = new List<string> { "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_PROTOCOL", "OTEL_EXPORTER_OTLP_HEADERS",
+    "OTEL_RESOURCE_ATTRIBUTES", "OTEL_SERVICE_NAME", "OTEL_METRIC_EXPORT_INTERVAL", "OTEL_METRIC_EXPORT_TIMEOUT",
+    "OTEL_BSP_SCHEDULE_DELAY", "OTEL_BSP_MAX_QUEUE_SIZE", "OTEL_BSP_EXPORT_TIMEOUT",
+    "OTEL_BLRP_SCHEDULE_DELAY", "OTEL_BLRP_MAX_QUEUE_SIZE", "OTEL_BLRP_EXPORT_TIMEOUT" };
+foreach (var signal in new[] { "TRACES", "METRICS", "LOGS" })
+    foreach (var suffix in new[] { "ENDPOINT", "PROTOCOL", "HEADERS", "TIMEOUT" })
+        otelKeys.Add("OTEL_EXPORTER_OTLP_" + signal + "_" + suffix);
+builder.Configuration.AddInMemoryCollection(otelKeys.Select(key => new KeyValuePair<string, string?>(key, Environment.GetEnvironmentVariable(key))));
 builder.Logging.ClearProviders(); builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
 // OAuth callback query values are credentials; never send request URLs to console logs.
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+if (Environment.GetEnvironmentVariable("HERD_OTLP_LOGS") == "1")
+    builder.Logging.AddOpenTelemetry(o =>
+    {
+        o.SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("herd-control-plane", "herd", telemetryVersion, serviceInstanceId: telemetryInstance));
+        o.AddProcessor(new SafeTelemetryLogProcessor());
+        o.AddOtlpExporter();
+    });
 builder.Services.AddHostedService(services => new PackRoutineScheduler(pack, services.GetRequiredService<ILogger<PackRoutineScheduler>>()));
-builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("herd-control-plane"))
-    .WithTracing(t => t.AddSource("Herd.Platform").AddAspNetCoreInstrumentation(o => o.Filter = context => context.Request.Path != HouseholdConnections.CallbackPath).AddOtlpExporter())
+builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("herd-control-plane", "herd", telemetryVersion, serviceInstanceId: telemetryInstance))
+    .WithTracing(t => t.AddSource("Herd.Platform").AddAspNetCoreInstrumentation(o =>
+        { o.Filter = context => context.Request.Path != HouseholdConnections.CallbackPath; o.RecordException = false; })
+        .AddProcessor(new SafeTelemetryTraceProcessor()).AddOtlpExporter())
     .WithMetrics(m => m.AddMeter("Herd.Platform").AddOtlpExporter());
 builder.Services.AddRateLimiter(options =>
 {
@@ -127,6 +150,13 @@ builder.WebHost.ConfigureKestrel(k =>
     });
 });
 var app = builder.Build();
+if (Environment.GetEnvironmentVariable("HERD_OTLP_LOGS") == "1")
+{
+    var operational = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Herd.Operation");
+    store.AuditObserver = e => operational.Log(LogLevel.Information, new EventId(1000),
+        SafeTelemetryLogProcessor.OperationalFields(e),
+        null, static (_, _) => "metadata-only");
+}
 async Task<string> ReadNodeBody(HttpContext context, CancellationToken cancellationToken)
 {
     using var body = new MemoryStream();
@@ -288,7 +318,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
     {
         if (quarantined || circuitUntil > DateTimeOffset.UtcNow) throw new InvalidOperationException("Inference circuit open.");
         using var trace = Admission.Traces.StartActivity("inference");
-        trace?.SetTag("herd.agent", p.Name); trace?.SetTag("herd.execution", runId);
+        trace?.SetTag("herd.agent.id", p.Name); trace?.SetTag("herd.execution.id", runId);
         var started = DateTimeOffset.UtcNow;
         var start = System.Diagnostics.Stopwatch.StartNew();
         int attempts = 0;
@@ -343,7 +373,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                     value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) && number >= 0 ? number : null;
                 var total = Count("total_tokens");
                 collaboration?.RecordUsage(runId, p.Name, total);
-                if (total.HasValue) { ledger.RecordUsage(runId, total.Value); Admission.Tokens.Add(total.Value, new KeyValuePair<string, object?>("agent", p.Name)); }
+                if (total.HasValue) { ledger.RecordUsage(runId, total.Value); Admission.Tokens.Add(total.Value); }
                 var limited = OutputLimited(doc.RootElement);
                 Measure(limited ? "output-limit" : "completed", Count("prompt_tokens"), Count("completion_tokens"), total);
                 failures = 0; store.Audit(p.Name, runId, "inference", limited ? Decision.ExecutionFailed : Decision.Executed,

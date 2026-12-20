@@ -210,6 +210,8 @@ public sealed partial class PackConversations
     public PackTurn Complete(Principal p, CompletePackTurn command) => Change(d =>
     {
         var t = Owned(d, p, command.TurnId, command.ClaimId);
+        if (command.FailureType is not (null or "transport" or "model-response" or "cancelled" or "json" or "io" or "arguments" or "operation"))
+            throw new PackException("invalid-failure-type");
         if (t.MaintenanceId is not null && command.Status is not ("failed" or "uncertain"))
             throw new PackException("maintenance-receipt-required");
         if (command.Status is not ("completed" or "partial" or "failed" or "uncertain")) throw new PackException("invalid-result-status");
@@ -220,6 +222,9 @@ public sealed partial class PackConversations
             Outcome = t.IsRoutine && (!t.HasRead || t.ReadUnavailable || t.Outcome is null) ? "unavailable" : t.Outcome };
         Replace(d, t); Message(d, t.ThreadId, "answer", t.Agent,
             string.IsNullOrWhiteSpace(command.Answer) ? "Work ended without a retained answer." : command.Answer, t.Id);
+        if (command.Status is "uncertain" or "failed" && t.Ticket is { } ticket)
+            store.Audit(p.Name, ticket.ExecutionId, "pack.complete", Decision.ExecutionFailed,
+                Configuration.IsId(command.Code) ? command.Code! : "worker-failed", t.Id, errorType: command.FailureType);
         WakeParent(d, t); SettleRoutine(d, t); return t;
     });
 

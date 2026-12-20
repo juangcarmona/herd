@@ -50,12 +50,13 @@ public sealed record Principal(uint Uid, string Name, string Kind, Grant[] Grant
 public sealed record HomeAssistantConnection(string Endpoint, string? TokenEnvironment, string[] EntityIds, string? CredentialFile = null);
 public sealed record DomusMindAgendaConnection(string Node, string Issuer, string Resource, string ClientId,
     string CredentialFile, Guid HouseholdId, Guid[] MemberIds, string? HouseholdTimeZone = null, string? TimeZoneAuthority = null);
+public sealed record TelemetryQueryConnection(string Endpoint, string CredentialFile, string[] Services);
 public sealed record RuntimeConfig(string SocketPath, string StateDirectory, string AgentsDirectory,
     Dictionary<string, InferenceProfile> InferenceProfiles, Principal[] Principals,
     string CollectorDirectory, string? ObservationFile = null, int InferenceConcurrency = 1, int QueueCapacity = 8, string? DiscoveryConfig = null, CollaborationConfig? Collaboration = null,
     Dictionary<string, HomeAssistantConnection>? HomeAssistant = null, string? ConferenceOpportunitiesFile = null, string? AiNewsFile = null, string? SkillCatalogFile = null,
     Dictionary<string, DomusMindAgendaConnection>? DomusMindAgenda = null, PackConfig? Pack = null,
-    string? MaintenancePolicyFile = null, NodeGatewayConfig? NodeGateway = null);
+    string? MaintenancePolicyFile = null, NodeGatewayConfig? NodeGateway = null, TelemetryQueryConnection? TelemetryQuery = null);
 public sealed record BeginRun(string EventId);
 public sealed record RunTicket(string ExecutionId, DateTimeOffset Deadline);
 public sealed record CapabilityRequest(string ExecutionId, string Capability, string Node, string Resource,

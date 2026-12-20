@@ -14,15 +14,19 @@ public sealed class Gateway
     private readonly RuntimeConfig? config;
     private readonly DomusMindAgendaAdapter? domusMind;
     private readonly NodeReadCoordinator? nodeReads;
+    private readonly TelemetryQueryAdapter telemetry;
+    private readonly InferenceTelemetry? inferenceTelemetry;
     private readonly Dictionary<string, Receipt> receipts;
     private readonly Dictionary<string, NodeReceiptRetention> nodeReceiptRetention;
     private readonly SemaphoreSlim gate = new(1);
     public Gateway(StateStore store, ExecutionLedger ledger, ICapabilityAdapter adapter, RuntimeConfig? config = null,
-        NodeReadCoordinator? nodeReads = null)
+        NodeReadCoordinator? nodeReads = null, InferenceTelemetry? inferenceTelemetry = null)
     {
         this.store = store; this.ledger = ledger; this.adapter = adapter;
         this.config = config;
         this.nodeReads = nodeReads;
+        telemetry = new(config?.TelemetryQuery);
+        this.inferenceTelemetry = inferenceTelemetry;
         domusMind = config is null ? null : new DomusMindAgendaAdapter(config);
         simulation = new SimulatedAdapter(store);
         receipts = store.Read("receipts.json", new Dictionary<string, Receipt>());
@@ -39,7 +43,7 @@ public sealed class Gateway
             {
                 store.Audit(p.Name, r.ExecutionId, r.Capability, status, code, r.CorrelationId, elapsed.Elapsed.TotalMilliseconds);
                 if (status is Decision.ExecutionFailed or Decision.VerificationFailed) Admission.Failures.Add(1);
-                Admission.Decisions.Add(1, new KeyValuePair<string, object?>("decision", status.ToString()));
+                Admission.Decisions.Add(1, new KeyValuePair<string, object?>("result", status.ToString()));
                 return new(status, code, data);
             }
             if (p.Kind != "agent" || p.Name != a.Name || !Configuration.IsId(r.Capability) || !Configuration.IsId(r.Node) ||
@@ -50,7 +54,8 @@ public sealed class Gateway
                 return End(Decision.InvalidRequest, "invalid-contract");
             if (r.Deadline <= DateTimeOffset.UtcNow || r.Deadline > DateTimeOffset.UtcNow.AddMinutes(5))
                 return End(Decision.InvalidRequest, "expired-or-invalid-deadline");
-            trace?.SetTag("herd.agent", p.Name); trace?.SetTag("herd.execution", r.ExecutionId); trace?.SetTag("herd.capability", r.Capability);
+            trace?.SetTag("herd.agent.id", p.Name); trace?.SetTag("herd.execution.id", r.ExecutionId);
+            trace?.SetTag("rpc.method", Configuration.Capabilities.Contains(r.Capability) ? r.Capability : "unknown-capability");
             var grant = p.Grants.SingleOrDefault(g => g.Capability == r.Capability && g.Node == r.Node && g.Resource == r.Resource);
             if (!Configuration.Capabilities.Contains(r.Capability) || !a.RequestedCapabilities.Contains(r.Capability) ||
                 !a.Nodes.Contains(r.Node) || grant is null)
@@ -71,6 +76,12 @@ public sealed class Gateway
                 if (!HomeAssistantReads.ValidArguments(r)) return End(Decision.InvalidRequest, "invalid-household-arguments");
                 if (r.Capability == HomeAssistantReads.State && !HomeAssistantReads.PermittedEntity(config, r))
                     return End(Decision.Denied, "household-entity-scope-denied");
+            }
+            else if (TelemetryReads.Handles(r.Capability))
+            {
+                if (!TelemetryReads.ValidArguments(r)) return End(Decision.InvalidRequest, "invalid-telemetry-arguments");
+                if (r.Capability == TelemetryReads.Traces && !ledger.OwnsRetainedExecution(r.Arguments.GetProperty("executionId").GetString()!, p.Name))
+                    return End(Decision.Denied, "telemetry-execution-scope-denied");
             }
             else if (r.Arguments.EnumerateObject().Any()) return End(Decision.InvalidRequest, "arguments-not-supported");
             // Only node reads receive expiry metadata; legacy operation receipts remain untouched.
@@ -94,7 +105,8 @@ public sealed class Gateway
             var key = p.Name + ":" + r.IdempotencyKey;
             var fingerprint = StateStore.Digest(JsonSerializer.Serialize(r, Wire.Json));
             if (receipts.TryGetValue(key, out var previous))
-                return NodeReadProtocol.Capability == r.Capability ? End(Decision.PreconditionFailed, "fresh-node-authorization-required") :
+                return TelemetryReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-telemetry-request-required") :
+                    NodeReadProtocol.Capability == r.Capability ? End(Decision.PreconditionFailed, "fresh-node-authorization-required") :
                     DomusMindReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-domusmind-authorization-required") :
                     HomeAssistantReads.Handles(r.Capability) ? End(Decision.PreconditionFailed, "fresh-household-authorization-required") :
                     previous.Fingerprint == fingerprint ? End(previous.Result.Status, "idempotent-replay", previous.Result.Data)
@@ -116,7 +128,10 @@ public sealed class Gateway
             timeout.CancelAfter(r.Deadline - DateTimeOffset.UtcNow);
             try
             {
-                var data = r.Capability == NodeReadProtocol.Capability
+                var data = TelemetryReads.Handles(r.Capability)
+                    ? await telemetry.Invoke(p, r, timeout.Token, r.Capability == TelemetryReads.Traces
+                        ? inferenceTelemetry?.Read(p.Name).LastOrDefault(s => s.ExecutionId == r.Arguments.GetProperty("executionId").GetString())?.TraceId : null)
+                    : r.Capability == NodeReadProtocol.Capability
                     ? await (nodeReads ?? throw new InvalidDataException("Node gateway is disabled.")).Invoke(p, r, timeout.Token)
                     : DomusMindReads.Handles(r.Capability)
                     ? await (domusMind ?? throw new InvalidDataException("DomusMind connection not configured.")).Invoke(p, r, timeout.Token)
@@ -125,6 +140,7 @@ public sealed class Gateway
             }
             catch (DomusMindReadException e) { result = End(e.Decision, e.Code); }
             catch (NodeReadException e) { result = End(e.Decision, e.Code); }
+            catch (TelemetryReadException e) { result = End(e.Decision, e.Code); }
             catch (Exception e) when (DomusMindReads.Handles(r.Capability) && e is HttpRequestException)
             { result = End(Decision.ExecutionFailed, "domusmind-source-unavailable"); }
             catch (Exception e) when (DomusMindReads.Handles(r.Capability) &&
@@ -135,7 +151,7 @@ public sealed class Gateway
             catch (Exception ex) when (ex is IOException or InvalidOperationException or JsonException)
             { result = End(Decision.ExecutionFailed, "adapter-unavailable"); }
             // Do not retain family payloads or replay stale evidence after a delegated grant is revoked.
-            receipts[key] = new(fingerprint, NodeReadProtocol.Capability == r.Capability || DomusMindReads.Handles(r.Capability) || HomeAssistantReads.Handles(r.Capability) ? result with { Data = null } : result);
+            receipts[key] = new(fingerprint, TelemetryReads.Handles(r.Capability) || NodeReadProtocol.Capability == r.Capability || DomusMindReads.Handles(r.Capability) || HomeAssistantReads.Handles(r.Capability) ? result with { Data = null } : result);
             store.Write("receipts.json", receipts); return result;
         }
         finally { gate.Release(); }

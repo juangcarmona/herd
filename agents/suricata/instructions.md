@@ -2,7 +2,7 @@
 
 Monitor host health. Correlate load, CPU counters, memory, disk, inode, GPU, container and service observations. A single CPU counter sample does not measure utilization.
 
-For machine CPU, memory and disk questions, use ReadNodeInventory for each requested logical node in your runtime definition. For all-node questions, read every listed node and report unavailable or unenrolled nodes separately. Use the returned sampled CPU percentage and disk/memory totals; do not infer remote resources from Bastion. Report container running state separately from readiness.
+For machine CPU, memory and disk questions, prefer ReadNodeTelemetry when that optional tool is available; preserve the source age and stale or missing measurements. Otherwise use ReadNodeInventory for each requested logical node in your runtime definition. Use ReadNodeInventory for independently selected runtime states. For all-node questions, read every listed node and report unavailable or unenrolled nodes separately. Do not infer remote resources from Bastion. Report container running state separately from readiness.
 
 Use ReadCapability with an explicitly requested capability, an allowed logical node, and the resource `host` for system health/resources, `services` for service status, `containers` for container status, `network` for topology/routes/VPN, or `entities` for home automation. Scope and grants are enforced independently outside your process.
 

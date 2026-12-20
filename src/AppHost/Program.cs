@@ -19,8 +19,23 @@ builder.Services.AddHealthChecks().AddCheck("gateway-ready", new GatewayHealth(c
 var gateway = builder.AddExecutable("gateway", "/usr/bin/dotnet", root,
         Path.Combine(root, ".state/package/control-plane/Herd.ControlPlane.dll"))
     .WithEnvironment("HERD_RUNTIME_CONFIG", configPath)
-    .WithOtlpExporter()
     .WithHealthCheck("gateway-ready");
+if (Environment.GetEnvironmentVariable("HERD_OTLP_ENDPOINT") is { Length: > 0 } telemetryEndpoint)
+{
+    if (!Uri.TryCreate(telemetryEndpoint, UriKind.Absolute, out var destination) || destination.Scheme is not ("http" or "https") ||
+        destination.UserInfo.Length != 0 || destination.Query.Length != 0 || destination.Fragment.Length != 0 || destination.AbsolutePath != "/")
+        throw new InvalidDataException("Invalid explicit telemetry endpoint.");
+    gateway.WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", telemetryEndpoint)
+        .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+        .WithEnvironment("OTEL_RESOURCE_ATTRIBUTES", "host.name=bastion,node=bastion,service.namespace=herd,deployment.environment.name=production")
+        .WithEnvironment("HERD_OTLP_LOGS", "1");
+    foreach (var signal in new[] { "TRACES", "METRICS", "LOGS" })
+        gateway.WithEnvironment("OTEL_EXPORTER_OTLP_" + signal + "_ENDPOINT", telemetryEndpoint.TrimEnd('/') + "/v1/" + signal.ToLowerInvariant())
+            .WithEnvironment("OTEL_EXPORTER_OTLP_" + signal + "_PROTOCOL", "http/protobuf")
+            .WithEnvironment("OTEL_EXPORTER_OTLP_" + signal + "_HEADERS", "");
+    gateway.WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", "");
+}
+else gateway.WithOtlpExporter();
 foreach (var variable in (config.HomeAssistant?.Values.Select(c => c.TokenEnvironment).OfType<string>() ?? []).Distinct(StringComparer.Ordinal))
     gateway.WithEnvironment(variable, Environment.GetEnvironmentVariable(variable));
 if (catalogPath is not null)
