@@ -1,0 +1,16 @@
+/* Optional component styles. Load after the platform styles. No global overrides. */
+.herd-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lh-space-2, .5rem);
+  color: var(--lh-text, #26394b);
+  font-family: var(--lh-font-sans, system-ui, sans-serif);
+  font-weight: 650;
+  text-decoration: none;
+}
+.herd-brand img { display: block; flex-shrink: 0; object-fit: contain; }
+.herd-brand__mark { width: 2rem; height: 2rem; }
+/* Pin this surface to light: it also works when the platform theme is system. */
+.herd-brand__tile { display: inline-flex; background: #fffaf0; }
+.herd-brand__tile img { width: 2rem; height: 2rem; }
+.herd-brand:focus-visible { outline: 2px solid var(--lh-focus, #167d8d); outline-offset: 3px; }
