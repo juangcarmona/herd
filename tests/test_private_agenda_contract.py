@@ -12,6 +12,7 @@ import threading
 import time
 import unittest
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from private_agenda_contract_fixture import (
     AgendaContractClient, CHILD, ENTRY, EXCLUDED, EXTRA_CHILD, SELECTED_LABEL, VERSION,
@@ -236,11 +237,15 @@ class StrictDayMcpSource(McpSource):
         day = params["arguments"]["from"]
         if day != params["arguments"]["to"]:
             return {"isError": True, "content": [], "structuredContent": {"code": "FIXTURE_ONE_DAY_REQUIRED"}}
+        zone = ZoneInfo(provider.zone)
         agendas = []
         for member in provider.project(day)["members"]:
-            events = [{"title": entry["title"], "startsAtUtc": f'{day}T{entry["localTime"]}:00Z',
-                       "endsAtUtc": None, "allDay": False, "status": "scheduled"}
-                      for entry in member["entries"]]
+            events = []
+            for entry in member["entries"]:
+                local_start = dt.datetime.fromisoformat(f'{day}T{entry["localTime"]}').replace(tzinfo=zone)
+                utc_start = local_start.astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+                events.append({"title": entry["title"], "startsAtUtc": utc_start,
+                               "endsAtUtc": None, "allDay": False, "status": "scheduled"})
             agendas.append({"memberId": member["id"], "memberName": member["label"], "events": events})
         return {"content": [], "structuredContent": {"events": [], "listItems": [], "notes": [], "memberAgendas": agendas}}
 
@@ -306,7 +311,6 @@ class PrivateAgendaTransport(DomusMindAgendaFixture, unittest.TestCase):
                 "source": "DomusMind", "truncated": False, "members": members}
 
     def test_one_day_through_existing_tls_mcp_keeps_payload_out_of_pack_and_otlp(self):
-        # The coinciding UTC and local date gives a compatible positive transport case.
         self.provider.read_projection = self.gateway_projection
         client = AgendaContractClient(self.provider.exchange, lambda: self.provider.now)
         transport = SimulatedTelegram()
@@ -349,16 +353,20 @@ class PrivateAgendaTransport(DomusMindAgendaFixture, unittest.TestCase):
             with self.subTest(marker=value):
                 self.assertFalse(any(value.encode() in payload for payload in observed))
 
-    def test_non_utc_legacy_date_range_exposes_one_day_contract_mismatch(self):
+    def test_madrid_transport_requests_and_returns_one_household_local_day(self):
         self.provider.zone = self.source.zone = self.connection["householdTimeZone"] = "Europe/Madrid"
         self.restart()
         self.provider.read_projection = self.gateway_projection
         client = AgendaContractClient(self.provider.exchange, lambda: self.provider.now)
         transport = SimulatedTelegram()
         with open_pilot(self.f.dir / "pilot.sqlite", client, SimulatedLocalModel(), transport) as pilot:
-            self.assertEqual(pilot.receive(Update()), "unavailable")
-        self.assertEqual(self.source.calls[-1]["arguments"], {"from": "2026-12-14", "to": "2026-12-15"})
-        self.assertEqual(self.last_gateway_result["status"], "ExecutionFailed")
-        self.assertEqual(self.last_gateway_result["code"], "domusmind-source-error")
-        self.assertEqual([request["action"] for request in self.provider.requests], ["resolve", "read"])
-        self.assertEqual(transport.sent, [])
+            self.assertEqual(pilot.receive(Update()), "acknowledged")
+        self.assertEqual(self.source.calls[-1]["arguments"], {"from": "2026-12-15", "to": "2026-12-15"})
+        projected = self.last_gateway_result["data"]["members"][0]["events"]
+        self.assertEqual([ENTRY], [event["title"] for event in projected])
+        self.assertEqual("2026-12-15T09:00:00+01:00", projected[0]["startsAt"])
+        self.assertEqual([request["action"] for request in self.provider.requests],
+                         ["resolve", "read", "authorize-delivery"])
+        self.assertEqual(transport.sent, [(
+            Update().chat, f"Shepherd · DomusMind Agenda\n2026-12-15 (Europe/Madrid)\n{SELECTED_LABEL} · 09:00 · {ENTRY}",
+        )])

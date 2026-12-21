@@ -247,15 +247,24 @@ class DomusMindAgenda(DomusMindAgendaFixture, unittest.TestCase):
             self.assertNotIn(forbidden, stored)
 
     def test_household_local_day_and_cross_midnight_filter(self):
-        self.source.events += [dict(title='Included early local morning', startsAtUtc='2026-12-14T23:30:00Z', endsAtUtc=None, allDay=False, status='scheduled'),
-                               dict(title='Excluded next local day', startsAtUtc='2026-12-15T23:30:00Z', endsAtUtc=None, allDay=False, status='scheduled')]
-        result = self.call(self.caps[1], dict(when='2026-12-15'))
+        day = '2026-12-15'
+        # Deliberately include rows outside the local day in the upstream response.
+        self.source.events += [
+            dict(title='Previous local day', startsAtUtc='2026-12-14T22:59:59Z',
+                 endsAtUtc=None, allDay=False, status='scheduled'),
+            dict(title='Local midnight', startsAtUtc='2026-12-14T23:00:00Z',
+                 endsAtUtc=None, allDay=False, status='scheduled'),
+            dict(title='Following local day', startsAtUtc='2026-12-15T23:00:00Z',
+                 endsAtUtc=None, allDay=False, status='scheduled'),
+        ]
+        result = self.call(self.caps[1], dict(when=day))
         self.assertEqual('Executed', result['status'], result)
-        self.assertEqual('2026-12-15', result['data']['date'])
+        self.assertEqual(day, result['data']['date'])
+        self.assertEqual('Europe/Madrid', result['data']['timeZone'])
         events = result['data']['members'][0]['events']
-        self.assertEqual(2, len(events))
-        self.assertTrue(events[0]['startsAt'].endswith('+01:00'))
-        self.assertEqual(dict(from_='2026-12-14', to='2026-12-15'), dict(from_=self.source.calls[-1]['arguments']['from'], to=self.source.calls[-1]['arguments']['to']))
+        self.assertEqual(['Local midnight', 'Owned synthetic activity'], [e['title'] for e in events])
+        self.assertEqual(day + 'T00:00:00+01:00', events[0]['startsAt'])
+        self.assertEqual({'from': day, 'to': day}, self.source.calls[-1]['arguments'])
 
     def test_local_days_include_midnight_dst_gap_and_both_fold_occurrences(self):
         cases = [
@@ -283,6 +292,7 @@ class DomusMindAgenda(DomusMindAgendaFixture, unittest.TestCase):
                 events = result['data']['members'][0]['events']
                 self.assertEqual(['First instant', 'One hour later'], [e['title'] for e in events])
                 self.assertEqual(day, events[0]['startsAt'][:10])
+                self.assertEqual({'from': day, 'to': day}, self.source.calls[-1]['arguments'])
 
     def test_skipped_local_date_is_a_failure_without_agenda_payload(self):
         self.connection['householdTimeZone'] = self.source.zone = 'Pacific/Apia'
@@ -296,12 +306,14 @@ class DomusMindAgenda(DomusMindAgendaFixture, unittest.TestCase):
         self.source.events = []
         self.assertEqual('empty', self.call(self.caps[1], dict(when='2026-12-15'))['data']['status'])
         self.source.revoked = True
-        denied = self.call()
+        denied = self.call(self.caps[1], dict(when='2026-12-15'))
         self.assertEqual('Denied', denied['status'], denied)
         self.assertIsNone(denied.get('data'))
 
     def test_replay_never_returns_old_family_evidence(self):
-        self.assertEqual('Executed', self.call()['status'])
+        result = self.call(self.caps[1], dict(when='2026-12-15'))
+        self.assertEqual('Executed', result['status'], result)
+        self.assertEqual('ok', result['data']['status'])
         self.source.revoked = True
         result = json.loads(uds(self.f.socket, '/capabilities', self.last)[1])
         self.assertEqual('fresh-domusmind-authorization-required', result['code'])

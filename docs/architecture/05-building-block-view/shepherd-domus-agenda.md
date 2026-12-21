@@ -56,19 +56,22 @@ household replica is introduced.
 
 ## Dates, projection and failure semantics
 
-DomusMind's named-grant contract explicitly reports UTC and leaves the authoritative
-household timezone source unresolved. Herd supplies no fallback. A configured
-zone must reference an established household authority, not the gateway host zone;
-the unresolved product decision blocks real activation. Fixtures supply their own
-explicit household preference as synthetic authority.
+Herd requires a configured household IANA zone with the
+`domusmind:household-settings` authority. Each read checks the zone and
+authority returned by `household_members_list`. Missing or changed authority
+blocks the request.
 
 `next-tuesday` is the first Tuesday strictly after household-local today. On Tuesday
 it means seven days later, and Shepherd asks when another meaning is intended.
-An explicit date is kept unchanged. The connector expands the local day to the
-needed inclusive UTC source dates, then filters timed intervals locally. All-day
-events retain calendar-date labels with an exclusive end date. The projection includes only selected-child
-names, event title, local offset-aware times, all-day state and status. Broader
-list/note/family fields are rejected, and unknown source fields are not forwarded.
+For the selected-child `mcp.agenda.read` scope, Herd sends the same requested
+household-local civil date in both `from` and `to` on `agenda_get`. DomusMind
+looks up adjacent UTC dates internally and applies the household-local window.
+Herd filters returned timed events against the same local-day bounds before
+projecting them. All-day events retain calendar-date labels with an exclusive
+end date. The projection includes only selected-child names, event title,
+local offset-aware times, all-day state and status. Broader list, note and
+family fields are rejected, and unknown source fields are excluded.
+[DomusMind selected-child date handling at a3a7b300](https://github.com/juangcarmona/domusmind/blob/a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7/src/backend/DomusMind.Mcp/Tools/DomusMindReadOnlyTools.cs)
 
 A complete successful response with no permitted events has status `empty`.
 Authentication failure, wrong scope, revoked/expired consent, malformed or oversized

@@ -183,14 +183,26 @@ transport evidence travels through the existing gateway and fixed HTTPS MCP
 read. The test captures Pack state, local receipts and logs, and correlated
 OTLP signals from that gateway. [Provider handoff](https://github.com/juangcarmona/herd/issues/66#issuecomment-7923526234)
 
-The existing connector sends the inclusive UTC dates covering a local day.
-For 15 December 2026 in Europe/Madrid that means 14–15 December on the wire.
-The proposed provider call uses the household-local date for both `from` and
-`to`. DomusMind's selected-child implementation already expands and filters
-the local window server-side. The strict fixture rejects Herd's wider request.
-The UTC fixture, where the dates coincide, demonstrates transport and scope
-without deciding how to change the connector. Agree the local-day contract
-with DomusMind before connecting the channel.
+Herd revision `fe0d2bf4bdf49a5f6f4178b1f582e81571ccbf50` reproduced the
+wire mismatch. Its selected-child connector sent 14–15 December for a request
+for 15 December 2026 in Europe/Madrid. The compatibility fix sends
+`from = to = 2026-12-15`, following DomusMind main
+`a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7`. DomusMind expands its own UTC
+lookup and filters the household-local window. Herd keeps its response filter
+at the local-day bounds. The strict gateway fixture checks the Madrid date
+and offset, with UTC covered by the existing transport case. The
+[selected-child gateway tests](../../../tests/test_domusmind_agenda.py) also
+exercise adjacent-day rows, DST transitions, date authority and revocation.
+
+Run the focused fixtures from a built checkout, then run the repository gate.
+
+```bash
+dotnet build Herd.slnx --disable-build-servers -m:1 --nologo
+env -u TMPDIR PYTHONPATH=tests python3 -m unittest -q \
+  test_domusmind_agenda test_domusmind_callback test_domusmind_enrollment \
+  test_private_agenda_contract test_private_shepherd_pilot
+./run/check.sh
+```
 
 The selected-child MCP grant authenticates the read. The live contract still
 needs the channel proof, result reference, attempt correlation and fresh

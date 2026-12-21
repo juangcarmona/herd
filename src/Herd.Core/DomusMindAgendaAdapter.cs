@@ -57,10 +57,9 @@ public sealed class DomusMindAgendaAdapter(RuntimeConfig config)
             var end = DomusMindDayBoundary.Start(day.AddDays(1), zone);
             if (start >= end || DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(start, zone)) != day)
                 throw new DomusMindReadException(Decision.PreconditionFailed, "household-calendar-date-unavailable");
-            var agenda = await Call(client, "agenda_get", new() {
-                ["from"] = start.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                ["to"] = end.AddTicks(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
-            }, ct);
+            // The selected-child tool accepts civil dates and expands its own UTC lookup.
+            var date = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            var agenda = await Call(client, "agenda_get", new() { ["from"] = date, ["to"] = date }, ct);
             return DomusMindAgendaProjection.Agenda(agenda, members, day, zone, start, end);
         }
         catch (DomusMindReadException) { throw; }
