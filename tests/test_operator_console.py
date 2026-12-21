@@ -135,7 +135,7 @@ class OperatorConsole(unittest.TestCase):
             self.assertGreater(int(headers['Retry-After']), 0)
             assets = ['/?agent=hawk', '/operator/requests', '/operator/pack',
                           '/console.js', '/console.css', '/text-size.js', '/task-card.css',
-                          '/operator/pack/app.js', '/operator/pack/app.css',
+                          '/operator/pack/app.js', '/operator/pack/live.js', '/operator/pack/app.css',
                           '/operator/pack/tokens.css', '/operator/pack/markdown.js',
                           '/operator/brand/herd-mark.svg', '/operator/brand/brand.css',
                           '/operator/brand/favicon.svg', '/operator/brand/favicon-32.png',

@@ -1,3 +1,4 @@
+import {renderLiveTimeline} from '/operator/pack/live.js';
 import {markdown} from '/operator/pack/markdown.js';
 
 import {createWorkspace} from '/operator/pack/workspace.js';
@@ -12,6 +13,7 @@ const friendly = {'pack-disabled':'Pack conversations are not enabled in this de
 function storedThread() {try {return localStorage.getItem('herd.pack.thread');} catch {return null;}}
 function rememberThread(id) {try {if(id) localStorage.setItem('herd.pack.thread',id); else localStorage.removeItem('herd.pack.thread');} catch {}}
 let selected = storedThread();
+let eventSource = null, streamThread = null, streamConnected = false, savedRefreshThread = null;
 let workspace, refreshAgain = false, sending = false, selectionGeneration = 0;
 const drafts = new Map();
 const presentations = new Map();
@@ -39,7 +41,7 @@ async function api(path, body) {
 function showError(error) {$('error').textContent = error.message || 'The connection is unavailable.'; $('error').hidden = false;}
 function clearError() {$('error').hidden = true; $('error').textContent = '';}
 async function action(operation) {try {clearError(); await operation(); await refresh();} catch (error) {showError(error);}}
-function pick(id) {selectionGeneration++; $('routine-confirm').checked=false; stashDraft(); selected = id; detail = null; pendingMessage = null; rememberThread(id); restoreDraft(); $('transcript').replaceChildren(); $('questions').replaceChildren(); $('maintenance').replaceChildren(); $('work').replaceChildren(); $('activity-list').replaceChildren(); $('usage').textContent=''; $('activity').open=false; $('busy-controls').hidden=true; questionSignature = workSignature = routineSignature = ''; refresh();}
+function pick(id) {eventSource?.close(); eventSource = null; streamConnected = false; selectionGeneration++; $('routine-confirm').checked=false; stashDraft(); selected = id; detail = null; pendingMessage = null; rememberThread(id); restoreDraft(); $('transcript').replaceChildren(); $('questions').replaceChildren(); $('maintenance').replaceChildren(); $('work').replaceChildren(); $('activity-list').replaceChildren(); $('usage').textContent=''; $('activity').open=false; $('busy-controls').hidden=true; questionSignature = workSignature = routineSignature = ''; refresh();}
 
 function renderThreads() {
   const previous = new Map([...$('thread-list').children].map(node => [node.dataset.id, node]));
@@ -51,14 +53,43 @@ function renderThreads() {
   $('thread-list').replaceChildren(...nodes);
   $('thread-state').textContent = threads.length ? '' : 'Your first message will start a conversation.';
 }
+function followEvents() {
+  if (savedRefreshThread === selected) return;
+  const needsLive = detail?.turns.some(turn => ['queued','running','waiting-specialist'].includes(turn.status));
+  if (!needsLive || !selected || document.hidden) {
+    eventSource?.close(); eventSource = null; streamThread = null; streamConnected = false; return;
+  }
+  if (streamThread === selected && eventSource) return;
+  eventSource?.close(); eventSource = null; streamThread = selected; streamConnected = false;
+  if (!selected || !window.EventSource || document.hidden) return;
+  const requested = selected;
+  const source = new EventSource('/operator/pack/threads/' + encodeURIComponent(requested) + '/events');
+  eventSource = source;
+  source.addEventListener('snapshot', event => {
+    if (selected !== requested || eventSource !== source) return;
+    try {
+      const received = JSON.parse(event.data);
+      if (received.thread?.id !== requested) return;
+      streamConnected = true; detail = received; renderConversation(); followEvents();
+      $('pack-state').textContent = streamConnected ? 'Live updates connected' : 'Conversation up to date';
+    } catch { $('pack-state').textContent = 'Live update unavailable; refreshing saved progress.'; }
+  });
+  source.onerror = () => {if (eventSource !== source) return; streamConnected = false; $('pack-state').textContent = 'Reconnecting live updates. Saved progress is kept.';};
+  source.addEventListener('fallback', () => {
+    if (eventSource !== source) return;
+    source.close(); eventSource = null; streamConnected = false; savedRefreshThread = selected;
+    $('pack-state').textContent = 'Large conversation: using saved-progress refresh. Your work continues.';
+  });
+}
 function renderConversation() {
+  const following = document.documentElement.scrollHeight-window.scrollY-innerHeight<90;
   $('thread-title').textContent = detail.thread.title;
   $('transcript').querySelector('.welcome')?.remove();
   const existing = new Set([...$('transcript').children].map(node => node.dataset.messageId));
   for (const message of detail.thread.messages) {
-    if (['activity','guidance','consult'].includes(message.kind)) continue;
+    if (['activity','guidance'].includes(message.kind)) continue;
     if (existing.has(message.id)) continue;
-    const article = el('article', undefined, 'message'); article.dataset.messageId = message.id; article.dataset.kind = message.kind;
+    const article = el('article', undefined, 'message'); article.dataset.messageId = message.id; article.dataset.kind = message.kind; article.dataset.turnId = message.turnId || '';
     const who = presentations.get(message.agent)?.displayName || message.agent || (['user','steer','choice'].includes(message.kind) ? 'You' : 'Herd');
     const author = el('div', undefined, 'message-author');
     if (message.agent) author.append(individualAvatar(message.agent));
@@ -74,6 +105,7 @@ function renderConversation() {
     } else article.append(el('p', message.text));
     $('transcript').append(article);
   }
+  renderLiveTimeline($('transcript'), detail, presentations, following);
   const unfinished = detail.turns.filter(turn => active.has(turn.status));
   $('reset-context').disabled = unfinished.length > 0;
   $('busy-controls').hidden = !unfinished.some(turn => turn.status === 'running' || turn.status === 'queued');
@@ -156,8 +188,10 @@ async function refresh() {
     if (selected) {
       if (!threads.some(thread => thread.id === selected)) {showError(new Error('This conversation is not available. Choose another conversation or start a new one.')); return;}
       const requested = selected;
-      const received = await api('/threads/' + requested);
-      if (requested === selected) {detail = received; renderConversation();}
+      if (!streamConnected || streamThread !== requested || !detail) {
+        const received = await api('/threads/' + requested);
+        if (requested === selected) {detail = received; renderConversation(); followEvents();}
+      }
     }
   } catch (error) {$('pack-state').textContent = error.message || 'Connection unavailable. The last visible conversation is kept.';}
   finally {refreshing = false; if(refreshAgain) {refreshAgain = false; refresh();} else scheduleRefresh();}
@@ -166,10 +200,10 @@ function scheduleRefresh() {
   clearTimeout(refreshTimer);
   if (document.hidden) return;
   const working = detail?.turns.some(turn => active.has(turn.status));
-  refreshTimer = setTimeout(refresh, Math.max(working ? 1500 : 10000, retryAfterUntil - Date.now()));
+  refreshTimer = setTimeout(refresh, Math.max(working && !streamConnected ? 1500 : 10000, retryAfterUntil - Date.now()));
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) clearTimeout(refreshTimer);
+  if (document.hidden) {clearTimeout(refreshTimer); eventSource?.close(); eventSource = null; streamConnected = false;}
   else refresh();
 });
 $('composer').onsubmit = event => {
@@ -205,6 +239,7 @@ $('composer').onsubmit = event => {
   });
 };
 function newThread() {
+  eventSource?.close(); eventSource = null; streamConnected = false;
   selectionGeneration++;
   $('routine-confirm').checked=false; stashDraft(); selected = null; detail = null; createKey = key('thread'); pendingMessage = null; rememberThread(null);
   $('transcript').replaceChildren(el('p','Your next message starts a new conversation.','muted'));

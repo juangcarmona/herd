@@ -112,7 +112,7 @@ builder.Services.AddRateLimiter(options =>
             "/" or "/operator/requests" or "/operator/pack" or "/console.js" or "/console.css" or
             "/console-licenses.txt" or "/text-size.js" or "/task-card.css" or "/operator/pack/app.js" or
             "/operator/pack/app.css" or "/operator/pack/tokens.css" or "/operator/pack/markdown.js" or
-            "/operator/pack/workspace.js" or "/operator/pack/agents.js" or
+            "/operator/pack/live.js" or "/operator/pack/workspace.js" or "/operator/pack/agents.js" or
             "/operator/pack/management.html" or "/operator/pack/management.css" or
             "/operator/brand/herd-mark.svg" or "/operator/brand/brand.css" or "/operator/brand/favicon.svg" or
             "/operator/brand/favicon-32.png" or "/operator/brand/apple-touch-icon.png");
@@ -288,7 +288,7 @@ app.MapPost("/edge/observations", async Task<IResult> (HttpContext c) => edges.I
 bool OutputLimited(JsonElement response) => response.TryGetProperty("choices", out var choices) &&
     choices.ValueKind == JsonValueKind.Array && choices.EnumerateArray().Any(choice =>
         choice.ValueKind == JsonValueKind.Object && choice.TryGetProperty("finish_reason", out var reason) &&
-        reason.ValueKind == JsonValueKind.String && reason.GetString() == "length");
+        reason.ValueKind == JsonValueKind.String && reason.GetString() is "length" or "content_filter");
 app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
 {
     var p = Principal(c); var a = Agent(c);
@@ -312,13 +312,22 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
     body["model"] = profile.Model;
     body.Remove("max_completion_tokens"); body.Remove("max_tokens");
     if (a.Budgets.MaxOutputTokens is { } outputLimit) body["max_tokens"] = outputLimit;
-    body["temperature"] = 0.1; body["stream"] = false;
+    var liveCycle = pack?.BeginModel(p, runId);
+    body["temperature"] = 0.1; body["stream"] = liveCycle is not null;
+    if (liveCycle is not null) body["stream_options"] = new JsonObject { ["include_usage"] = true };
     using var deadline = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted, ledger.Cancellation(runId, p.Name));
     deadline.CancelAfter(run.Deadline - DateTimeOffset.UtcNow);
     var enqueued = DateTimeOffset.UtcNow;
-    var result = await admission.Enqueue(p.Name, p.Name == "suricata" ? 0 : 1, async ct =>
+    string result;
+    try
     {
-        if (quarantined || circuitUntil > DateTimeOffset.UtcNow) throw new InvalidOperationException("Inference circuit open.");
+    result = await admission.Enqueue(p.Name, p.Name == "suricata" ? 0 : 1, async ct =>
+    {
+        if (quarantined || circuitUntil > DateTimeOffset.UtcNow) {
+            if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "unavailable");
+            throw new InvalidOperationException("Inference circuit open.");
+        }
+        if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "streaming");
         using var trace = Admission.Traces.StartActivity("inference");
         trace?.SetTag("herd.agent.id", p.Name); trace?.SetTag("herd.execution.id", runId);
         var started = DateTimeOffset.UtcNow;
@@ -361,6 +370,11 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                 }
                 response.EnsureSuccessStatusCode();
                 await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
+                string output;
+                if (liveCycle is not null && string.Equals(response.Content.Headers.ContentType?.MediaType, "text/event-stream", StringComparison.OrdinalIgnoreCase))
+                    output = await ModelStream.Read(stream, delta => pack!.Progress.Update(liveCycle.Id, text: delta), timeout.Token);
+                else
+                {
                 using var bounded = new MemoryStream(); byte[] buffer = new byte[8192];
                 while (true)
                 {
@@ -368,7 +382,8 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                     if (bounded.Length + n > 8 * 1024 * 1024) throw new InvalidDataException("Inference response too large.");
                     bounded.Write(buffer, 0, n);
                 }
-                var output = Encoding.UTF8.GetString(bounded.ToArray());
+                output = Encoding.UTF8.GetString(bounded.ToArray());
+                }
                 using var doc = JsonDocument.Parse(output);
                 long? Count(string key) => doc.RootElement.TryGetProperty("usage", out var usage) &&
                     usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty(key, out var value) &&
@@ -377,6 +392,12 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                 collaboration?.RecordUsage(runId, p.Name, total);
                 if (total.HasValue) { ledger.RecordUsage(runId, total.Value); Admission.Tokens.Add(total.Value); }
                 var limited = OutputLimited(doc.RootElement);
+                if (liveCycle is not null)
+                {
+                    var choice = doc.RootElement.GetProperty("choices")[0];
+                    var reason = choice.GetProperty("finish_reason").GetString();
+                    pack!.Progress.Update(liveCycle.Id, state: limited ? "incomplete" : reason == "tool_calls" ? "tool" : "returned", finish: reason);
+                }
                 Measure(limited ? "output-limit" : "completed", Count("prompt_tokens"), Count("completion_tokens"), total);
                 failures = 0; store.Audit(p.Name, runId, "inference", limited ? Decision.ExecutionFailed : Decision.Executed,
                     limited ? "model-output-limit" : "response-completed", "inference"); return output;
@@ -384,12 +405,21 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
         }
         catch (OperationCanceledException)
         {
+            if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "interrupted");
             Measure("cancelled");
             // HTTP cancellation does not prove upstream GPU work stopped. Fail closed until an operator verifies quiescence.
             quarantined = true; store.Write("inference-quarantine.json", true); Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "cancelled-quarantined", "inference"); throw;
         }
+        catch (ModelStreamException)
+        {
+            if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "interrupted");
+            Measure("failed"); quarantined = true; store.Write("inference-quarantine.json", true);
+            Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "incomplete-stream-quarantined", "inference");
+            throw new InvalidOperationException("Inference stream interrupted.");
+        }
         catch (HttpRequestException ex)
         {
+            if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "failed");
             Measure("failed");
             if (ex.StatusCode is null)
             {
@@ -402,9 +432,18 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
         }
         finally { Admission.Latency.Record(start.Elapsed.TotalSeconds); }
     }, deadline.Token);
+    }
+    catch
+    {
+        if (liveCycle is not null) pack!.Progress.InterruptIfActive(liveCycle.Id);
+        throw;
+    }
     using var completion = JsonDocument.Parse(result);
+    var filtered = completion.RootElement.GetProperty("choices").EnumerateArray().Any(choice =>
+        choice.TryGetProperty("finish_reason", out var reason) && reason.GetString() == "content_filter");
     return OutputLimited(completion.RootElement)
-        ? Results.Json(new { error = new { code = "model-output-limit", message = "The model output was truncated before completion." } }, statusCode: 422)
+        ? Results.Json(new { error = new { code = filtered ? "model-content-filter" : "model-output-limit",
+            message = filtered ? "The model response was withheld before completion." : "The model output was truncated before completion." } }, statusCode: 422)
         : Results.Text(result, "application/json");
 });
 await app.StartAsync();

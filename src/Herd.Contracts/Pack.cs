@@ -6,6 +6,9 @@ public sealed record PackConfig(bool Enabled = false, string FirstResponder = "o
 public sealed record CreatePackThread(string Title, string RequestKey);
 public sealed record SendPackMessage(string Message, string RequestKey, string? Agent = null, string BusyAction = "queue");
 public sealed record PackMessage(string Id, string Kind, string? Agent, string Text, DateTimeOffset At, string? TurnId = null);
+public sealed record PackModelCycle(string Id, string ThreadId, string TurnId, string Agent, string ExecutionId,
+    DateTimeOffset Started, DateTimeOffset Updated, string State, string Text = "", bool Truncated = false,
+    string? FinishReason = null);
 public sealed record PackQuestion(string Id, string Text, string[] Options, DateTimeOffset ExpiresAt, string? Answer = null);
 public sealed record PackThread(string Id, string Title, DateTimeOffset Created, int ContextStart, PackMessage[] Messages);
 public sealed record PackTurn(string Id, string ThreadId, string Agent, string Prompt, string RequestKey, string Status,

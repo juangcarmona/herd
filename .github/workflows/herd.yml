@@ -52,6 +52,7 @@ jobs:
         run: |
           python3 run/verify_workspace_browser.py
           python3 run/verify_brand_browser.py
+          python3 run/verify_live_browser.py
           python3 run/verify_management.py
       - name: Isolated Owl–Shepherd conversation and routine journey
         run: python3 run/verify_pack.py

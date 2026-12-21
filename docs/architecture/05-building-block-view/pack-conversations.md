@@ -56,3 +56,21 @@ The 2026-12-16 owner request selected conversation-first navigation and English 
 text, with language preference deferred. This presentation change preserves the
 accepted conversation, history, definition and source-authorization contracts; it
 adds no household access, deployment or new execution authority.
+
+## Live public progress
+
+The gateway selects provider SSE only for a kernel-authenticated execution that
+belongs to an active pack turn. It reconstructs the existing non-streaming MAF
+completion, including fragmented tool calls and optional measured usage, while
+projecting only public content deltas into private bounded model-cycle history.
+Private reasoning and tool arguments are excluded. This projection does not add
+model context, source permission or shared telemetry payloads.
+
+The operator reads current conversation snapshots through a separate bounded SSE
+subscription. Browser disconnect/reconnect does not cancel or replay model/source
+work. Canonical answer commitment, execution closure and model quarantine retain
+their existing authority. Truncated previews and interrupted provider streams
+remain explicitly incomplete; recovered active cycles are not replayed.
+
+See the [delivery design](../../../openspec/changes/live-pack-timeline/design.md)
+for framing, history limits, operator controls and qualification scope.

@@ -70,3 +70,35 @@ A routine reports news, no news or unavailable through a structured tool. The ga
 `./run/check.sh` includes the native pack state machine and owned process/MAF/browser-authorization API journeys. These do not contact the real house or GPU. `python3 run/verify_pack_browser.py` renders the owned loopback journey with the installed Puppeteer browser (or `PUPPETEER_EXECUTABLE_PATH`). `python3 run/verify_pack.py` qualifies two actual isolated UIDs, clarification/restart, typed reads, provider withdrawal and repeated routine source failures. Its separate explicit `--real-model` mode uses the existing local Qwen4 endpoint, at most six upstream requests and only the owned HA fixture; it does not read the house or change the model service. Keep browser rendering, isolated multi-agent containers, bounded real-model smoke, exact-head CI, independent review, merge, exact-merge CI and actual local deployment as separate evidence. Preserve the previous tested source/image/catalog, current private runtime and consistent gateway state backup before supervised promotion. An older gateway rejects new pack configuration; rollback restores its matching runtime and preserves the new conversation evidence separately rather than retrying uncertain work.
 
 The optional `python3 run/verify_pack.py --real-model --missing-credential` case checks the authorization diagnosis with zero provider requests. Inspect the retained private Owl and Shepherd answers as well as the machine assertions; an authorization keyword alone cannot establish the answer's meaning. The [2026-12-15 delivery checkpoint](pack-delivery-2026-12-15.md) separates these checks from actual deployment and household access.
+
+## Live response and cycle timeline
+
+Active pack conversations subscribe to read-only operator SSE snapshots. Public
+provider text can appear before the final answer is committed. Compact cycles
+identify the actual agent and show observed source events; opening a cycle reveals
+its supporting activity. Interim text is not a completed answer. Private model
+reasoning and tool arguments are not shown or sent to shared telemetry.
+
+The gateway selects upstream streaming only for an authenticated active pack run,
+then returns the established complete JSON response to MAF. Providers that return
+ordinary JSON remain compatible, but cannot supply early text. No model-server
+change or new source grant is needed. A stream ended before its terminal choice
+and DONE is incomplete; ambiguous computation retains inference quarantine.
+
+The preview retains at most 128 recent cycles globally and 65,536 characters per
+cycle. Clipped previews are labelled; retained completed answers are not shortened
+by this limit. Restart preserves saved partial text as interrupted and does not
+replay the execution. SSE subscriptions are capped at sixteen, with heartbeat and
+an eight MiB snapshot ceiling; larger histories use saved-progress refresh.
+
+Closing a browser tab or reconnecting its event feed does not cancel the model or
+start another request. Use the existing explicit stop control for cancellation;
+its upstream uncertainty rules still apply. Steering remains applied at the
+existing post-model boundary. Automatic scrolling follows only when the operator
+was already reading at the bottom, and reduced motion disables the live cursor
+animation.
+
+Source qualification uses `python3 run/verify_live_browser.py` with an owned
+provider and real MAF. Its early-text gate, fragmented clarification, two cycles,
+reload and responsive checks consume no real inference. Real-model acceptance and
+local runtime promotion require their own bounded, revision-bound record.
