@@ -94,6 +94,7 @@ For the HTML preview, serve the repository root with
 `python3 -m http.server 8765 --bind 127.0.0.1`, then open
 `http://127.0.0.1:8765/ui/brand/preview.html`. This preview needs no npm install.
 
-This change supplies the finished asset kit and integration handoff. It does not
-change application routes, published assets or an installed runtime. Owner visual
-acceptance is not inferred from the automated or author checks.
+ControlPlane now packages the five header/tab assets listed in the handoff and
+serves them through explicit operator routes. Authoring scripts and this gallery
+remain outside the runtime package. Local verification does not imply deployment
+or owner visual acceptance.
