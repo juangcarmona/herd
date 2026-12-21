@@ -1,6 +1,7 @@
 """Family service, gateway and bounded provider tests over real loopback TLS."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import datetime as dt
 import http.client
@@ -172,6 +173,7 @@ class FamilyChannelIntegration(unittest.TestCase):
             self.assertNotIn("tools", payload)
             self.assertNotIn("tool_choice", payload)
             self.assertEqual("fixture-local", payload["model"])
+            self.assertLessEqual(payload["max_tokens"], 512)
         control = self.gateway.dir / "control"
         runs = json.loads((control / "runs.json").read_text())
         self.assertTrue(runs[result["executionId"]]["closed"])
@@ -219,6 +221,7 @@ class FamilyChannelIntegration(unittest.TestCase):
         sender.start()
         try:
             self.assertTrue(self.model.entered.wait(5))
+            self.assertEqual((409, {"code": "replay"}), self.send(request))
             runs = json.loads((self.gateway.dir / "control" / "runs.json").read_text())
             execution = next(iter(runs))
             status, _ = uds(self.gateway.socket, "/v1/chat/completions",
@@ -229,6 +232,41 @@ class FamilyChannelIntegration(unittest.TestCase):
             self.model.release.set()
             sender.join(10)
         self.assertEqual((403, {"code": "scope-denied"}), transport["result"])
+        self.assertEqual(1, len(self.model.requests))
+
+    def test_queued_family_request_checks_revocation_before_model_dispatch(self):
+        config = json.loads(self.runtime.read_text())
+        config["principals"][0]["uid"] = 62004 if os.getuid() != 62004 else 62009
+        baseline = json.loads((ROOT / "config/runtime.example.json").read_text())
+        operator = next(p for p in baseline["principals"] if p["name"] == "suricata")
+        config["principals"].append({**operator, "uid": os.getuid()})
+        self.runtime.write_text(json.dumps(config))
+        self.restart()
+        status, body = uds(self.gateway.socket, "/runs", {"eventId": "fixture-blocking-inference"})
+        self.assertEqual(200, status, body)
+        run_id = json.loads(body)["executionId"]
+        self.model.release.clear()
+        with ThreadPoolExecutor(max_workers=2) as clients:
+            other = clients.submit(uds, self.gateway.socket, "/v1/chat/completions",
+                {"model": "local", "messages": [{"role": "user", "content": "Synthetic queue occupant"}]},
+                {"X-Herd-Execution": run_id})
+            try:
+                self.assertTrue(self.model.entered.wait(5))
+                family = clients.submit(self.send, self.request())
+                runs_file = self.gateway.dir / "control" / "runs.json"
+                deadline = time.monotonic() + 3
+                while time.monotonic() < deadline:
+                    runs = json.loads(runs_file.read_text())
+                    if any(run["principal"] == "domusmind-family" and run["iterations"] == 1 for run in runs.values()):
+                        break
+                    time.sleep(.025)
+                else:
+                    self.fail("Family inference did not get as far as admission")
+                self.set_policy([])
+            finally:
+                self.model.release.set()
+            self.assertEqual(200, other.result(timeout=5)[0])
+            self.assertEqual((403, {"code": "scope-denied"}), family.result(timeout=5))
         self.assertEqual(1, len(self.model.requests))
 
     def test_provider_failure_and_invalid_selection_never_return_evidence(self):
