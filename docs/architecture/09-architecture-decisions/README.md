@@ -28,3 +28,5 @@ There is no competing `docs/adr` tree.
 - [ADR 012: Conditional host maintenance](012-conditional-maintenance.md) — owner-approved narrow temporary-cleanup exception, 2026-12-17; runtime qualification is separate.
 
 - [ADR 013: Isolated read-only node gateway](013-readonly-node-gateway.md) — accepted for a source experiment, 2026-12-17; operational enrollment and deployment deferred.
+
+- [ADR 015: DomusMind calls Shepherd for scoped evidence selection](015-family-specialist-evidence.md) — proposed.
