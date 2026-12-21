@@ -51,6 +51,11 @@ var edges = new EdgeRegistry(store);
 await using var admission = new Admission(config.InferenceConcurrency, config.QueueCapacity);
 using var upstream = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
 bool quarantined = store.Read("inference-quarantine.json", false);
+void QuarantineInference()
+{
+    // Persist safety before ancillary progress can fail. The model slot may still be busy.
+    quarantined = true; store.Write("inference-quarantine.json", true);
+}
 int failures = 0;
 DateTimeOffset circuitUntil = DateTimeOffset.MinValue;
 var builder = WebApplication.CreateBuilder(Array.Empty<string>());
@@ -405,27 +410,25 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
         }
         catch (OperationCanceledException)
         {
+            QuarantineInference();
             if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "interrupted");
             Measure("cancelled");
             // HTTP cancellation does not prove upstream GPU work stopped. Fail closed until an operator verifies quiescence.
-            quarantined = true; store.Write("inference-quarantine.json", true); Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "cancelled-quarantined", "inference"); throw;
+            Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "cancelled-quarantined", "inference"); throw;
         }
         catch (ModelStreamException)
         {
+            QuarantineInference();
             if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "interrupted");
-            Measure("failed"); quarantined = true; store.Write("inference-quarantine.json", true);
+            Measure("failed");
             Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "incomplete-stream-quarantined", "inference");
             throw new InvalidOperationException("Inference stream interrupted.");
         }
         catch (HttpRequestException ex)
         {
+            if (ex.StatusCode is null) QuarantineInference();
             if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "failed");
             Measure("failed");
-            if (ex.StatusCode is null)
-            {
-                // A transport failure after transmission can leave upstream GPU work running.
-                quarantined = true; store.Write("inference-quarantine.json", true);
-            }
             Admission.Failures.Add(1); store.Audit(p.Name, runId, "inference", Decision.ExecutionFailed, "upstream-unavailable", "inference");
             if (Interlocked.Increment(ref failures) >= 3) circuitUntil = DateTimeOffset.UtcNow.AddSeconds(30);
             throw new InvalidOperationException("Inference unavailable.");

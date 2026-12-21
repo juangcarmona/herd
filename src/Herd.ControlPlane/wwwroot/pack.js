@@ -71,7 +71,8 @@ function followEvents() {
       const received = JSON.parse(event.data);
       if (received.thread?.id !== requested) return;
       streamConnected = true; detail = received; renderConversation(); followEvents();
-      $('pack-state').textContent = streamConnected ? 'Live updates connected' : 'Conversation up to date';
+      const notice = streamConnected ? 'Live updates connected' : 'Conversation up to date';
+      if ($('pack-state').textContent !== notice) $('pack-state').textContent = notice;
     } catch { $('pack-state').textContent = 'Live update unavailable; refreshing saved progress.'; }
   });
   source.onerror = () => {if (eventSource !== source) return; streamConnected = false; $('pack-state').textContent = 'Reconnecting live updates. Saved progress is kept.';};
@@ -110,7 +111,8 @@ function renderConversation() {
   $('reset-context').disabled = unfinished.length > 0;
   $('busy-controls').hidden = !unfinished.some(turn => turn.status === 'running' || turn.status === 'queued');
   if ($('busy-controls').hidden) $('busy-action').value = 'queue';
-  $('send-state').textContent = unfinished.length ? unfinished.length + ' task(s) in this conversation. Your selected send action will apply.' : 'A follow-up uses this conversation’s recorded context.';
+  const sendNotice = unfinished.length ? unfinished.length + ' task(s) in this conversation. Your selected send action will apply.' : 'A follow-up uses this conversation’s recorded context.';
+  if ($('send-state').textContent !== sendNotice) $('send-state').textContent = sendNotice;
   const questions = detail.turns.filter(turn => turn.status === 'waiting-user' && turn.question && !turn.question.answer);
   const qSignature = JSON.stringify(questions);
   if (qSignature !== questionSignature) {

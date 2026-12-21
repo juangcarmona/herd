@@ -9,6 +9,9 @@ import test_pack_conversations as existing
 
 class StreamingModel(existing.PackModel):
     def do_POST(self):
+        if self.path == '/interrupt':
+            self.server.interrupt = True; self.server.release.set()
+            self.send_response(204); self.end_headers(); return
         if self.path == '/release':
             self.server.release.set()
             self.send_response(204); self.end_headers(); return
@@ -96,3 +99,18 @@ class LivePackJourney(unittest.TestCase):
         from test_process_integration import uds
         ready=json.loads(uds(j.f.socket,'/health/ready')[1])
         self.assertEqual('quarantined',ready['inference'])
+
+    def test_progress_storage_failure_cannot_prevent_durable_quarantine(self):
+        from pathlib import Path
+        j=self.journey;j.model.interrupt=True
+        thread=j.thread();j.start_worker()
+        j.http(f'/operator/pack/threads/{thread}/messages',dict(message='LIVE_STREAM_CASE',requestKey='live-history-fault'))
+        self.assertTrue(j.model.started.wait(10))
+        state=Path(j.config['stateDirectory'])
+        progress=state/'pack-model-progress.json'
+        progress.unlink();progress.mkdir()
+        j.model.release.set()
+        j.wait(lambda:j.http(f'/operator/pack/threads/{thread}')[1],lambda d:d['turns'][0]['status'] in ['failed','uncertain'])
+        quarantine=state/'inference-quarantine.json'
+        self.assertTrue(quarantine.is_file(),'Progress persistence prevented the critical quarantine write')
+        self.assertTrue(json.loads(quarantine.read_text()))

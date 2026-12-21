@@ -20,7 +20,7 @@ try:
     subprocess.run(['node',str(ROOT/'run/verify_live_browser.mjs')],cwd=ROOT,
         env={**os.environ,'HERD_LIVE_FIXTURE':'1','HERD_LIVE_MODEL':f'http://127.0.0.1:{fixture.model.server_port}'},
         check=True,timeout=100)
-    assert len(fixture.model.calls)==2, 'The fixture must complete exactly two native model cycles'
+    assert len(fixture.model.calls)==3, 'Expected two complete model cycles and one interrupted cycle'
     assert all(call['stream'] for call in fixture.model.calls)
 finally:
     fixture.doCleanups()
