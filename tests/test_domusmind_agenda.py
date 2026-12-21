@@ -99,21 +99,25 @@ class McpSource(http.server.BaseHTTPRequestHandler):
         elif data['method'] == 'tools/call':
             params = data['params']
             self.server.calls.append(params)
-            if self.server.mode == 'error':
-                result = dict(isError=True, structuredContent=dict(code='ACCESS_DENIED', message='SENSITIVE_SOURCE_ERROR'), content=[])
-            elif params['name'] == 'household_members_list':
-                result = dict(structuredContent=dict(members=[dict(memberId=self.server.child, name='Fixture Child', role='Child')],
-                              householdTimeZone=getattr(self.server, 'zone', 'Europe/Madrid'), timeZoneAuthority='domusmind:household-settings'), content=[])
-            elif params['name'] == 'agenda_get':
-                result = dict(content=[], structuredContent=dict(events=[] if self.server.mode != 'broad' else [{'title': 'FORBIDDEN'}],
-                              listItems=[], notes=[], memberAgendas=[dict(memberId=self.server.child, memberName='Fixture Child', events=self.server.events)]))
-                if self.server.mode == 'oversized':
-                    result['structuredContent']['unexpected'] = 'x' * 70000
-                if self.server.mode == 'malformed':
-                    result['structuredContent'] = dict(memberAgendas=[])
-            else:
-                result = dict(isError=True, structuredContent=dict(code='ACCESS_DENIED'), content=[])
+            result = self.tool_result(params)
         self.reply(dict(jsonrpc='2.0', id=data['id'], result=result))
+
+    def tool_result(self, params):
+        if self.server.mode == 'error':
+            result = dict(isError=True, structuredContent=dict(code='ACCESS_DENIED', message='SENSITIVE_SOURCE_ERROR'), content=[])
+        elif params['name'] == 'household_members_list':
+            result = dict(structuredContent=dict(members=[dict(memberId=self.server.child, name='Fixture Child', role='Child')],
+                          householdTimeZone=getattr(self.server, 'zone', 'Europe/Madrid'), timeZoneAuthority='domusmind:household-settings'), content=[])
+        elif params['name'] == 'agenda_get':
+            result = dict(content=[], structuredContent=dict(events=[] if self.server.mode != 'broad' else [{'title': 'FORBIDDEN'}],
+                          listItems=[], notes=[], memberAgendas=[dict(memberId=self.server.child, memberName='Fixture Child', events=self.server.events)]))
+            if self.server.mode == 'oversized':
+                result['structuredContent']['unexpected'] = 'x' * 70000
+            if self.server.mode == 'malformed':
+                result['structuredContent'] = dict(memberAgendas=[])
+        else:
+            result = dict(isError=True, structuredContent=dict(code='ACCESS_DENIED'), content=[])
+        return result
 
 
 class AgendaModel(http.server.BaseHTTPRequestHandler):
@@ -142,7 +146,10 @@ class AgendaModel(http.server.BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
-class DomusMindAgenda(unittest.TestCase):
+class DomusMindAgendaFixture:
+    source_handler = McpSource
+    household_zone = "Europe/Madrid"
+
     def setUp(self):
         self.f = Fixture(identity='shepherd')
         self.addCleanup(self.f.close)
@@ -154,7 +161,7 @@ class DomusMindAgenda(unittest.TestCase):
         subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
                         '-subj', '/CN=Owned local fixture', '-addext', 'subjectAltName=IP:127.0.0.1',
                         '-keyout', str(self.key), '-out', str(self.cert)], check=True, capture_output=True)
-        self.source = OwnedTlsServer(('127.0.0.1', 0), McpSource)
+        self.source = OwnedTlsServer(('127.0.0.1', 0), self.source_handler)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(self.cert, self.key)
         self.source.socket = context.wrap_socket(self.source.socket, server_side=True)
@@ -162,6 +169,7 @@ class DomusMindAgenda(unittest.TestCase):
         self.source.token, self.source.refresh = 'fixture-access-initial', 'fixture-refresh-initial'
         self.source.calls, self.source.paths, self.source.methods, self.source.refreshes = [], [], [], []
         self.source.revoked, self.source.mode, self.source.child = False, 'normal', CHILD
+        self.source.zone = self.household_zone
         self.source.events = [dict(title='Owned synthetic activity', startsAtUtc='2026-12-15T08:00:00Z',
                                    endsAtUtc='2026-12-15T09:00:00Z', allDay=False, status='scheduled')]
         threading.Thread(target=self.source.serve_forever, daemon=True).start()
@@ -180,10 +188,14 @@ class DomusMindAgenda(unittest.TestCase):
         self.config['principals'][0].update(nodes=['node-home'], grants=[dict(capability=c, node='node-home', resource='children-agenda') for c in self.caps])
         self.connection = dict(node='node-home', issuer=self.source.issuer, resource=self.source.issuer+'mcp',
                                clientId='domusmind-herd-agent', credentialFile=str(self.file), householdId=HOME, memberIds=[CHILD],
-                               householdTimeZone='Europe/Madrid', timeZoneAuthority='domusmind:household-settings')
+                               householdTimeZone=self.household_zone, timeZoneAuthority='domusmind:household-settings')
         self.config['domusMindAgenda'] = dict(shepherd=self.connection)
         self.f.env['SSL_CERT_FILE'] = str(self.cert)
+        self.configure_gateway()
         self.restart()
+
+    def configure_gateway(self):
+        pass
 
     def save_tokens(self):
         self.file.write_text(json.dumps(self.tokens))
@@ -224,6 +236,8 @@ class DomusMindAgenda(unittest.TestCase):
         self.last = payload
         return json.loads(body)
 
+
+class DomusMindAgenda(DomusMindAgendaFixture, unittest.TestCase):
     def test_scoped_directory_and_no_secret_or_family_payload_persistence(self):
         result = self.call()
         self.assertEqual('Executed', result['status'], result)

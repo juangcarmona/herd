@@ -3,6 +3,7 @@
 import sqlite3
 import tempfile
 import unittest
+import uuid
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,13 +22,20 @@ class Update:
     chat: int = 1579427
     private: bool = True
     original: bool = True
+    bot_sender: bool = False
     text: str = f"/agenda {QUESTION}"
 
 
 @dataclass(frozen=True)
 class Projection:
     reference: str
-    event: str
+    body: str
+
+
+@dataclass(frozen=True)
+class ReadResult:
+    status: str
+    projection: Projection | None = None
 
 
 class SimulatedDomusMind:
@@ -48,20 +56,23 @@ class SimulatedDomusMind:
     def scope_allows(self, update):
         return self.link_allows(update) and self.grant_current
 
-    def read(self, update, day):
+    def admit(self, update, attempt):
+        return attempt if self.scope_allows(update) else None
+
+    def read(self, update, attempt, admission, day):
         if not self.scope_allows(update) or day not in ("today", "tomorrow"):
-            return None
+            return ReadResult("denied")
         self.reads += 1
-        self.result = (update, Projection("synthetic-result", EVENT))
+        self.result = (update, attempt, Projection("synthetic-result", EVENT))
         if self.revoke_after_read:
             self.grant_current = False
-        return self.result[1]
+        return ReadResult("ok", self.result[2])
 
-    def delivery_allows(self, update, projection):
+    def delivery_allows(self, update, attempt, admission, projection):
         self.delivery_checks += 1
         if not self.delivery_available:
             raise TimeoutError
-        return self.scope_allows(update) and self.result == (update, projection)
+        return self.scope_allows(update) and self.result == (update, attempt, projection)
 
 
 class SimulatedLocalModel:
@@ -126,9 +137,15 @@ class PrivatePilotExperiment:
             return "duplicate"
 
         command, _, question = update.text.partition(" ")
-        if not (update.private and update.original and command == "/agenda" and 0 < len(question) <= 256):
+        if not (update.private and update.original and not update.bot_sender and
+                command == "/agenda" and 0 < len(question) <= 256):
             return self.record(update, "ignored")
-        if not self.source.scope_allows(update):
+        attempt = uuid.uuid4().hex
+        try:
+            admission = self.source.admit(update, attempt)
+        except TimeoutError:
+            return self.record(update, "unavailable")
+        if admission is None:
             return self.record(update, "denied")
 
         try:
@@ -138,14 +155,19 @@ class PrivatePilotExperiment:
 
         if day not in ("today", "tomorrow"):
             return self.record(update, "unsupported")
-        projection = self.source.read(update, day)
-        if projection is None:
-            return self.record(update, "denied")
+        try:
+            result = self.source.read(update, attempt, admission, day)
+        except TimeoutError:
+            return self.record(update, "unavailable")
+        if result.status in ("denied", "unavailable", "incomplete"):
+            return self.record(update, result.status)
+        if result.status not in ("ok", "empty") or result.projection is None:
+            return self.record(update, "unavailable")
         return self.deliver(
             update,
-            f"Shepherd · DomusMind Agenda\n{projection.event}",
-            lambda: self.source.delivery_allows(update, projection),
-            "acknowledged",
+            f"Shepherd · DomusMind Agenda\n{result.projection.body}",
+            lambda: self.source.delivery_allows(update, attempt, admission, result.projection),
+            "empty" if result.status == "empty" else "acknowledged",
         )
 
     def deliver(self, update, reply, can_deliver, success):

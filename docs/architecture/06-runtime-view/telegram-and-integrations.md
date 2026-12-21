@@ -170,6 +170,38 @@ pause, credential rotation and unchanged group Agenda with Herd stopped before
 real activation. The [synthetic test](../../../tests/test_private_shepherd_pilot.py) exercises control flow against fakes
 and leaves deployment and live qualification pending.
 
+### Local consumer contract evidence
+
+The [consumer fixture](../../../tests/test_private_agenda_contract.py) exercises
+the private pilot against the DomusMind handoff at
+`dc174a89e04c6fd9ceed7cfe40759944376dab31`.
+The versioned test exchange starts with one pre-linked synthetic adult, one
+private bot and an explicit selected-child grant. It checks a single
+household-local day, scope and destination changes, projection revision,
+expiry, one-use delivery authority, restart and uncertain delivery. Positive
+transport evidence travels through the existing gateway and fixed HTTPS MCP
+read. The test captures Pack state, local receipts and logs, and correlated
+OTLP signals from that gateway. [Provider handoff](https://github.com/juangcarmona/herd/issues/66#issuecomment-7923526234)
+
+The existing connector sends the inclusive UTC dates covering a local day.
+For 15 December 2026 in Europe/Madrid that means 14–15 December on the wire.
+The proposed provider call uses the household-local date for both `from` and
+`to`. DomusMind's selected-child implementation already expands and filters
+the local window server-side. The strict fixture rejects Herd's wider request.
+The UTC fixture, where the dates coincide, demonstrates transport and scope
+without deciding how to change the connector. Agree the local-day contract
+with DomusMind before connecting the channel.
+
+The selected-child MCP grant authenticates the read. The live contract still
+needs the channel proof, result reference, attempt correlation and fresh
+delivery decision. Agree transport and versioning, service audience, expiry,
+projection revision and incomplete/truncated response semantics. The fixture
+exchanges these proposed operations in memory and leaves the MCP resource
+limited to its existing tools. Connected qualification requires successful
+`#401` group Agenda and `#387` named-grant evidence plus explicit owner
+authorization. ADR 014 remains proposed and the ProductShape change remains a
+draft.
+
 ### Deferred sequences
 
 The following three sequences are independent proposals. Each needs its own
