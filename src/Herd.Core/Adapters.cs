@@ -106,6 +106,7 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
         using var doc = JsonDocument.Parse(File.ReadAllText(config.ObservationFile));
         var root = doc.RootElement;
         List<JsonElement> devices = [];
+        int matchingDevices = 0, evidenceBytes = 0;
         if (root.TryGetProperty("devices", out var map)) foreach (var item in map.EnumerateObject())
         {
             var v = item.Value;
@@ -115,16 +116,26 @@ public sealed class ReadOnlyAdapters(RuntimeConfig config) : ICapabilityAdapter
             // A node grant is not permission to read the other site's observations.
             var site = node == "node-almorox" ? "home-b" : "home-a";
             if (!v.TryGetProperty("site", out var s) || s.GetString() != site) continue;
+            matchingDevices++;
+            if (devices.Count >= 64) continue;
             var safe = new JsonObject();
             foreach (var key in new[] { "id", "kind", "protocol", "presence", "sources", "first_seen",
                 "last_positive_observation_at", "measurement_observed_at", "cached_measurements", "identity", "addresses" })
                 if (v.TryGetProperty(key, out var value)) safe[key] = JsonNode.Parse(value.GetRawText());
-            devices.Add(JsonSerializer.SerializeToElement(safe));
-            if (devices.Count >= 64) break;
+            var projected = JsonSerializer.SerializeToElement(safe);
+            // MAF embeds tool JSON in a message string. Bound the escaped size,
+            // reserving 1 KiB of the 4 KiB projection for provenance and counts.
+            var bytes = System.Text.Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(projected.GetRawText(), Wire.Json));
+            if (!home && evidenceBytes + bytes > 3072) continue;
+            devices.Add(projected); evidenceBytes += bytes;
         }
         return new { status = "cached", source = "legacy-house-observer", devices,
-            updatedAt = root.TryGetProperty("updated_at", out var t) ? t.Clone() : (JsonElement?)null,
-            freshness = "evaluate each source timestamp; registry presence is not liveness", truncatedAt = 64 };
+            updatedAt = root.TryGetProperty("updated_at", out var t) && t.ValueKind == JsonValueKind.String && t.TryGetDateTimeOffset(out _)
+                ? t.Clone() : (JsonElement?)null,
+            freshness = "evaluate each source timestamp; registry presence is not liveness", truncatedAt = 64,
+            matchingDevices, omittedDevices = matchingDevices - devices.Count,
+            coverage = matchingDevices > devices.Count ? "partial; omitted devices remain unassessed" : "all matching registry entries; liveness remains unknown",
+            projectionByteLimit = home ? (int?)null : 4096 };
     }
     private async Task<JsonElement> Collect(string script, CancellationToken ct, string[]? arguments = null, int seconds = 20)
     {

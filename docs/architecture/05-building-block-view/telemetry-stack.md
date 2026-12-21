@@ -41,3 +41,11 @@ No source or project reference to the infrastructure repository is introduced.
 Alloy and backend lifecycle remain infrastructure responsibilities. Existing node
 observers remain available; telemetry adoption does not retire their independent
 enrollment, selected runtime evidence or authorization contract.
+
+Conversational reads share the existing input budget with instructions, tool
+definitions and prior results. Generic read tools return structured JSON.
+Legacy topology projections bound escaped device content to 3 KiB, reserving
+1 KiB for source metadata and coverage counts. Matching and omitted counts make
+partial coverage explicit; site/camera filtering and source timestamps remain
+enforced. Model availability and specialist completion require separate live
+qualification from the fake-inference telemetry path.
