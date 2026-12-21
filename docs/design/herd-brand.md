@@ -4,9 +4,10 @@ The [brand kit](../../ui/brand/README.md) contains the production artwork. Use t
 friendly H with the existing animal portraits. The platform continues to own
 application typography, semantic colours, spacing and control geometry.
 
-The asset kit and implementation instructions are complete. Runtime integration
-is a separate code change; no new branding route is registered by this kit.
-The snippets below describe that integration, not current served endpoints.
+ControlPlane packages the five production files below and serves them through
+explicit operator-only routes. The module header uses the colour mark on a cream
+tile; agent portraits remain unchanged. Deployment and owner visual acceptance
+remain separate from source and local verification.
 
 ## Default module header
 
@@ -14,8 +15,7 @@ Use the colour mark on a fixed cream tile, followed by live text using the
 platform font. This is the default at compact navigation sizes. It works across
 all effective themes without a media-query or theme-observer dependency.
 
-After packaging and routing the named files, replace the current `✳` brand in
-`src/Herd.ControlPlane/wwwroot/pack.html` with:
+The module link in `src/Herd.ControlPlane/wwwroot/pack.html` uses:
 
 ```html
 <a class="brand herd-brand" href="#view=chat">
@@ -31,6 +31,8 @@ provides its accessible name; the adjacent image has empty alternative text.
 Keep the existing navigation destination, mobile close button and keyboard focus.
 The mark is decorative inside the labelled link. If the mark is used alone in
 a link, label the link `Herd` and retain empty image alternative text.
+The navigation keeps the mark at 32 CSS pixels while live text scales, leaving
+separate focus space for the mobile close control at 200% text size.
 
 For a standalone heading or documentation header, use `herd-logo.svg` with
 `alt="Herd"`. Use `herd-logo-dark.svg` on a dark surface. Select variants using
@@ -46,7 +48,7 @@ portrait fallbacks, navigation, text-size controls and all functional copy.
 
 ## Packaging and routes
 
-The default ControlPlane integration needs only these five files:
+The ControlPlane integration packages only these five files:
 
 | Source under `ui/brand/` | Packaged path under `wwwroot/brand/` | Route | Content type |
 | --- | --- | --- | --- |
@@ -73,7 +75,7 @@ the `png/` source directory into the packaged path shown above. Do not glob the
 whole brand directory: the gallery, build scripts, review and presentation sheet
 are authoring material, not runtime files.
 
-Register each exact GET route in `src/Herd.ControlPlane/PackEndpoints.cs` using
+Keep each exact GET route in `src/Herd.ControlPlane/PackEndpoints.cs` using
 its existing `Asset` helper for text and `Results.File` for PNGs. For example:
 
 ```csharp
@@ -87,7 +89,7 @@ Origin and agent-UID controls. The `/operator/` prefix already participates in
 those controls. Never add a request-selected filesystem path or expose the
 repository directory through general static middleware.
 
-Add these tags to `pack.html` after the routes exist:
+The corresponding tags in `pack.html` are:
 
 ```html
 <link rel="stylesheet" href="/operator/brand/brand.css">
@@ -115,7 +117,7 @@ a module link, package only the required assets in
    Verify the header, menu close button and keyboard focus remain usable.
 6. Confirm the header link retains one accessible name, `Herd`, and opens the
    existing conversation view. Agent names and speaker portraits remain intact.
-7. Run `python3 run/verify_skills.py`, `./run/check.sh` and the existing workspace
+7. Run `python3 run/verify_skills.py`, `./run/check.sh` and `python3 run/verify_brand_browser.py`, plus the existing workspace
    and animal-icon browser qualifiers. Record the exact revision and actual results.
 
 A preview of artwork does not prove runtime route, publish or interaction checks.

@@ -113,7 +113,9 @@ builder.Services.AddRateLimiter(options =>
             "/console-licenses.txt" or "/text-size.js" or "/task-card.css" or "/operator/pack/app.js" or
             "/operator/pack/app.css" or "/operator/pack/tokens.css" or "/operator/pack/markdown.js" or
             "/operator/pack/workspace.js" or "/operator/pack/agents.js" or
-            "/operator/pack/management.html" or "/operator/pack/management.css");
+            "/operator/pack/management.html" or "/operator/pack/management.css" or
+            "/operator/brand/herd-mark.svg" or "/operator/brand/brand.css" or "/operator/brand/favicon.svg" or
+            "/operator/brand/favicon-32.png" or "/operator/brand/apple-touch-icon.png");
         return RateLimitPartition.GetFixedWindowLimiter((Uid: peer?.Uid ?? uint.MaxValue, Assets: assets),
             key => new FixedWindowRateLimiterOptions { PermitLimit = key.Uid == uint.MaxValue || collaboration is not null || pack is not null ? 240 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
     });
