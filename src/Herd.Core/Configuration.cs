@@ -77,6 +77,14 @@ public static partial class Configuration
         if (c.ConferenceOpportunitiesFile is not null && !Path.IsPathFullyQualified(c.ConferenceOpportunitiesFile))
             throw new InvalidDataException("Absolute conference snapshot path required.");
         if (c.NodeGateway is not null) NodeGatewaySecurity.ValidateConfiguration(c.NodeGateway);
+        if (c.FamilySynthesis is { } family)
+        {
+            if (family.Port == c.NodeGateway?.Port || c.Principals.Any(p => p.Name == FamilySynthesis.PrincipalName) ||
+                !c.Principals.Any(p => p.Name == "shepherd" && p.Kind == "agent") ||
+                !FamilySynthesis.IsLocalProfile(c.InferenceProfiles["local"]))
+                throw new InvalidDataException("Family synthesis requires a dedicated port and a loopback Shepherd profile.");
+            FamilySynthesis.ValidateConfiguration(family);
+        }
         TelemetryReads.Validate(c.TelemetryQuery);
     }
 }
