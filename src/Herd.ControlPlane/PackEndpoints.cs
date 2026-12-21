@@ -3,11 +3,13 @@ using Herd.Core;
 
 internal static class PackEndpoints
 {
+    private static readonly SemaphoreSlim Streams = new(16, 16);
     public static void Map(WebApplication app, PackConversations? pack,
         Func<HttpContext, Principal> principal, Func<HttpContext, AgentDefinition> agent)
     {
         app.MapGet("/operator/pack", () => Asset("pack.html", "text/html"));
         app.MapGet("/operator/pack/app.js", () => Asset("pack.js", "text/javascript"));
+        app.MapGet("/operator/pack/live.js", () => Asset("pack-live.js", "text/javascript"));
         app.MapGet("/operator/pack/app.css", () => Asset("pack.css", "text/css"));
         app.MapGet("/operator/pack/tokens.css", () => Asset("pack-tokens.css", "text/css"));
         app.MapGet("/operator/pack/markdown.js", () => Asset("pack-markdown.js", "text/javascript"));
@@ -47,6 +49,42 @@ internal static class PackEndpoints
         app.MapGet("/operator/pack/status", () => Results.Json(pack?.Status() ?? new { enabled = false }, Wire.Json));
         app.MapGet("/operator/pack/threads", () => Invoke(p => p.Threads().Select(t => new { t.Id, t.Title, t.Created })));
         app.MapGet("/operator/pack/threads/{id}", (string id) => Invoke(p => p.Get(id)));
+        app.MapGet("/operator/pack/threads/{id}/events", async (string id, HttpContext c) =>
+        {
+            if (pack is null) { c.Response.StatusCode = 503; return; }
+            try { _ = pack.Get(id); } catch (PackException) { c.Response.StatusCode = 404; return; }
+            if (!await Streams.WaitAsync(0, c.RequestAborted)) { c.Response.StatusCode = 429; c.Response.Headers.RetryAfter = "2"; return; }
+            try
+            {
+                c.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
+                c.Response.ContentType = "text/event-stream";
+                c.Response.Headers.CacheControl = "no-store"; c.Response.Headers["X-Accel-Buffering"] = "no";
+                string? previous = null; var heartbeat = DateTimeOffset.UtcNow;
+                while (!c.RequestAborted.IsCancellationRequested)
+                {
+                    var snapshot = System.Text.Json.JsonSerializer.Serialize(pack.Get(id), Wire.Json);
+                    if (System.Text.Encoding.UTF8.GetByteCount(snapshot) > 8 * 1024 * 1024)
+                    {
+                        await c.Response.WriteAsync("event: fallback\ndata: {}\n\n", c.RequestAborted);
+                        await c.Response.Body.FlushAsync(c.RequestAborted); return;
+                    }
+                    if (snapshot != previous)
+                    {
+                        await c.Response.WriteAsync("event: snapshot\ndata: " + snapshot + "\n\n", c.RequestAborted);
+                        await c.Response.Body.FlushAsync(c.RequestAborted); previous = snapshot;
+                    }
+                    else if (DateTimeOffset.UtcNow - heartbeat > TimeSpan.FromSeconds(10))
+                    {
+                        await c.Response.WriteAsync(": heartbeat\n\n", c.RequestAborted);
+                        await c.Response.Body.FlushAsync(c.RequestAborted); heartbeat = DateTimeOffset.UtcNow;
+                    }
+                    await Task.Delay(250, c.RequestAborted);
+                }
+            }
+            catch (OperationCanceledException) when (c.RequestAborted.IsCancellationRequested) { }
+            catch (IOException) when (c.RequestAborted.IsCancellationRequested) { }
+            finally { Streams.Release(); }
+        });
         app.MapPost("/operator/pack/threads", async (HttpContext c) =>
         { var command = await Read<CreatePackThread>(c); return Invoke(p => p.Create(command)); });
         app.MapPost("/operator/pack/threads/{id}/messages", async (string id, HttpContext c) =>

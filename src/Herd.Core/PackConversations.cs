@@ -29,6 +29,7 @@ public sealed partial class PackConversations
     private readonly InferenceTelemetry? telemetry;
     private readonly object gate = new();
     private Data data;
+    public PackProgress Progress { get; }
     public const string ConsultCapability = "agents.consult";
     public const string QuestionCapability = "operator.questions.ask";
 
@@ -37,6 +38,7 @@ public sealed partial class PackConversations
     {
         this.store = store; this.ledger = ledger; this.config = config; this.definition = definition;
         this.telemetry = telemetry;
+        Progress = new PackProgress(store);
         data = store.Read("pack-conversations.json", new Data());
         if (data.Version != 1) throw new PackException("unsupported-pack-schema");
         Change(d =>
@@ -86,13 +88,24 @@ public sealed partial class PackConversations
                     e.Code + " · " + e.Decision, e.Timestamp)).ToArray();
             var samples = agents.SelectMany(agent => telemetry?.Read(agent) ?? []).Where(s => executions.Contains(s.ExecutionId)).ToArray();
             return new { thread = Thread(data, id), turns, routines = data.Routines.Where(r => r.ThreadId == id).ToArray(),
-                maintenance = data.Maintenance.Where(m => m.ThreadId == id).Select(m =>
+                cycles = Progress.Read(id), maintenance = data.Maintenance.Where(m => m.ThreadId == id).Select(m =>
                     m.Status == "pending" && m.ExpiresAt <= DateTimeOffset.UtcNow ? m with { Status = "expired" } : m).ToArray(), activity,
                 usage = new { modelRequests = samples.Length,
                     totalTokens = samples.Length > 0 && samples.All(s => s.TotalTokens is not null) ? samples.Sum(s => s.TotalTokens) : null,
                     meaning = "Measured retained samples across this conversation's execution attempts; missing usage is unknown." } };
         }
     }
+    public PackModelCycle? BeginModel(Principal caller, string execution)
+    {
+        lock (gate)
+        {
+            var turn = data.Turns.SingleOrDefault(t => t.Status == "running" && t.Agent == caller.Name &&
+                t.Ticket?.ExecutionId == execution);
+            return caller.Kind == "agent" && turn is not null && ledger.Get(execution, caller.Name) is not null
+                ? Progress.Begin(turn, execution) : null;
+        }
+    }
+
     public PackThread Create(CreatePackThread command) => Change(d =>
     {
         Enabled(); Text(command.Title, 160); Key(command.RequestKey);

@@ -145,3 +145,30 @@ fieldset { min-width:0; border:1px solid var(--lh-border); border-radius:var(--l
   .message[data-kind=user],.message[data-kind=steer],.message[data-kind=choice] { margin-left:var(--lh-space-3); }
 }
 @media(prefers-reduced-motion:no-preference) { button,a { transition:background-color .15s,color .15s; } }
+
+/* Public model cycles share a compact timeline with retained conversation messages. */
+#transcript.live-timeline { gap:var(--lh-space-2); }
+.live-timeline .message[data-kind=answer],.live-timeline .message[data-kind=status] { border:0;border-left:1px solid var(--lh-border);border-radius:0;background:transparent;margin-left:.85rem;padding:.4rem 0 .8rem 1.5rem; }
+.model-cycle { position:relative;border-left:1px solid var(--lh-border);margin-left:.85rem;padding:.25rem 0 .75rem 1.5rem;min-width:0;overflow-wrap:anywhere; }
+.cycle-author { display:flex;align-items:center;gap:.5rem;font-size:.85rem;flex-wrap:wrap; }
+.cycle-author .avatar { --animal-avatar-size:1.75rem;position:absolute;left:-.9rem;top:.15rem; }
+.cycle-state { font-size:.75rem;color:var(--lh-text-muted);margin-left:auto; }
+.model-cycle details { font-size:.8125rem;color:var(--lh-text-muted);margin:.3rem 0; }
+.model-cycle summary { cursor:pointer;min-height:1.75rem;padding:.25rem 0; }
+.cycle-activity { margin:.25rem 0;padding-left:1.1rem; }
+.cycle-activity li { padding:.15rem 0; }
+.cycle-text-label { color:var(--lh-text-muted);font-size:.75rem; }
+.cycle-text { white-space:pre-wrap;line-height:1.6;margin:.25rem 0; }
+.model-cycle[data-state=streaming] .cycle-text:not([hidden])::after { content:'▍';color:var(--lh-action);animation:herd-live-pulse 1.2s ease-in-out infinite; }
+.model-cycle[data-state=interrupted] .cycle-state,.model-cycle[data-state=incomplete] .cycle-state { color:var(--lh-caution); }
+@keyframes herd-live-pulse { 50% {opacity:.3;} }
+@media (prefers-reduced-motion:reduce) { .model-cycle .cycle-text::after {animation:none !important;} }
+
+.live-timeline .message[data-kind=consult] { border:0;background:transparent;color:var(--lh-text-muted);font-size:var(--lh-text-small);padding:.25rem 0 .4rem 2.3rem; }
+
+.live-timeline { --herd-activity-text:light-dark(#53647b,#aab6c9); }
+.live-timeline .cycle-state,.live-timeline .model-cycle details,.live-timeline .cycle-text-label { color:var(--herd-activity-text); }
+.live-timeline .model-cycle summary { font-weight:400; }
+.live-timeline .message.cycle-answer { padding-top:0; }
+.live-timeline .message.cycle-answer .message-author { display:none; }
+.chat-view:has(.live-timeline) #work .work-item { border:0;background:transparent;padding:.35rem 0;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;font-size:var(--lh-text-small); }
