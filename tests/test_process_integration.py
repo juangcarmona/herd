@@ -63,7 +63,7 @@ class Model(http.server.BaseHTTPRequestHandler):
             if Model.mode == 'slow':
                 time.sleep(.8)
             messages = data['messages']
-            if Model.mode == 'budget-context':
+            if Model.mode in ('budget-context', 'network-context'):
                 Model.budget_requests.append(data)
             if Model.mode == 'telemetry':
                 Model.telemetry_requests.append(data)
@@ -80,6 +80,10 @@ class Model(http.server.BaseHTTPRequestHandler):
                     message['tool_calls'][0]['function'] = dict(name='ProposeBastionCleanup', arguments='{}')
                 if Model.mode == 'telemetry':
                     message['tool_calls'][0]['function'] = dict(name='ReadNodeTelemetry', arguments=json.dumps({'node': 'node-almorox', 'lookbackMinutes': 15}))
+                if Model.mode == 'network-context':
+                    message['tool_calls'] = [dict(id='network-'+str(i), type='function', function=dict(name='ReadCapability',
+                        arguments=json.dumps(dict(capability='network.topology.read', node=node, resource='network'))))
+                        for i, node in enumerate(['bastion', 'node-home', 'node-almorox'])]
                 if Model.mode == 'dolphin':
                     message['tool_calls'][0]['function']['arguments'] = json.dumps({'capability': 'ai.news.read', 'node': 'bastion', 'resource': 'ai-news'})
                 if Model.mode == 'cricket':

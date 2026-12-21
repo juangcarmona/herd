@@ -125,6 +125,32 @@ on the other nodes, preserves current timestamps and does not widen retention.
 Successful readiness or old searchable records are insufficient proof of log
 delivery: inspect accepted/rejected counter deltas and fresh metadata events.
 
+Before describing the conversational path as usable, check the existing configured
+inference provider independently. For the current local profile, `/health` must
+respond successfully and `/v1/models` must contain the configured model. These
+read-only probes do not generate tokens or establish a real agent result. When
+authorized, follow them with the bounded `python3 run/smoke_real.py` command and a
+bounded conversation through the deployed operator interface. Record specialist
+outcomes as well as the root reply; Owl can finish while a consulted agent fails.
+
+The first operator test after this integration found the configured NInfer
+service stopped following a CUDA initialization failure at host startup. That
+failure preceded telemetry deployment. The failed connection persisted inference
+quarantine, so merely starting the provider could not recover Herd. Supervised
+recovery preserved control state, started the existing service without changing
+model settings, verified idle provider slots and deliberately cleared quarantine
+while Herd was stopped. Quarantine must never be cleared automatically.
+
+Repeating that conversation exposed an independent Hawk context failure: several
+large topology results exceeded the existing 48,000-byte model-input budget.
+Generic read tools now return structured JSON, avoiding double serialization.
+Topology evidence bounds escaped device content to 3 KiB and reserves another
+1 KiB for provenance and coverage. Results retain matching/omitted device counts,
+original observation times and the distinction between cached presence and
+liveness. Omitted devices remain unassessed. The regression exercises three
+large site reads through a real isolated MAF process; it failed with HTTP 400
+before the correction and completed the post-tool model turn afterward.
+
 ## Qualification observed on 2026-12-21
 
 The supervised local runtime uses source

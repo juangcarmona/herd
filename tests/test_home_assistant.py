@@ -59,7 +59,8 @@ class Source(http.server.BaseHTTPRequestHandler):
             return
         entity = self.path.removeprefix('/api/states/')
         if self.server.mode == 'slow':
-            time.sleep(.6)
+            self.server.read_started.set()
+            self.server.release_read.wait(10)
         if entity not in self.server.states:
             self.reply({'error': 'missing entity'}, 404)
             return
@@ -423,12 +424,20 @@ class HomeAssistantReads(unittest.TestCase):
 
     def test_deadline_cancels_the_source_read(self):
         from datetime import datetime, timedelta, timezone
+        self.source.read_started = threading.Event()
+        self.source.release_read = threading.Event()
         self.source.mode = 'slow'
         started = time.monotonic()
-        deadline = (datetime.now(timezone.utc) + timedelta(seconds=.15)).isoformat()
-        result = self.call('homeassistant.state.read', dict(entityId='sensor.room_temperature'), deadline=deadline)
-        self.assertEqual('ExecutionFailed', result['status'])
-        self.assertLess(time.monotonic() - started, 2)
+        # Leave time for admission/JIT on CI, then hold the source until cancellation.
+        deadline = (datetime.now(timezone.utc) + timedelta(seconds=2)).isoformat()
+        try:
+            result = self.call('homeassistant.state.read', dict(entityId='sensor.room_temperature'), deadline=deadline)
+            self.assertTrue(self.source.read_started.is_set(), 'The source read must actually start')
+            self.assertEqual('ExecutionFailed', result['status'])
+            self.assertEqual('cancelled', result['code'])
+            self.assertLess(time.monotonic() - started, 5)
+        finally:
+            self.source.release_read.set()
 
     def test_actual_maf_calls_focused_tools_for_a_natural_language_question(self):
         uds(self.f.socket, f"/runs/{self.ticket['executionId']}/close", {})
