@@ -57,4 +57,4 @@ this projection grants no execution, model or infrastructure capability.
 ## Proposed integrations
 
 [Telegram, integrations and work triggers](telegram-and-integrations.md) covers
-the three proposed requests, external ports and operator-managed jobs.
+the private Shepherd pilot, the deferred sequences and operator-managed jobs.

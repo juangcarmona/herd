@@ -29,4 +29,4 @@ There is no competing `docs/adr` tree.
 
 - [ADR 013: Isolated read-only node gateway](013-readonly-node-gateway.md) — accepted for a source experiment, 2026-12-17; operational enrollment and deployment deferred.
 
-- [ADR 014: Herd as the Telegram entry point](014-telegram-entry.md) — proposed.
+- [ADR 014: Separate Telegram reception for the private Shepherd pilot](014-telegram-entry.md) — proposed.

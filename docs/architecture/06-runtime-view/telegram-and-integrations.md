@@ -54,6 +54,130 @@ similar outbound port for a synthetic YAKER pilot. Moving household documents
 through that connector requires a separately approved access mapping.
 [DomusMind YAKER pilot](https://github.com/juangcarmona/domusmind/blob/a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7/docs/integrations/yaker-development.md)
 
+## First delivery: private Shepherd pilot
+
+DomusMind keeps polling its family bot and owns the scheduled group Agenda.
+Qualify genuine family-group delivery, audience changes, revocation, restart,
+repeated slots and uncertain delivery in
+[DomusMind #401](https://github.com/juangcarmona/domusmind/issues/401) before
+using real people or data in this pilot. The synthetic experiment can run
+independently. The private bot is a distinct Herd credential and receiver.
+
+For the experiment, accept an original private `/agenda <question>` invocation.
+Approve one adult, one operation, one run, one model interpretation and at most
+one Agenda read for a permitted household-local day. Today and tomorrow are
+candidate day selectors for the contract review. A bounded local Shepherd
+interpretation returns a typed day selector or clarification. The model
+receives only the bounded question and has no access to credentials, destination,
+membership, Agenda tools or a publication channel. After a successful read,
+Herd formats only the source-approved fields using a fixed attributed template
+in plain text. If local inference fails, use a fixed unavailable status only
+while the private link remains current. There is no cloud fallback.
+
+```mermaid
+sequenceDiagram
+    actor U as Linked adult
+    participant T as Herd private Telegram bot
+    participant H as Herd receiver and gateway
+    participant S as Shepherd via approved local inference
+    participant D as DomusMind
+    U->>T: Original private Agenda request
+    T->>H: Bot update
+    H->>H: Claim update and checkpoint atomically
+    H->>D: Resolve current link and read scope
+    D-->>H: Current request-scoped authorization or denial
+    opt Authorized
+        H->>S: Interpret one bounded Agenda question
+        alt Model available and selector allowed
+            S-->>H: Typed day selector
+            H->>D: Read one bounded authorized Agenda day
+            D-->>H: Minimal projection and expiring result reference
+            H->>H: Prepare reply and persist send-attempt metadata
+            H->>D: Recheck this result for the original destination
+            alt Still permitted
+                D-->>H: Fresh disclosure decision
+                H->>T: One attributed reply
+                T-->>H: Acknowledged, rejected or unknown
+            else Revoked or unverifiable
+                H->>H: Discard reply without disclosure
+            end
+        else Local model unavailable
+            H->>D: Recheck current private link for a generic status
+            opt Link still current
+                H->>T: Fixed unavailable status
+            end
+        end
+    end
+```
+
+### Contract needed from DomusMind
+
+Use a versioned, fixed service-to-service interface over private HTTPS. The
+following are logical operations for agreement, independent of HTTP route or
+MCP tool names. Trust Telegram transport evidence only from the enrolled
+authenticated Herd receiver. Treat identifiers and authorization references as
+private and keep them out of telemetry and model context.
+
+| Operation | Input and decision |
+| --- | --- |
+| Prove link | One-use, short-lived, session-bound pairing challenge from DomusMind. The private bot proves the actual numeric bot, sender and chat. DomusMind validates the authenticated adult's confirmation and current membership, then binds that exact tuple. Define expiry, unlinking, replay denial and what invalidates outstanding grants. |
+| Resolve | Fixed integration identity plus numeric bot/sender/private destination, allowed operation and opaque request identity. DomusMind resolves member, household, active consent and read limits. A bot token, username, forwarded message or caller-supplied member ID grants nothing. |
+| Read | Same request context and a bounded day selector. DomusMind verifies current membership, grant, requested window and permissions. Return only allowed fields for the day, its authoritative IANA zone, provenance and an expiring opaque result reference tied to the exact projection, request, grant and destination. Distinguish authoritative empty from denied, incomplete and unavailable. Agree field allowlist, size limits, timeout and contract version. |
+| Authorize delivery | Same destination and result reference. Re-check the link, member and grant, projection visibility and freshness. Return an explicit allow with a tight validity interval or deny. Change, expiry, network failure or malformed response suppresses the reply. A fixed status without family content still requires a current link. Revalidation follows rendering and immediately precedes transmission. |
+
+The [selected-child connector](../05-building-block-view/shepherd-domus-agenda.md)
+already provides fixed MCP transport with bounded payloads, private OAuth
+storage and rotation, current source read authorization, authoritative timezone
+and date handling, and uncached family evidence. Review those pieces with
+[DomusMind #387](https://github.com/juangcarmona/domusmind/issues/387).
+Its configured selected-child projection and `children-agenda` grant carry
+neither the Telegram identity nor the result-specific delivery decision.
+A successful OAuth refresh, agenda read or replay receipt supplies no
+disclosure authority. Keep the existing connector scope and grants intact.
+
+### Checkpoint, recovery and privacy
+
+One receiver holds an exclusive lease for the test bot. Process updates in
+received order. Atomically claim each bot/update key and record the next
+checkpoint before confirming it to Telegram with a higher polling offset.
+Persist only the necessary transport metadata, opaque work ID and outcome.
+Reject forwarded, edited, group, unsupported and unrelated updates without
+admitting work. A claim interrupted before send expires without re-execution.
+Persist an attempt before any possible transmission. Classify a lost
+acknowledgement, timeout after dispatch or restart with an open attempt as
+uncertain. Reconcile under supervision without replaying the old payload.
+A definitive rejection and a successful API acknowledgement are distinct
+outcomes. Device receipt is separate evidence. Define a bounded retention and
+restart procedure including offset recovery after idle update-ID discontinuity
+before real activation. [Telegram polling](https://core.telegram.org/bots/api#getupdates) ·
+[Telegram sending](https://core.telegram.org/bots/api#sendmessage)
+
+Use the gateway, exact execution grants and shared admission. The current Pack
+host persists message content, so the pilot needs a separate transient path
+through the existing boundaries. Exclude question, projection, generated data,
+reply, numeric person/chat identifiers, bot-token URLs and credentials from
+durable execution payloads, Pack, logs, traces and metric labels. Retain
+finite outcome codes, durations and random execution correlation only in
+telemetry. Pause and revoke independently of the group bot. No queue or
+delivery receipt may retain family text for later attempts.
+
+On Bastion, require one disabled-by-default receiver for the test bot, private
+secret and checkpoint storage, outbound Telegram HTTPS and a private verified
+TLS route to DomusMind on Node-Home. The exact inference allowlist must resolve
+to local serving only. Test end-to-end redaction at the gateway, downstream
+model route, service logs and shared OpenTelemetry backend. Verify restart,
+pause, credential rotation and unchanged group Agenda with Herd stopped before
+real activation. The [synthetic test](../../../tests/test_private_shepherd_pilot.py) exercises control flow against fakes
+and leaves deployment and live qualification pending.
+
+### Deferred sequences
+
+The following three sequences are independent proposals. Each needs its own
+product acceptance and release criteria before delivery. The family group
+sequences need an accepted group disclosure contract and a decision on receiver
+ownership. Attachment upload and indexing have separate owners, permissions
+and acceptance.
+
 ## 1. Capture and ask about a birthday
 
 The family uses keyboard dictation to send an explicit text mention. Ordinary
@@ -93,8 +217,10 @@ query by participant and kind of plan. Current Telegram requests to make
 changes direct people to Inbox for manual capture. Inbox needs to retain
 the plan participant through approval. A start without an end time is already
 a product requirement. Align the existing plan validation with it instead of
-inventing a duration. Group results read the confirmed plan and disclose only
-approved details.
+inventing a duration. Acceptance requires one draft per invocation, an authenticated Inbox
+confirmation that preserves participant and optional end time, and retrieval
+by another authorized member under current group disclosure. Preserve correct
+explicit multiday dates and keep ambiguous requests pending.
 [Current Telegram behavior](https://github.com/juangcarmona/domusmind/blob/a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7/docs/product/model/requirements/functional/fr-telegram-reply.md) ·
 [Plan scheduling requirement](https://github.com/juangcarmona/domusmind/blob/a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7/docs/product/model/requirements/functional/fr-calendar-schedule-plan.md)
 
@@ -136,7 +262,9 @@ sequenceDiagram
 Use the current operation-specific publisher when it matches the destination
 and delivery policy. A definite failure and an uncertain acknowledgement have
 different outcomes. Reconcile uncertain delivery before resending. Approved
-audiences and credentials stay outside the specialist.
+audiences and credentials stay outside the specialist. Acceptance requires
+confirmed sessions with organizer citations, separately approved destination and
+publication authority, and duplicate and uncertain delivery handling.
 [Cricket runbook](../../operations/cricket.md) ·
 [Dolphin runbook](../../operations/dolphin.md)
 
@@ -183,11 +311,15 @@ contract must cover their categories and logical resources before Herd can use
 them in a group. Enforce the home's membership decisions and Herd's source
 grants independently. An infrastructure-only operator group can use its own
 configured disclosure policy. A scheduled or manual report can reuse the same
-assessment. Home Assistant retains control of automation.
+assessment. Home Assistant retains control of automation. Acceptance requires
+the intersection of Herd source grants and each current recipient's permission
+for the sensor categories, with freshness and explicit partial coverage. Treat
+infrastructure reads as separately authorized and verify audience changes
+before publication.
 [Shepherd reads](../05-building-block-view/shepherd-home-assistant-reads.md) ·
 [Suricata sender](../../operations/telegram-notifications.md)
 
-## Trigger control and existing jobs
+## Deferred increment: trigger control and existing jobs
 
 A trigger starts a defined job. Its activation, the job's source permissions
 and the delivery policy are independent. Treat an explicit Telegram mention as
@@ -230,7 +362,7 @@ transfer once under supervision before enabling a new schedule.
 | Draft | Product boundary |
 | --- | --- |
 | [Managed integrations](../../product/changes/active/chg-managed-integrations/change.md) | Configure and verify approved connections and separately grant capabilities. This can start with one typed connection. |
-| [Telegram agent requests](../../product/changes/active/chg-telegram-agent-requests/change.md) | Admit explicit requests and return an authorized reply or publication. Pilot one bot and group with a narrow operation. |
+| [Telegram agent requests](../../product/changes/active/chg-telegram-agent-requests/change.md) | Admit explicit requests and return an authorized reply or publication. Qualify one private bot and one scoped read first. Review each group operation separately. |
 | [Managed triggers](../../product/changes/active/chg-managed-triggers/change.md) | Preview, run, schedule and pause supported jobs without changing source or delivery authority. Can start independently with read-only routines. |
 
 The birthday workflow needs separate acceptance in the chosen family

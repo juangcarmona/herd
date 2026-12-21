@@ -8,18 +8,18 @@ actor-kind: human
 
 ## Purpose
 
-Requests bounded Herd work from an enrolled messaging group.
+Asks Shepherd for a bounded Agenda read through one private test bot.
 
 ## Goals
 
-Request a relevant answer or authorized publication in the same place the group
-already communicates.
+Read the allowed Agenda window through the same private chat.
 
 ## Responsibilities
 
-Uses their linked account and explicitly addresses Herd when requesting work.
+Uses their own adult DomusMind session to prove the link to their private
+Telegram identity. Explicitly invokes the bot from that identity.
 
 ## Boundaries
 
-A channel identity grants only the operations approved for that identity and
-group. Channel participation grants no operator access.
+DomusMind owns the link, member permissions and current disclosure decision.
+The link grants no access to the Herd operator workspace.

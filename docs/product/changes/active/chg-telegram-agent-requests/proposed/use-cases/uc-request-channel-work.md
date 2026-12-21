@@ -1,7 +1,7 @@
 ---
 id: UC-REQUEST-CHANNEL-WORK
 type: use-case
-title: Request bounded work in a messaging group
+title: Ask Shepherd for Agenda in a private chat
 status: draft
 primary-actor: ACT-CHANNEL-PARTICIPANT
 supporting-actors:
@@ -14,41 +14,42 @@ governed-by:
 
 ## Goal
 
-Get a useful answer or authorized publication from Herd by addressing it in the
-group.
+Receive one private Shepherd reply for an authorized Agenda question.
 
 ## Trigger
 
-A linked participant explicitly addresses the paired bot in an original message.
+An invited adult explicitly invokes the enrolled test bot in an original
+private text message.
 
 ## Preconditions
 
-The group and actor are currently authorized for the requested operation.
-A household request also requires current household authorization and a
-destination that can receive the result.
+DomusMind has proved the adult's link to the sender and destination and
+independently granted the narrow Agenda read. Herd has admitted the exact
+Shepherd operation and the approved local inference profile.
 
 ## Main Flow
 
-1. Herd admits an eligible request once and selects an authorized operation.
-2. The selected operation returns scoped results. Herd uses a permitted specialist
-   when the request needs agent work.
-3. Herd checks the destination again and sends one reply or a separately
-   authorized mission publication.
-4. Herd records the delivery outcome.
+1. Herd claims the update once and checks the private transport context.
+2. DomusMind validates the current link and read scope. Shepherd interprets
+   the bounded request through the approved local profile.
+3. DomusMind reads one allowed Agenda window and returns a minimal projection.
+4. Herd obtains a fresh decision for the same projection and destination
+   immediately before sending the attributed private reply.
+5. Herd records a redacted outcome.
 
 ## Alternative Flows
 
-Ordinary group messages produce no request. A household draft can return a link
-to authenticated review in the family application. An operator can request the
-same approved publication from the Herd workspace.
+If the approved local model is unavailable, the bot can report a fixed
+unavailable status after checking that the private link is still current.
+A successful empty Agenda read receives an attributed empty result.
 
 ## Failure Conditions
 
-A revoked binding, unauthorized source or unverified group prevents disclosure.
-Unavailable data remains distinct from an empty result. An uncertain send is
-recorded for reconciliation and is not automatically repeated.
+Ordinary, forwarded or out-of-scope messages start no work. Revoked or
+unverifiable authority prevents family disclosure. Empty, denied, unavailable
+and uncertain outcomes stay distinct. An uncertain send awaits reconciliation.
 
 ## Postconditions
 
-The authorized requester can distinguish acceptance, execution and delivery.
-A household record changes only through that application's approved workflow.
+Cursor, deduplication and outcome metadata support recovery. Pack history,
+logs and telemetry contain no family content.
