@@ -40,9 +40,13 @@ try {
         }));
         assert.equal(view.name, 'Herd');
         assert.equal(view.image, 64);
-        assert.equal(view.width, 32 * Number(size) / 100);
+        assert.equal(view.width, 32);
         assert.equal(view.tile, 'rgb(255, 250, 240)');
         assert.ok(view.right <= width);
+        if (width === 390) {
+          const closeLeft = await page.$eval('#navigation-close', e => e.getBoundingClientRect().left);
+          assert.ok(view.right + 8 <= closeLeft, 'The brand and mobile close control need separate focus space');
+        }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await page.focus('.herd-brand');
         await page.keyboard.press('Tab');

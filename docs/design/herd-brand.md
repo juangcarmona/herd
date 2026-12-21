@@ -31,6 +31,8 @@ provides its accessible name; the adjacent image has empty alternative text.
 Keep the existing navigation destination, mobile close button and keyboard focus.
 The mark is decorative inside the labelled link. If the mark is used alone in
 a link, label the link `Herd` and retain empty image alternative text.
+The navigation keeps the mark at 32 CSS pixels while live text scales, leaving
+separate focus space for the mobile close control at 200% text size.
 
 For a standalone heading or documentation header, use `herd-logo.svg` with
 `alt="Herd"`. Use `herd-logo-dark.svg` on a dark surface. Select variants using
