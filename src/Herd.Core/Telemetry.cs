@@ -1,7 +1,7 @@
 namespace Herd.Core;
 
 public sealed record AuditEvent(DateTimeOffset Timestamp, string Principal, string Execution, string Capability,
-    string Decision, string Code, string Correlation, double? DurationMilliseconds = null);
+    string Decision, string Code, string Correlation, double? DurationMilliseconds = null, string? ErrorType = null);
 
 public sealed record InferenceSample(string Id, string Principal, string ExecutionId, DateTimeOffset Started,
     double QueueMilliseconds, double DurationMilliseconds, long? InputTokens, long? OutputTokens,

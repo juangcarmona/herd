@@ -6,6 +6,9 @@ description: The static decomposition of the system into building blocks.
 
 # Building blocks
 
+[Shared telemetry](telemetry-stack.md) describes the optional OTLP export and
+exact-grant Grafana query boundary, including principal-owned trace inspection.
+
 ```mermaid
 flowchart LR
   subgraph Agents[Untrusted independent agent processes]

@@ -10,6 +10,7 @@ public sealed class StateStore : IDisposable
     private readonly string directory;
     private readonly FileStream ownership;
     private readonly object io = new();
+    public Action<AuditEvent>? AuditObserver { get; set; }
     public StateStore(string directory)
     {
         this.directory = directory;
@@ -34,7 +35,7 @@ public sealed class StateStore : IDisposable
         File.Move(temp, path, true);
         }
     }
-    public void Audit(string principal, string execution, string capability, Decision decision, string code, string correlation, double? durationMilliseconds = null)
+    public void Audit(string principal, string execution, string capability, Decision decision, string code, string correlation, double? durationMilliseconds = null, string? errorType = null)
     {
         lock (io)
         {
@@ -45,11 +46,16 @@ public sealed class StateStore : IDisposable
         correlation = Configuration.IsId(correlation) || Guid.TryParseExact(correlation, "N", out _) ? correlation : "invalid";
         // Metadata only: no prompts, arguments, credentials or collector payloads.
         var line = JsonSerializer.Serialize(new { timestamp = DateTimeOffset.UtcNow, principal, execution, capability,
-            decision = decision.ToString(), code, correlation, durationMilliseconds }, Wire.Json);
+            decision = decision.ToString(), code, correlation, durationMilliseconds, errorType }, Wire.Json);
         var path = Path.Combine(directory, "audit.jsonl");
         if (File.Exists(path) && new FileInfo(path).Length > 8 * 1024 * 1024) File.Move(path, path + ".1", true);
         File.AppendAllText(path, line + "\n");
         if (OperatingSystem.IsLinux()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        // Telemetry is best effort; its failure must never change audit/operation semantics.
+        try { AuditObserver?.Invoke(new(DateTimeOffset.UtcNow, principal, execution, capability,
+            decision.ToString(), Configuration.IsId(code) ? code : "invalid", correlation, durationMilliseconds,
+            Configuration.IsId(errorType) ? errorType : null)); }
+        catch (Exception) { }
         }
     }
     public AuditEvent[] AuditTail(string principal)
@@ -150,6 +156,10 @@ public sealed class ExecutionLedger
     public RunState? Get(string id, string principal)
     {
         lock (gate) return runs.TryGetValue(id, out var r) && r.Principal == principal && !r.Closed && r.Deadline > DateTimeOffset.UtcNow ? r : null;
+    }
+    public bool OwnsRetainedExecution(string id, string principal)
+    {
+        lock (gate) return runs.TryGetValue(id, out var r) && r.Principal == principal && r.Started >= DateTimeOffset.UtcNow.AddHours(-24);
     }
     public void Close(string id, string principal)
     {

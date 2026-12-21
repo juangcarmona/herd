@@ -18,7 +18,7 @@ public sealed record PackTurn(string Id, string ThreadId, string Agent, string P
 public sealed record PackContextMessage(string Kind, string? Agent, string Text);
 public sealed record PackWork(PackTurn Turn, PackContextMessage[] Context, int OmittedExchanges, string[] ConsultableAgents);
 public sealed record PackClaimCommand(string TurnId, string ClaimId);
-public sealed record CompletePackTurn(string TurnId, string ClaimId, string Answer, string Status = "completed", string? Code = null);
+public sealed record CompletePackTurn(string TurnId, string ClaimId, string Answer, string Status = "completed", string? Code = null, string? FailureType = null);
 public sealed record ConsultPackAgent(string TurnId, string ClaimId, string Agent, string Question, string RequestKey);
 public sealed record AskPackQuestion(string TurnId, string ClaimId, string Question, string[] Options);
 public sealed record AnswerPackQuestion(string QuestionId, string Answer, string RequestKey);

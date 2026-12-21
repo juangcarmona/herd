@@ -14,7 +14,8 @@ public static partial class Configuration
         HomeAssistantReads.Find, HomeAssistantReads.State, DomusMindReads.Children, DomusMindReads.Agenda,
         "conferences.opportunities.read", "ai.news.read", "simulation.incident.resolve",
         PackConversations.ConsultCapability, PackConversations.QuestionCapability,
-        TemporaryMaintenance.Plan, TemporaryMaintenance.Cleanup, NodeReadProtocol.Capability];
+        TemporaryMaintenance.Plan, TemporaryMaintenance.Cleanup, NodeReadProtocol.Capability,
+        TelemetryReads.Metrics, TelemetryReads.Logs, TelemetryReads.Traces];
 
     public static AgentDefinition Agent(string path, RuntimeConfig config)
     {
@@ -76,5 +77,6 @@ public static partial class Configuration
         if (c.ConferenceOpportunitiesFile is not null && !Path.IsPathFullyQualified(c.ConferenceOpportunitiesFile))
             throw new InvalidDataException("Absolute conference snapshot path required.");
         if (c.NodeGateway is not null) NodeGatewaySecurity.ValidateConfiguration(c.NodeGateway);
+        TelemetryReads.Validate(c.TelemetryQuery);
     }
 }

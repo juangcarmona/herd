@@ -78,7 +78,10 @@ internal sealed class PackWorker(HttpClient client, AgentDescription description
                 {
                     using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
                     using var failed = await client.PostAsJsonAsync("/pack/complete",
-                        new CompletePackTurn(work.Turn.Id, work.Turn.ClaimId!, "", "uncertain", "worker-interrupted"), Wire.Json, timeout.Token);
+                        new CompletePackTurn(work.Turn.Id, work.Turn.ClaimId!, "", "uncertain", "worker-interrupted",
+                            ex switch { HttpRequestException => "transport", ClientResultException => "model-response",
+                                OperationCanceledException => "cancelled", JsonException => "json", IOException => "io",
+                                ArgumentException => "arguments", _ => "operation" }), Wire.Json, timeout.Token);
                 }
                 catch (Exception failure) when (failure is HttpRequestException or OperationCanceledException)
                 { Console.Error.WriteLine("Pack termination unacknowledged; gateway recovery remains authoritative."); }

@@ -44,6 +44,7 @@ class Model(http.server.BaseHTTPRequestHandler):
     cricket_instructions = ''
     skill_requests = []
     budget_requests = []
+    telemetry_requests = []
 
     def log_message(self, *_):
         pass
@@ -64,6 +65,8 @@ class Model(http.server.BaseHTTPRequestHandler):
             messages = data['messages']
             if Model.mode == 'budget-context':
                 Model.budget_requests.append(data)
+            if Model.mode == 'telemetry':
+                Model.telemetry_requests.append(data)
             if Model.mode.startswith('skills'):
                 Model.skill_requests.append(data)
             if Model.mode == 'dolphin':
@@ -75,6 +78,8 @@ class Model(http.server.BaseHTTPRequestHandler):
                 message = {'role': 'assistant', 'content': None, 'tool_calls': [{'id': 'tool-one', 'type': 'function', 'function': {'name': 'ReadCapability', 'arguments': json.dumps({'capability': 'system.health.read', 'node': 'bastion', 'resource': 'host'})}}]}
                 if Model.mode == 'maintenance-proposal':
                     message['tool_calls'][0]['function'] = dict(name='ProposeBastionCleanup', arguments='{}')
+                if Model.mode == 'telemetry':
+                    message['tool_calls'][0]['function'] = dict(name='ReadNodeTelemetry', arguments=json.dumps({'node': 'node-almorox', 'lookbackMinutes': 15}))
                 if Model.mode == 'dolphin':
                     message['tool_calls'][0]['function']['arguments'] = json.dumps({'capability': 'ai.news.read', 'node': 'bastion', 'resource': 'ai-news'})
                 if Model.mode == 'cricket':
@@ -116,7 +121,7 @@ class Model(http.server.BaseHTTPRequestHandler):
 
 
 class Fixture:
-    def __init__(self, identity='suricata', real=False, operator=False, skill_bindings=None, budgets=None):
+    def __init__(self, identity='suricata', real=False, operator=False, skill_bindings=None, budgets=None, configure=None):
         self.temp = tempfile.TemporaryDirectory(prefix='herd-it-')
         self.dir = Path(self.temp.name)
         self.socket = self.dir/'gateway.sock'
@@ -156,6 +161,8 @@ class Fixture:
             self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Model)
             threading.Thread(target=self.server.serve_forever, daemon=True).start()
             config['inferenceProfiles']['local']['endpoint'] = f'http://127.0.0.1:{self.server.server_port}/v1'
+        if configure is not None:
+            configure(config, self.dir, agents)
         cfg = self.dir/'runtime.json'; cfg.write_text(json.dumps(config))
         self.env['HERD_RUNTIME_CONFIG'] = str(cfg)
         if operator:
