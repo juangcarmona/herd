@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>Herd</title>
+  <desc>Original Herd artwork: two friendly peers form an H. Colour and outline language follows the existing Herd animal portraits.</desc>
+  <g stroke="#26394b" stroke-width="2" stroke-linejoin="round"><path d="M24 31h16v10H24Z" fill="#ffd166"/><rect x="10" y="12" width="18" height="42" rx="5" fill="#71c5e8"/><rect x="36" y="12" width="18" height="42" rx="5" fill="#85cda5"/></g><g fill="#26394b" stroke="none"><circle cx="16" cy="23" r="1.4"/><circle cx="22" cy="23" r="1.4"/><circle cx="42" cy="23" r="1.4"/><circle cx="48" cy="23" r="1.4"/></g><g fill="none" stroke="#26394b" stroke-width="1.6" stroke-linecap="round"><path d="M16.5 28q2.5 3 5 0M42.5 28q2.5 3 5 0"/></g>
+</svg>

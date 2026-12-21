@@ -16,6 +16,11 @@ internal static class PackEndpoints
         app.MapGet("/operator/pack/agents.js", () => Asset("agents.js", "text/javascript"));
         app.MapGet("/operator/pack/management.html", () => Asset("management.html", "text/html"));
         app.MapGet("/operator/pack/management.css", () => Asset("management.css", "text/css"));
+        app.MapGet("/operator/brand/herd-mark.svg", () => Asset("brand/herd-mark.svg", "image/svg+xml"));
+        app.MapGet("/operator/brand/brand.css", () => Asset("brand/brand.css", "text/css"));
+        app.MapGet("/operator/brand/favicon.svg", () => Asset("brand/favicon.svg", "image/svg+xml"));
+        app.MapGet("/operator/brand/favicon-32.png", () => Results.File(Path.Combine(AppContext.BaseDirectory, "wwwroot", "brand", "favicon-32.png"), "image/png"));
+        app.MapGet("/operator/brand/apple-touch-icon.png", () => Results.File(Path.Combine(AppContext.BaseDirectory, "wwwroot", "brand", "apple-touch-icon.png"), "image/png"));
         app.MapGet("/agent-icons.js", () => Asset("agent-icons.js", "text/javascript"));
         app.MapGet("/agent-icons.css", () => Asset("agent-icons.css", "text/css"));
         app.MapGet("/animal-icons/LICENSE.txt", () => Asset("animal-icons/LICENSE.txt", "text/plain"));

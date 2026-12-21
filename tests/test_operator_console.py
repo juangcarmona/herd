@@ -2,10 +2,40 @@
 import http.client
 import json
 import unittest
-from test_process_integration import Fixture, uds
+from test_process_integration import Fixture, ROOT, uds
 
 
 class OperatorConsole(unittest.TestCase):
+    def test_brand_assets_are_packaged_and_operator_only(self):
+        from test_process_integration import Model
+        fixture = Fixture(operator=True)
+        try:
+            calls = Model.calls
+            files = [('herd-mark.svg', 'herd-mark.svg', 'image/svg+xml'),
+                     ('brand.css', 'brand.css', 'text/css'),
+                     ('favicon.svg', 'favicon.svg', 'image/svg+xml'),
+                     ('favicon-32.png', 'png/favicon-32.png', 'image/png'),
+                     ('apple-touch-icon.png', 'png/apple-touch-icon.png', 'image/png')]
+            for name, source, mime in files:
+                path = '/operator/brand/' + name
+                connection = http.client.HTTPConnection('127.0.0.1', 17640, timeout=5)
+                connection.request('GET', path)
+                response = connection.getresponse()
+                self.assertEqual(200, response.status, path)
+                self.assertEqual(mime, response.getheader('Content-Type').split(';')[0])
+                self.assertEqual((ROOT / 'ui/brand' / source).read_bytes(), response.read())
+                connection.close()
+                self.assertEqual(403, uds(fixture.socket, path)[0], path)
+            connection = http.client.HTTPConnection('127.0.0.1', 17640, timeout=5)
+            connection.request('GET', '/operator/brand/build.mjs')
+            response = connection.getresponse()
+            self.assertEqual(404, response.status)
+            response.read()
+            connection.close()
+            self.assertEqual(calls, Model.calls, 'Loading branding triggered inference')
+        finally:
+            fixture.close()
+
     def test_operator_telemetry_is_read_only_and_transport_scoped(self):
         from test_process_integration import Model
         fixture = Fixture(operator=True)
@@ -93,7 +123,7 @@ class OperatorConsole(unittest.TestCase):
             connection = http.client.HTTPConnection('127.0.0.1', 17640, timeout=5)
             connection.request('GET', route, headers=headers or {})
             response = connection.getresponse()
-            result = response.status, response.read().decode(), dict(response.getheaders())
+            result = response.status, response.read().decode(errors='replace'), dict(response.getheaders())
             connection.close()
             return result
         try:
@@ -103,16 +133,20 @@ class OperatorConsole(unittest.TestCase):
             self.assertEqual(status, 429)
             self.assertEqual(json.loads(body)['code'], 'operator-rate-limited')
             self.assertGreater(int(headers['Retry-After']), 0)
-            for route in ['/?agent=hawk', '/operator/requests', '/operator/pack',
+            assets = ['/?agent=hawk', '/operator/requests', '/operator/pack',
                           '/console.js', '/console.css', '/text-size.js', '/task-card.css',
                           '/operator/pack/app.js', '/operator/pack/app.css',
-                          '/operator/pack/tokens.css', '/operator/pack/markdown.js']:
+                          '/operator/pack/tokens.css', '/operator/pack/markdown.js',
+                          '/operator/brand/herd-mark.svg', '/operator/brand/brand.css',
+                          '/operator/brand/favicon.svg', '/operator/brand/favicon-32.png',
+                          '/operator/brand/apple-touch-icon.png']
+            for route in assets:
                 status, body, _ = request(route)
                 self.assertEqual(status, 200, route)
                 self.assertTrue(body, route)
             # The asset allowance stays bounded and cannot reopen the API bucket.
             self.assertEqual(request('/operator/conversations/status')[0], 429)
-            for _ in range(240 - 11):
+            for _ in range(240 - len(assets)):
                 self.assertEqual(request('/operator/pack')[0], 200)
             status, body, headers = request('/?agent=hawk', {'Accept':'text/html'})
             self.assertEqual(status, 429)
