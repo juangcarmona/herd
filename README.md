@@ -167,3 +167,9 @@ Its first slice has no activated unattended publication schedule.
 [Shepherd's delegated DomusMind agenda connector](docs/operations/shepherd-domusmind.md)
 is an opt-in implementation. Its private enrollment and read-only
 activation remain blocked on the documented product and operational prerequisites.
+
+## Module identity
+
+The [Herd brand kit](ui/brand/README.md) includes the friendly H logo, light/dark
+and compact variants, PNG exports, a preview with the existing animals, and the
+[implementation handoff](docs/design/herd-brand.md).
