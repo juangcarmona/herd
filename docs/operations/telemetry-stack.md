@@ -108,7 +108,12 @@ synthetic token usage. It does not establish a natural-language real-model resul
 
 Before promotion, preserve a consistent control-state and SQLite catalog backup,
 the prior service drop-ins, private configuration and image. Activate only after
-current-head verification and an idle admission check. To roll back, restore the
+current-head verification and an idle admission check. Compare every actual
+container image ID with the qualified image: Aspire can adopt an existing exited
+container with the same name. When that happens, stop the owned Aspire service,
+record the old container configuration privately and remove only its verified
+exited agent containers, preserving all named volumes, before restarting.
+To roll back, restore the
 previous source/image/configuration/catalog selection and remove the new exporter
 selection. Preserve receipts, conversations, agent volumes and node services.
 
@@ -119,3 +124,37 @@ native-collector rollout. The applied central fix requires no privileged changes
 on the other nodes, preserves current timestamps and does not widen retention.
 Successful readiness or old searchable records are insufficient proof of log
 delivery: inspect accepted/rejected counter deltas and fresh metadata events.
+
+## Qualification observed on 2026-12-21
+
+The supervised local runtime uses source
+`c51d5737d85600f4e8c1408c4fac6137b54104af` and agent image
+`sha256:bb04b8b08e32fe60d7f8be72167839b30b9f8554fabd26efaf00c1b71622e3e6`.
+Its candidate configuration/catalog and recovery snapshot remain private.
+The existing service was started without enabling a new boot schedule. All eight
+agent identity checks, gateway readiness and the operator console passed.
+
+On that frozen source, `./run/check.sh` passed, including 36 focused telemetry
+assertions and 247 Python tests. Both hosted checks passed.
+`HERD_VERIFY_IMAGE=herd-agent:telemetry-c51d573 python3 run/verify_containers.py`
+qualified five isolated containers, including a dynamically defined animal,
+with fake inference, denied direct networking and preserved restart state.
+`run/verify_telemetry_stack.py` qualified four-node metrics, correlated trace/event
+metadata and synthetic token usage through the real backends.
+
+After activation, requests from the actual isolated Suricata UID returned six
+resource measurements per node, all under 30 seconds old. Hawk and Spider could
+query their own event metadata; requests for ungranted resource metrics and a
+Suricata-owned trace were denied. Native stack verification reported fresh
+four-node samples, forward log progress and zero rejected logs in its two-minute
+window. These observations do not establish later availability or a real-model
+natural-language result.
+
+Author self-review of the same revision covered the complete base-to-head diff,
+exporter selection, SDK filtering, exact grants, source freshness, retained
+execution ownership, replay and bounded failure. The resulting corrections
+include restoring the SDK's explicit OTEL inputs, rejecting conflicting replay,
+excluding peer trace metadata and matching Loki's stream metadata representation.
+Regression coverage and the live qualification passed after those corrections.
+This was author self-review, not independent review or owner approval.
+Delivery remains reviewable in [PR #58](https://github.com/juangcarmona/herd/pull/58).

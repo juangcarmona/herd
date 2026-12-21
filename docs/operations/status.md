@@ -1,5 +1,16 @@
 # Implementation and qualification status
 
+On 2026-12-21, the supervised local runtime adopted shared telemetry integration
+from Herd revision `c51d5737d85600f4e8c1408c4fac6137b54104af`. All eight agents passed
+identity readiness. Suricata read six fresh resource measurements from each of
+Bastion, Node Home, Almorox and Edge Hub through Grafana. Hawk and Spider retained
+their narrower grants; foreign execution traces and ungranted resource queries
+were denied. Metrics, traces and metadata-only events reached the actual stack in
+isolated fake-inference qualification. Real-model acceptance remains unperformed.
+See [shared telemetry qualification and recovery](telemetry-stack.md#qualification-observed-on-2026-12-21).
+This supplements the resident node sources described below; their separate
+selected-service coverage and Edge Hub sandbox limitation remain unchanged.
+
 The owner approved and authorized application of the Node Home read-only product
 scope on 2026-12-17. This branch applies `CHG-NODE-RUNTIME-OBSERVATIONS` and develops
 an isolated Rust node gateway source experiment with machine certificates and

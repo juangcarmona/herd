@@ -16,10 +16,10 @@
 ## 2. Qualification and delivery
 
 - [x] Qualify four-node reads and .NET metrics/trace/log delivery using synthetic inference and the actual stack.
-- [ ] Pass the complete final-head repository gate with the pinned Rust/Cargo toolchain.
-- [ ] Record the reviewed revision, author self-review, findings and actual checks.
-- [ ] Activate the authorized local runtime with recoverable configuration/catalog/state and verify actual per-UID reads.
-- [ ] Publish a ready-for-review PR with revision-bound verification and remaining limitations.
+- [x] Pass the complete implementation-head repository gate with the pinned Rust/Cargo toolchain.
+- [x] Record the reviewed revision, author self-review, findings and actual checks.
+- [x] Activate the authorized local runtime with recoverable configuration/catalog/state and verify actual per-UID reads.
+- [x] Publish a ready-for-review PR with revision-bound verification and remaining limitations.
 
 ## 3. Separate follow-up
 
