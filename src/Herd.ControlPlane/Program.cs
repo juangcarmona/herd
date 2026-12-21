@@ -351,7 +351,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
             message = filtered ? "The model response was withheld before completion." : "The model output was truncated before completion." } }, statusCode: 422)
         : Results.Text(result, "application/json");
 });
-async Task<FamilySynthesisResult> CompleteFamilySelection(FamilySynthesisRequest request, CancellationToken ct)
+async Task<FamilySynthesisResult> CompleteFamilySelection(FamilySynthesisRequest request, Func<bool> stillAllowed, CancellationToken ct)
 {
     var definition = manifests["shepherd"];
     var profile = config.InferenceProfiles[definition.InferenceProfile];
@@ -378,24 +378,28 @@ async Task<FamilySynthesisResult> CompleteFamilySelection(FamilySynthesisRequest
             "family-selection-admitted", request.RequestId.ToString("N"));
         if (!ledger.Charge(run.ExecutionId, principal, definition, model: true, tokens: reservation))
             throw new InvalidOperationException("Family inference budget exhausted.");
-        var output = await CompleteInference(principal, definition, run, body, profile, null, reservation, 0, ct);
+        var output = await CompleteInference(principal, definition, run, body, profile, null, reservation, 0, ct, stillAllowed);
         return FamilySynthesis.Project(request, output, run.ExecutionId, profile.Model);
     }
     finally { ledger.Close(run.ExecutionId, principal.Name); }
 }
 
 async Task<string> CompleteInference(Principal p, AgentDefinition a, RunTicket run, JsonObject body,
-    InferenceProfile profile, PackModelCycle? liveCycle, long reservation, int maxRetries, CancellationToken requestAborted)
+    InferenceProfile profile, PackModelCycle? liveCycle, long reservation, int maxRetries, CancellationToken requestAborted,
+    Func<bool>? stillAllowed = null)
 {
     var runId = run.ExecutionId;
+    var remaining = run.Deadline - DateTimeOffset.UtcNow;
+    if (remaining <= TimeSpan.Zero) throw new OperationCanceledException("Execution expired before admission.");
     using var deadline = CancellationTokenSource.CreateLinkedTokenSource(requestAborted, ledger.Cancellation(runId, p.Name));
-    deadline.CancelAfter(run.Deadline - DateTimeOffset.UtcNow);
+    deadline.CancelAfter(remaining);
     var enqueued = DateTimeOffset.UtcNow;
     string result;
     try
     {
     result = await admission.Enqueue(a.Name, a.Name == "suricata" ? 0 : 1, async ct =>
     {
+        if (stillAllowed is not null && !stillAllowed()) throw new UnauthorizedAccessException("Family scope revoked before inference.");
         if (quarantined || circuitUntil > DateTimeOffset.UtcNow) {
             if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "unavailable");
             throw new InvalidOperationException("Inference circuit open.");

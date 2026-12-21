@@ -32,7 +32,8 @@ own client certificate. The request uses JSON and has a 16 KiB limit.
 Herd checks the certificate chain and the exact enrolled fingerprint,
 household, audience and operation before reserving the UUID. It reserves
 the request durably before calling the model. The replay file holds UUIDs
-and expiry only. Herd rechecks its grant after model completion. DomusMind
+and expiry only. Herd rechecks the grant when the queued work starts and
+after model completion. DomusMind
 matches request correlation and checks the current audience and permissions
 before Telegram delivery.
 

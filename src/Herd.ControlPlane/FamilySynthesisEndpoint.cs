@@ -6,7 +6,7 @@ using System.Text.Json;
 internal static class FamilySynthesisEndpoint
 {
     internal static async Task Handle(HttpContext context, FamilySynthesis family,
-        Func<FamilySynthesisRequest, CancellationToken, Task<FamilySynthesisResult>> complete)
+        Func<FamilySynthesisRequest, Func<bool>, CancellationToken, Task<FamilySynthesisResult>> complete)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (!HttpMethods.IsPost(context.Request.Method) || context.Request.Path != FamilySynthesis.Route ||
@@ -45,8 +45,8 @@ internal static class FamilySynthesisEndpoint
                 await Error(context, 400, "invalid-request");
                 return;
             }
-            if (!FamilySynthesis.Matches(grant, request) ||
-                !FamilySynthesis.Matches(family.ResolveClient(certificate), request))
+            bool StillAllowed() => FamilySynthesis.Matches(family.ResolveClient(certificate), request);
+            if (!FamilySynthesis.Matches(grant, request) || !StillAllowed())
             {
                 await Error(context, 403, "scope-denied");
                 return;
@@ -66,16 +66,21 @@ internal static class FamilySynthesisEndpoint
             FamilySynthesisResult result;
             try
             {
-                result = await complete(request, context.RequestAborted);
+                result = await complete(request, StillAllowed, context.RequestAborted);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                await Error(context, 403, "scope-denied");
+                return;
             }
             catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or InvalidOperationException
-                or InvalidDataException or IOException or JsonException or KeyNotFoundException or FormatException or UnauthorizedAccessException)
+                or InvalidDataException or IOException or JsonException or KeyNotFoundException or FormatException)
             {
                 await Error(context, 503, "provider-unavailable");
                 return;
             }
 
-            if (!FamilySynthesis.Matches(family.ResolveClient(certificate), request))
+            if (!StillAllowed())
             {
                 await Error(context, 403, "scope-denied");
                 return;
