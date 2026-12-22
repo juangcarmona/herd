@@ -51,3 +51,12 @@ The operator lock serializes pilot actions. Approval checks the exact candidate
 and comparison digests, and the active revision and decision history move in one
 atomic state write. The original source catalog, approved runtime definition and
 production permissions stay independent of the pilot.
+
+## Connected memory rehearsal
+
+`run/dolphin_memory_exchange.py` publishes the approved synthetic guidance to a
+private Yaker space. It hands that exact revision to the editorial specialist,
+checks that the recipient cannot read an unrelated private note, verifies an
+idempotent receipt, and revokes the handoff. The Yaker native test provisions
+both fixture credentials and runs the Herd consumer against disposable storage.
+The exchange does not activate or import a skill from Yaker.
