@@ -44,4 +44,8 @@ Use synthetic school timetable, menu and wedding PDFs with known page mappings. 
 
 ## Out of Scope
 
-OCR implementation, external-source crawling, search across households, automatic Agenda events, tools, durable model conversation history and replacing the Telegram receiver. An Agenda event proposal requires a later feature with separate review and explicit approval to commit the change.
+OCR for indexed source evidence, external-source crawling, search across households, automatic Agenda events, tools, durable model conversation history and replacing the Telegram receiver. An Agenda event proposal requires a later feature with separate review and explicit approval to commit the change.
+
+## Owner-directed synopsis increment — 22 December 2026
+
+The owner authorized background, editable, revision- and permission-bound document synopses in the family platform. The draft document evidence requirement now includes the separate machine synopsis operation. It processes only the pages that DomusMind admits to the approved local workload and returns generated metadata. It grants no human audience, original-file custody, indexed-evidence authority or deployment permission.

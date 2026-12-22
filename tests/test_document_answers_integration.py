@@ -65,6 +65,7 @@ class DocumentAnswersIntegration(unittest.TestCase):
                 "listenAddress": "127.0.0.1", "port": self.port,
                 "certificateFile": str(self.pki / "server.pem"), "privateKeyFile": str(self.pki / "server.key"),
                 "trustCertificateFile": str(self.pki / "ca.pem"), "policyFile": str(self.policy),
+                "enableSynopsis": getattr(self, "enable_synopsis", False),
             }
             config["pack"] = {"enabled": True, "firstResponder": "shepherd", "grants": []}
 

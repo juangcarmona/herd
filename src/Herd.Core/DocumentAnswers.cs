@@ -35,6 +35,7 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex Whitespace = new(@"\s+");
     private readonly Dictionary<Guid, DateTimeOffset> replay = store.Read(ReplayFile, new Dictionary<Guid, DateTimeOffset>());
+    private readonly Dictionary<Guid, DateTimeOffset> synopsisReplay = store.Read("document-synopsis-requests.json", new Dictionary<Guid, DateTimeOffset>());
     private readonly object replayLock = new();
     private sealed record ModelSelection(DocumentAnswerQuote[] Quotes);
 
@@ -71,22 +72,25 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
             throw new InvalidDataException("Document answer policy exceeds limit.");
         var policy = Wire.Parse<DocumentAnswerPolicy>(File.ReadAllText(configuration.PolicyFile));
         if (policy.Grants is not { Length: <= 64 } || policy.Grants.Any(grant =>
-                grant is null || grant.HouseholdId == Guid.Empty || !ValidAudience(grant.Audience) ||
-                grant.Purpose != Purpose || grant.CertificateSha256 is null ||
+                grant is null || grant.HouseholdId == Guid.Empty || !(grant.Purpose == Purpose && ValidAudience(grant.Audience)
+                    || grant.Purpose == DocumentSynopsis.Purpose && grant.Audience is { Kind: "document-worker" } && grant.Audience.Id == grant.HouseholdId) || grant.CertificateSha256 is null ||
                 !Regex.IsMatch(grant.CertificateSha256, @"\A[0-9a-f]{64}\z", RegexOptions.CultureInvariant)) ||
             policy.Grants.Distinct().Count() != policy.Grants.Length)
             throw new InvalidDataException("Invalid document answer policy.");
         return policy;
     }
 
-    public bool AllowsClient(X509Certificate2? certificate, DocumentAnswerRequest? request = null)
+    public bool AllowsClient(X509Certificate2? certificate, DocumentAnswerRequest? request = null) =>
+        AllowsClient(certificate, request?.HouseholdId, request?.Audience, Purpose);
+
+    private bool AllowsClient(X509Certificate2? certificate, Guid? householdId, DocumentAnswerAudience? audience, string purpose)
     {
         if (certificate is null) return false;
         try
         {
             var fingerprint = Fingerprint(certificate);
             if (!ReadPolicy(config).Grants.Any(grant => grant.CertificateSha256 == fingerprint &&
-                    (request is null || grant.HouseholdId == request.HouseholdId && grant.Audience == request.Audience)))
+                    (householdId is null || grant.HouseholdId == householdId && grant.Audience == audience && grant.Purpose == purpose)))
                 return false;
             EnsureOwnerOnly(config.TrustCertificateFile);
             using var root = LoadCertificate(config.TrustCertificateFile);
@@ -97,6 +101,13 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
             return false;
         }
     }
+
+    public bool AllowsSynopsis(X509Certificate2? certificate, DocumentSynopsisRequest request) =>
+        config.EnableSynopsis && AllowsClient(certificate, request.HouseholdId,
+            new DocumentAnswerAudience("document-worker", request.HouseholdId), DocumentSynopsis.Purpose);
+
+    public int ReserveSynopsis(DocumentSynopsisRequest request, DateTimeOffset now) =>
+        Reserve(synopsisReplay, "document-synopsis-requests.json", request.RequestId, now);
 
     public static bool Valid(DocumentAnswerRequest request, DateTimeOffset now)
     {
@@ -116,17 +127,17 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
     public static bool RequiresConcreteDate(DocumentAnswerRequest request) =>
         RelativeDate.IsMatch(Whitespace.Replace(request.Question.Normalize(), " "));
 
-    public int Reserve(DocumentAnswerRequest request, DateTimeOffset now)
+    public int Reserve(DocumentAnswerRequest request, DateTimeOffset now) => Reserve(replay, ReplayFile, request.RequestId, now);
+
+    private int Reserve(Dictionary<Guid, DateTimeOffset> entries, string file, Guid id, DateTimeOffset now)
     {
         lock (replayLock)
         {
-            foreach (var id in replay.Where(entry => entry.Value <= now).Select(entry => entry.Key).ToArray())
-                replay.Remove(id);
-            if (replay.ContainsKey(request.RequestId)) return 409;
-            if (replay.Count >= 4096) return 429;
-            // Retain the ID for any request lifetime allowed by the contract, even if a replay changes its timestamps.
-            replay.Add(request.RequestId, now + RequestLifetime + ClockSkew);
-            store.Write(ReplayFile, replay);
+            foreach (var expired in entries.Where(entry => entry.Value <= now).Select(entry => entry.Key).ToArray()) entries.Remove(expired);
+            if (entries.ContainsKey(id)) return 409;
+            if (entries.Count >= 4096) return 429;
+            entries.Add(id, now + RequestLifetime + ClockSkew);
+            store.Write(file, entries);
             return 0;
         }
     }

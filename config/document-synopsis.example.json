@@ -1,0 +1,24 @@
+{
+  "documentAnswers": {
+    "listenAddress": "127.0.0.1",
+    "port": 17651,
+    "certificateFile": "/PRIVATE/server.pem",
+    "privateKeyFile": "/PRIVATE/server.key",
+    "trustCertificateFile": "/PRIVATE/ca.pem",
+    "policyFile": "/PRIVATE/policy.json",
+    "enableSynopsis": false
+  },
+  "policyExample": {
+    "grants": [{
+      "certificateSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "householdId": "00000000-0000-0000-0000-000000000001",
+      "audience": { "kind": "document-worker", "id": "00000000-0000-0000-0000-000000000001" },
+      "purpose": "document-synopsis"
+    }]
+  },
+  "shepherdBudgetExample": {
+    "maxInputBytes": 192000,
+    "maxOutputTokens": 768,
+    "maxReservedTokensPerRun": 250000
+  }
+}
