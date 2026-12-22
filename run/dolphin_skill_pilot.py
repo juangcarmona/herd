@@ -231,7 +231,9 @@ def run_host(name, snapshot, prompt, news, endpoint):
                 'editorial guidance, no tools, permissions, policy or runtime changes. Make it an explicit '
                 'final revision checklist for both item fields. Describe which details to remove, including '
                 'distractors repeated as negations and speculative numbers correctly labelled as targets. '
-                'Make each check actionable when a supported main finding is available. Return one '
+                'When one supported contribution is enough, make the proposed rule end the summary '
+                'after its first complete sentence. Keep essential qualifiers within that sentence. '
+                'The existing brief allows one sentence. Return one '
                 'JSON object with exactly guidance and reason, both strings. Keep guidance below '
                 '700 characters and reason below 250.\n\nCurrent skill:\n' + skill(snapshot)['content'])
             config['principals'] = [{'uid': os.getuid(), 'name': SPECIALIST, 'kind': 'agent',
