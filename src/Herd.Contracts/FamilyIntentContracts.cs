@@ -1,0 +1,42 @@
+using System.Text.Json.Serialization;
+
+namespace Herd.Contracts;
+
+public sealed record FamilyIntentTurn(Guid TurnId, string Text, DateOnly? HouseholdDay, IReadOnlySet<string> AllowedIntents);
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(FamilyAgendaRead), "agenda.read")]
+[JsonDerivedType(typeof(FamilyAgendaOverlap), "agenda.overlap")]
+[JsonDerivedType(typeof(FamilyAgendaCreate), "agenda.create")]
+[JsonDerivedType(typeof(FamilyShoppingCreate), "shopping.create")]
+[JsonDerivedType(typeof(FamilyShoppingCatalog), "shopping.catalog")]
+[JsonDerivedType(typeof(FamilyShoppingItems), "shopping.items")]
+[JsonDerivedType(typeof(FamilyPropertyList), "property.list")]
+[JsonDerivedType(typeof(FamilySensorTemperature), "sensor.temperature")]
+[JsonDerivedType(typeof(FamilyDocumentMeal), "documents.meal")]
+public abstract record FamilyIntentProposal;
+
+public sealed record FamilyAgendaRead(FamilyAgendaReadArguments Arguments) : FamilyIntentProposal;
+public sealed record FamilyAgendaOverlap(FamilyDateArguments Arguments) : FamilyIntentProposal;
+public sealed record FamilyAgendaCreate(FamilyAgendaCreateArguments Arguments) : FamilyIntentProposal;
+public sealed record FamilyShoppingCreate(FamilyShoppingCreateArguments Arguments) : FamilyIntentProposal;
+public sealed record FamilyShoppingCatalog(FamilyNoArguments Arguments) : FamilyIntentProposal;
+public sealed record FamilyShoppingItems(FamilyShoppingItemsArguments Arguments) : FamilyIntentProposal;
+public sealed record FamilyPropertyList(FamilyNoArguments Arguments) : FamilyIntentProposal;
+public sealed record FamilySensorTemperature(FamilySensorArguments Arguments) : FamilyIntentProposal;
+public sealed record FamilyDocumentMeal(FamilyDateArguments Arguments) : FamilyIntentProposal;
+
+public sealed record FamilyAgendaReadArguments(DateOnly Date, string Scope, bool ByMember);
+public sealed record FamilyDateArguments(DateOnly Date);
+public sealed record FamilyAgendaCreateArguments(string Title, DateOnly Date, string Time);
+public sealed record FamilyShoppingCreateArguments(string Name);
+public sealed record FamilyShoppingItemsArguments(string ListName);
+public sealed record FamilySensorArguments(string Site, string Room);
+public sealed record FamilyNoArguments;
+
+public sealed record FamilyIntentClarification(string Reason, string Prompt, string[]? Choices = null);
+public sealed record FamilyIntentResult(Guid TurnId, string Status, FamilyIntentProposal? Proposal = null,
+    FamilyIntentClarification? Clarification = null, string? Code = null)
+{
+    public string Protocol => "herd-family-intent/0.1";
+}
