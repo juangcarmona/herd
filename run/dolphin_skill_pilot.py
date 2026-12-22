@@ -16,7 +16,7 @@ import sys
 import tempfile
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from unittest.mock import patch
 
 from build_skill_catalog import catalog
@@ -80,6 +80,11 @@ def locked_state(path):
 
 def skill(snapshot):
     return next(row for row in snapshot['skills'] if row['name'] == SKILL_NAME)
+
+
+def pinned_catalog():
+    with redirect_stdout(sys.stderr):
+        return catalog()
 
 
 def candidate_skill(baseline, response):
@@ -282,7 +287,7 @@ def run_host(name, snapshot, prompt, news, endpoint):
 
 
 def qualify(path, propose=run_agent):
-    baseline_snapshot = catalog()
+    baseline_snapshot = pinned_catalog()
     baseline = skill(baseline_snapshot)
     fixtures = read(SOURCE)
     state = {'schema': SCHEMA, 'active': baseline['sha256'], 'baseline': baseline['sha256'],
@@ -321,7 +326,7 @@ def qualify(path, propose=run_agent):
 
 
 def selected_snapshot(path, state):
-    snapshot = catalog()
+    snapshot = pinned_catalog()
     original = skill(snapshot)
     if original['sha256'] != state['baseline']:
         raise ValueError('The pinned baseline changed.')
