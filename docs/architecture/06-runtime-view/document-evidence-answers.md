@@ -100,3 +100,12 @@ dotnet build src/Herd.ControlPlane --nologo
 env -u TMPDIR PYTHONPATH=tests python3 -m unittest -v test_document_listener_configuration test_document_answers_integration test_family_channel_integration
 env -u TMPDIR PYTHONPATH=tests python3 tests/test_document_answers_integration.py --real-model
 ```
+
+
+## Revision-bound synopsis operation
+
+`POST /family/v1/document-synopsis` uses `herd-document-synopsis/1` on the existing private mTLS listener. It is disabled unless `documentAnswers.enableSynopsis` is true. Its independent grant has purpose `document-synopsis` and audience `{kind: document-worker, id: householdId}`. An existing document-answer grant remains insufficient. The certificate and household policy are checked before dispatch and again before returning; request IDs are reserved as replay metadata without retaining content.
+
+The operation accepts either at most 64 KiB native text or up to eight base64 PNG pages, each with a 1600-pixel side limit and 1 MiB encoded-image byte limit, with at most 4 MiB decoded images and 6 MiB HTTP request bytes. A JSON schema and independent output validation enforce ready/unreadable states and a synopsis of at most 240 characters. Model output never becomes a source quote. Requests use the existing Shepherd profile, shared inference admission, ledger and operator budgets; oversized input cannot silently enlarge those budgets. The local profile must be the approved qwen4-ninfer route. There is a 45-second run deadline and no retry inside the attempt.
+
+DomusMind owns rasterization, document lifecycle and the last authorization/version check before persisting a description. Herd has no original-file volume, tools, Pack history or human delivery authority on this operation. Enrollment and model-size/input/reservation budgets need explicit configuration for the desired page budget. Client migration can precede server activation: an unavailable operation leaves original retrieval and human description available.

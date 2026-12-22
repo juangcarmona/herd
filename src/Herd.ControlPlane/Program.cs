@@ -240,7 +240,9 @@ app.Use(async (context, next) =>
 {
     if (documents is not null && context.Connection.LocalPort == config.DocumentAnswers!.Port)
     {
-        if (owlContext is not null && OwlEndpoint.Matches(context.Request.Path))
+        if (context.Request.Path == DocumentSynopsis.Route)
+            await DocumentSynopsisEndpoint.Handle(context, documents, CompleteDocumentSynopsis);
+        else if (owlContext is not null && OwlEndpoint.Matches(context.Request.Path))
             await OwlEndpoint.Handle(context, documents, owlContext, config.InferenceProfiles["local"], DispatchOwlRole);
         else if (config.DocumentAnswers.EnableIntentPlanning && context.Request.Path == FamilyIntentEndpoint.Route)
             await FamilyIntentEndpoint.Handle(context, documents, CompleteFamilyIntent);
@@ -432,6 +434,36 @@ async Task<FamilySynthesisResult> CompleteFamilySelection(FamilySynthesisRequest
             throw new InvalidOperationException("Family inference budget exhausted.");
         var output = await CompleteInference(principal, definition, run, body, profile, null, reservation, 0, ct, stillAllowed);
         return FamilySynthesis.Project(request, output, run.ExecutionId, profile.Model);
+    }
+    finally { ledger.Close(run.ExecutionId, principal.Name); }
+}
+
+async Task<DocumentSynopsisResult> CompleteDocumentSynopsis(DocumentSynopsisRequest request, Func<bool> stillAllowed, CancellationToken ct)
+{
+    var definition = manifests["shepherd"];
+    var profile = config.InferenceProfiles[definition.InferenceProfile];
+    if (!DocumentAnswers.ApprovedProfile(profile) || collaboration?.BlocksStandalone(definition.Name) == true)
+        throw new InvalidOperationException("Document synopsis inference unavailable.");
+    var principal = new Principal(uint.MaxValue, DocumentAnswers.PrincipalName, "service", [], []);
+    var limit = Math.Min(DocumentSynopsis.OutputTokens, definition.Budgets.MaxOutputTokens ?? DocumentSynopsis.OutputTokens);
+    var body = DocumentSynopsis.BuildPrompt(request, limit);
+    body["model"] = profile.Model;
+    var content = body.ToJsonString(DocumentAnswers.ModelJson);
+    var bytes = Encoding.UTF8.GetByteCount(content);
+    if (bytes > definition.Budgets.MaxInputBytes) throw new DocumentSynopsisBudgetException();
+    var reservation = bytes + limit;
+    var deadline = DateTimeOffset.UtcNow.AddSeconds(45);
+    var run = ledger.Begin(principal, definition, "document-synopsis-" + request.RequestId.ToString("N"),
+        request.ExpiresAtUtc < deadline ? request.ExpiresAtUtc : deadline);
+    try
+    {
+        store.Audit(principal.Name, run.ExecutionId, "document.synopsis", Decision.Allowed,
+            "document-synopsis-admitted", request.RequestId.ToString("N"));
+        if (!ledger.Charge(run.ExecutionId, principal, definition, model: true, tokens: reservation))
+            throw new InvalidOperationException("Document synopsis inference budget exhausted.");
+        var output = await CompleteInference(principal, definition, run, body, profile, null, reservation, 0, ct,
+            stillAllowed, content, 8192);
+        return DocumentSynopsis.Project(request, output, run.ExecutionId, profile.Model);
     }
     finally { ledger.Close(run.ExecutionId, principal.Name); }
 }

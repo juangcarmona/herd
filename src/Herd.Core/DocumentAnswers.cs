@@ -38,6 +38,7 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
     private readonly Dictionary<Guid, DateTimeOffset> replay = store.Read(ReplayFile, new Dictionary<Guid, DateTimeOffset>());
     private readonly Dictionary<Guid, DateTimeOffset>? intentReplay = config.EnableIntentPlanning
         ? store.Read(IntentReplayFile, new Dictionary<Guid, DateTimeOffset>()) : null;
+    private readonly Dictionary<Guid, DateTimeOffset> synopsisReplay = store.Read("document-synopsis-requests.json", new Dictionary<Guid, DateTimeOffset>());
     private readonly object replayLock = new();
     private sealed record ModelSelection(DocumentAnswerQuote[] Quotes);
 
@@ -74,8 +75,8 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
             throw new InvalidDataException("Document answer policy exceeds limit.");
         var policy = Wire.Parse<DocumentAnswerPolicy>(File.ReadAllText(configuration.PolicyFile));
         if (policy.Grants is not { Length: <= 64 } || policy.Grants.Any(grant =>
-                grant is null || grant.HouseholdId == Guid.Empty || !ValidAudience(grant.Audience) ||
-                grant.Purpose != Purpose || grant.CertificateSha256 is null ||
+                grant is null || grant.HouseholdId == Guid.Empty || !(grant.Purpose == Purpose && ValidAudience(grant.Audience)
+                    || grant.Purpose == DocumentSynopsis.Purpose && grant.Audience is { Kind: "document-worker" } && grant.Audience.Id == grant.HouseholdId) || grant.CertificateSha256 is null ||
                 !Regex.IsMatch(grant.CertificateSha256, @"\A[0-9a-f]{64}\z", RegexOptions.CultureInvariant)) ||
             policy.Grants.Distinct().Count() != policy.Grants.Length)
             throw new InvalidDataException("Invalid document answer policy.");
@@ -83,15 +84,15 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
     }
 
     public bool AllowsClient(X509Certificate2? certificate, DocumentAnswerRequest? request = null) =>
-        AllowsClient(certificate, request?.HouseholdId, request?.Audience);
+        AllowsClient(certificate, request?.HouseholdId, request?.Audience, Purpose);
 
     public bool AllowsIntent(X509Certificate2? certificate, FamilyIntentRequest request) =>
         config.EnableIntentPlanning && request.Audience is { Kind: "telegram-group" } &&
-        AllowsClient(certificate, request.HouseholdId, request.Audience);
+        AllowsClient(certificate, request.HouseholdId, request.Audience, Purpose);
 
     public bool AllowsOwl(X509Certificate2? certificate, OwlEnvelope request) =>
         config.EnableOwlCoordination && request.Audience is { Kind: "telegram-group" } &&
-        AllowsClient(certificate, request.HouseholdId, request.Audience);
+        AllowsClient(certificate, request.HouseholdId, request.Audience, Purpose);
 
     public static bool ValidOwl(OwlEnvelope request, DateTimeOffset now) =>
         request.Protocol == OwlEnvelope.Version && request.RequestId != Guid.Empty &&
@@ -99,14 +100,14 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
         request.Audience is { Kind: "telegram-group" } && ValidAudience(request.Audience) &&
         Fresh(request.IssuedAtUtc, request.ExpiresAtUtc, now);
 
-    private bool AllowsClient(X509Certificate2? certificate, Guid? householdId, DocumentAnswerAudience? audience)
+    private bool AllowsClient(X509Certificate2? certificate, Guid? householdId, DocumentAnswerAudience? audience, string purpose)
     {
         if (certificate is null) return false;
         try
         {
             var fingerprint = Fingerprint(certificate);
             if (!ReadPolicy(config).Grants.Any(grant => grant.CertificateSha256 == fingerprint &&
-                    (householdId is null || grant.HouseholdId == householdId && grant.Audience == audience)))
+                    (householdId is null || grant.HouseholdId == householdId && grant.Audience == audience && grant.Purpose == purpose)))
                 return false;
             EnsureOwnerOnly(config.TrustCertificateFile);
             using var root = LoadCertificate(config.TrustCertificateFile);
@@ -117,6 +118,13 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
             return false;
         }
     }
+
+    public bool AllowsSynopsis(X509Certificate2? certificate, DocumentSynopsisRequest request) =>
+        config.EnableSynopsis && AllowsClient(certificate, request.HouseholdId,
+            new DocumentAnswerAudience("document-worker", request.HouseholdId), DocumentSynopsis.Purpose);
+
+    public int ReserveSynopsis(DocumentSynopsisRequest request, DateTimeOffset now) =>
+        Reserve(synopsisReplay, "document-synopsis-requests.json", request.RequestId, now);
 
     public static bool Valid(DocumentAnswerRequest request, DateTimeOffset now)
     {

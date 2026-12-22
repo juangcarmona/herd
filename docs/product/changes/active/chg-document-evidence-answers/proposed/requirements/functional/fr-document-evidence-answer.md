@@ -13,6 +13,9 @@ verification:
   - scenario: A scan without extractable text explains that OCR is needed. The authorized original is still available.
   - scenario: Access or a supplied revision changes before delivery. The earlier answer and citations are withheld.
   - scenario: The local specialist is unavailable. Direct authorized document search, Agenda and lists remain available independently.
+  - scenario: A separately enrolled document worker requests a synopsis for one immutable file. An answer-only grant cannot authorize the purpose. The reply is bounded generated metadata, never a quotation.
+  - scenario: Unreadable pages return an absent description. Revocation during inference withholds the result, and no document content is retained in runtime history or telemetry.
+
 ---
 
 ## Requirement
@@ -22,3 +25,7 @@ Herd MUST answer only from the evidence that DomusMind authorizes for the indivi
 ## Rationale
 
 A reader must be able to check each fact against the original and distinguish a missing fact from a complete answer. The act of asking a question does not change access to the document.
+
+## Local document synopsis increment
+
+The separately enabled machine operation accepts bounded native text or complete rendered PNG pages from the document owner. Match a dedicated synopsis purpose and exact household before local inference. Return at most 240 characters with admitted document/file identity, request, model, profile and execution correlation; unreadable content returns no description. Use the existing shared inference admission and configured budgets without tools, external fetches, cloud fallback or durable content. DomusMind owns final file/permission validation, storage, human editing and delivery. A synopsis cannot satisfy the evidence quotation contract of document answers.
