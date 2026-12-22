@@ -51,6 +51,11 @@ internal static class DocumentAnswerEndpoint
                 await Error(context, 403, "scope-denied");
                 return;
             }
+            if (DocumentAnswers.RequiresConcreteDate(request))
+            {
+                await Error(context, 422, "concrete-date-required");
+                return;
+            }
             int reservation = documents.Reserve(request, now);
             if (reservation != 0)
             {

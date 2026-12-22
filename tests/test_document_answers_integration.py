@@ -212,6 +212,21 @@ class DocumentAnswersIntegration(unittest.TestCase):
         self.assertEqual((413, {"code": "request-too-large"}), self.send(b"x" * (CONTRACT["limits"]["bodyBytes"] + 1)))
         self.assertEqual([], self.model.requests)
 
+    def test_relative_household_dates_require_a_concrete_date_before_inference(self):
+        menu = [{"id": "menu", "text": "Lunes: sopa. Martes: arroz. Miércoles: fruta."}]
+        for question in ("¿Qué comen hoy?", "What do they eat today?", "¿Qué menú hay mañana?",
+                         "¿Y el próximo lunes?", "What is on the menu this Friday?",
+                         "¿Cuál es el menú de la semana que viene?"):
+            with self.subTest(question=question):
+                self.assertEqual((422, {"code": "concrete-date-required"}),
+                                 self.send(self.request(question=question, evidence=menu)))
+        self.assertEqual([], self.model.requests)
+        state = self.gateway.dir / "control"
+        self.assertFalse((state / "document-answer-requests.json").exists())
+        self.assertEqual(200, self.send(self.request(question="¿Qué dice el horario para primaria el 22 de diciembre?"))[0])
+        self.assertEqual(200, self.send(self.request(question="¿Qué dice el horario para media mañana?"))[0])
+        self.assertEqual(2, len(self.model.requests))
+
     def test_unavailable_invalid_and_insufficient_results_are_distinct(self):
         self.model.selection = '{"quotes":[]}'
         status, reply = self.send(self.request())
