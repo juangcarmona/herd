@@ -24,6 +24,7 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
     public const string LocalModel = "qwen4-ninfer";
     public static readonly JsonSerializerOptions ModelJson = new(Wire.Json) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private const string ReplayFile = "document-answer-requests.json";
+    private const string IntentReplayFile = "family-intent-turns.json";
     private static readonly TimeSpan RequestLifetime = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan ClockSkew = TimeSpan.FromSeconds(5);
     private static readonly Regex RelativeDate = new(
@@ -35,6 +36,8 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex Whitespace = new(@"\s+");
     private readonly Dictionary<Guid, DateTimeOffset> replay = store.Read(ReplayFile, new Dictionary<Guid, DateTimeOffset>());
+    private readonly Dictionary<Guid, DateTimeOffset>? intentReplay = config.EnableIntentPlanning
+        ? store.Read(IntentReplayFile, new Dictionary<Guid, DateTimeOffset>()) : null;
     private readonly object replayLock = new();
     private sealed record ModelSelection(DocumentAnswerQuote[] Quotes);
 
@@ -79,14 +82,21 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
         return policy;
     }
 
-    public bool AllowsClient(X509Certificate2? certificate, DocumentAnswerRequest? request = null)
+    public bool AllowsClient(X509Certificate2? certificate, DocumentAnswerRequest? request = null) =>
+        AllowsClient(certificate, request?.HouseholdId, request?.Audience);
+
+    public bool AllowsIntent(X509Certificate2? certificate, FamilyIntentRequest request) =>
+        config.EnableIntentPlanning && request.Audience is { Kind: "telegram-group" } &&
+        AllowsClient(certificate, request.HouseholdId, request.Audience);
+
+    private bool AllowsClient(X509Certificate2? certificate, Guid? householdId, DocumentAnswerAudience? audience)
     {
         if (certificate is null) return false;
         try
         {
             var fingerprint = Fingerprint(certificate);
             if (!ReadPolicy(config).Grants.Any(grant => grant.CertificateSha256 == fingerprint &&
-                    (request is null || grant.HouseholdId == request.HouseholdId && grant.Audience == request.Audience)))
+                    (householdId is null || grant.HouseholdId == householdId && grant.Audience == audience)))
                 return false;
             EnsureOwnerOnly(config.TrustCertificateFile);
             using var root = LoadCertificate(config.TrustCertificateFile);
@@ -101,9 +111,7 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
     public static bool Valid(DocumentAnswerRequest request, DateTimeOffset now)
     {
         if (request.Protocol != Protocol || request.RequestId == Guid.Empty || request.HouseholdId == Guid.Empty ||
-            !ValidAudience(request.Audience) || request.IssuedAtUtc.Offset != TimeSpan.Zero || request.ExpiresAtUtc.Offset != TimeSpan.Zero ||
-            request.IssuedAtUtc > now + ClockSkew || request.ExpiresAtUtc <= now || request.ExpiresAtUtc <= request.IssuedAtUtc ||
-            request.ExpiresAtUtc - request.IssuedAtUtc > RequestLifetime || !ValidText(request.Question, 2048) ||
+            !ValidAudience(request.Audience) || !Fresh(request.IssuedAtUtc, request.ExpiresAtUtc, now) || !ValidText(request.Question, 2048) ||
             request.Locale is not { Length: >= 2 and <= 35 } ||
             !Regex.IsMatch(request.Locale, @"\A[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*\z", RegexOptions.CultureInvariant) ||
             request.Evidence is not { Length: >= 1 and <= 6 })
@@ -113,20 +121,37 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
             request.Evidence.Sum(item => Encoding.UTF8.GetByteCount(item.Text)) <= 12288;
     }
 
+    public static bool ValidIntent(FamilyIntentRequest request, DateTimeOffset now) =>
+        request.Protocol == FamilyIntentRequest.CurrentProtocol && request.TurnId != Guid.Empty && request.HouseholdId != Guid.Empty &&
+        request.Audience is { Kind: "telegram-group" } && ValidAudience(request.Audience) &&
+        Fresh(request.IssuedAtUtc, request.ExpiresAtUtc, now) && request.Locale == "es" && FamilyIntentPlanner.ValidTurnText(request.Text) &&
+        request.AllowedIntents is { Length: >= 1 and <= 2 } &&
+        request.AllowedIntents.All(intent => intent is "shopping.create" or "agenda.create") &&
+        request.AllowedIntents.Distinct(StringComparer.Ordinal).Count() == request.AllowedIntents.Length;
+
+    private static bool Fresh(DateTimeOffset issued, DateTimeOffset expires, DateTimeOffset now) =>
+        issued.Offset == TimeSpan.Zero && expires.Offset == TimeSpan.Zero && issued <= now + ClockSkew &&
+        expires > now && expires > issued && expires - issued <= RequestLifetime;
+
     public static bool RequiresConcreteDate(DocumentAnswerRequest request) =>
         RelativeDate.IsMatch(Whitespace.Replace(request.Question.Normalize(), " "));
 
-    public int Reserve(DocumentAnswerRequest request, DateTimeOffset now)
+    public int Reserve(DocumentAnswerRequest request, DateTimeOffset now) => Reserve(replay, ReplayFile, request.RequestId, now);
+
+    public int ReserveIntent(FamilyIntentRequest request, DateTimeOffset now) =>
+        Reserve(intentReplay ?? throw new InvalidOperationException("Family intent planning is disabled."), IntentReplayFile, request.TurnId, now);
+
+    private int Reserve(Dictionary<Guid, DateTimeOffset> entries, string file, Guid id, DateTimeOffset now)
     {
         lock (replayLock)
         {
-            foreach (var id in replay.Where(entry => entry.Value <= now).Select(entry => entry.Key).ToArray())
-                replay.Remove(id);
-            if (replay.ContainsKey(request.RequestId)) return 409;
-            if (replay.Count >= 4096) return 429;
+            foreach (var expired in entries.Where(entry => entry.Value <= now).Select(entry => entry.Key).ToArray())
+                entries.Remove(expired);
+            if (entries.ContainsKey(id)) return 409;
+            if (entries.Count >= 4096) return 429;
             // Retain the ID for any request lifetime allowed by the contract, even if a replay changes its timestamps.
-            replay.Add(request.RequestId, now + RequestLifetime + ClockSkew);
-            store.Write(ReplayFile, replay);
+            entries.Add(id, now + RequestLifetime + ClockSkew);
+            store.Write(file, entries);
             return 0;
         }
     }

@@ -4,6 +4,12 @@ namespace Herd.Contracts;
 
 public sealed record FamilyIntentTurn(Guid TurnId, string Text, DateOnly? HouseholdDay, IReadOnlySet<string> AllowedIntents);
 
+public sealed record FamilyIntentRequest(string Protocol, Guid TurnId, DateTimeOffset IssuedAtUtc, DateTimeOffset ExpiresAtUtc,
+    Guid HouseholdId, DocumentAnswerAudience Audience, string Text, string Locale, DateOnly? HouseholdDate, string[] AllowedIntents)
+{
+    public const string CurrentProtocol = "herd-family-intent/0.1";
+}
+
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(FamilyAgendaRead), "agenda.read")]
 [JsonDerivedType(typeof(FamilyAgendaOverlap), "agenda.overlap")]
@@ -34,9 +40,9 @@ public sealed record FamilyShoppingItemsArguments(string ListName);
 public sealed record FamilySensorArguments(string Site, string Room);
 public sealed record FamilyNoArguments;
 
-public sealed record FamilyIntentClarification(string Reason, string Prompt, string[]? Choices = null);
+public sealed record FamilyIntentClarification(string Reason, [property: JsonIgnore] string Prompt, string[]? Choices = null);
 public sealed record FamilyIntentResult(Guid TurnId, string Status, FamilyIntentProposal? Proposal = null,
     FamilyIntentClarification? Clarification = null, string? Code = null)
 {
-    public string Protocol => "herd-family-intent/0.1";
+    public string Protocol => FamilyIntentRequest.CurrentProtocol;
 }

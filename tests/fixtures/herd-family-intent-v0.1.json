@@ -1,0 +1,56 @@
+{
+  "protocol": "herd-family-intent/0.1",
+  "endpoint": "/family/v1/plan-intent",
+  "request": {
+    "protocol": "herd-family-intent/0.1",
+    "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b828",
+    "issuedAtUtc": "2026-12-22T10:00:00Z",
+    "expiresAtUtc": "2026-12-22T10:00:45Z",
+    "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+    "audience": { "kind": "telegram-group", "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4" },
+    "text": "añádeme ensayo hoy a las 20:00",
+    "locale": "es",
+    "householdDate": "2026-12-22",
+    "allowedIntents": ["shopping.create", "agenda.create"]
+  },
+  "agendaProposed": {
+    "protocol": "herd-family-intent/0.1",
+    "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b828",
+    "status": "proposed",
+    "proposal": { "kind": "agenda.create", "arguments": { "title": "ensayo", "date": "2026-12-22", "time": "20:00" } },
+    "clarification": null,
+    "code": null
+  },
+  "shoppingProposed": {
+    "protocol": "herd-family-intent/0.1",
+    "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b828",
+    "status": "proposed",
+    "proposal": { "kind": "shopping.create", "arguments": { "name": "Navidad" } },
+    "clarification": null,
+    "code": null
+  },
+  "clarify": {
+    "protocol": "herd-family-intent/0.1",
+    "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b828",
+    "status": "clarify",
+    "proposal": null,
+    "clarification": { "reason": "ambiguous_time", "choices": ["08:00", "20:00"] },
+    "code": null
+  },
+  "unsupported": {
+    "protocol": "herd-family-intent/0.1",
+    "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b828",
+    "status": "unsupported",
+    "proposal": null,
+    "clarification": null,
+    "code": null
+  },
+  "unavailable": {
+    "protocol": "herd-family-intent/0.1",
+    "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b828",
+    "status": "unavailable",
+    "proposal": null,
+    "clarification": null,
+    "code": "planner_unavailable"
+  }
+}

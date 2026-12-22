@@ -25,7 +25,9 @@ from test_process_integration import DOTNET, ROOT, Fixture, uds
 
 CONTRACT = json.loads((ROOT / "tests/fixtures/herd-document-answers-v1.json").read_text())
 GROUP_CONTRACT = json.loads((ROOT / "tests/fixtures/herd-document-answers-telegram-group-v1.json").read_text())
+INTENT_CONTRACT = json.loads((ROOT / "tests/fixtures/herd-family-intent-v0.1.json").read_text())
 ROUTE = CONTRACT["endpoint"]
+INTENT_ROUTE = INTENT_CONTRACT["endpoint"]
 REQUEST = CONTRACT["request"]
 MODEL = CONTRACT["answered"]["model"]
 GATEWAY = ROOT / "src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll"
@@ -115,6 +117,107 @@ class DocumentAnswersIntegration(unittest.TestCase):
                 pass
             time.sleep(.05)
         self.fail("Gateway did not restart")
+
+    def enable_intent(self):
+        path = Path(self.gateway.env["HERD_RUNTIME_CONFIG"])
+        config = json.loads(path.read_text())
+        config["documentAnswers"]["enableIntentPlanning"] = True
+        path.write_text(json.dumps(config))
+        fixture = INTENT_CONTRACT["request"]
+        self.set_policy([self.grant, {**self.grant, "householdId": fixture["householdId"], "audience": fixture["audience"]}])
+        self.restart()
+
+    def intent_request(self, **overrides):
+        now = dt.datetime.now(dt.timezone.utc)
+        return {**deepcopy(INTENT_CONTRACT["request"]), "turnId": str(uuid.uuid4()), "issuedAtUtc": now.isoformat(),
+                "expiresAtUtc": (now + dt.timedelta(seconds=45)).isoformat(), **overrides}
+
+    def test_family_intent_is_disabled_by_default(self):
+        self.assertEqual((404, {"code": "not-found"}), self.send(self.intent_request(), INTENT_ROUTE))
+        self.assertEqual([], self.model.requests)
+
+    def test_family_intent_mtls_returns_the_golden_proposals_and_typed_outcomes(self):
+        self.enable_intent()
+        cases = (
+            ("agendaProposed", INTENT_CONTRACT["request"]["text"], INTENT_CONTRACT["agendaProposed"]["proposal"]),
+            ("shoppingProposed", "CVrea una lsita de la comrpa para navbidad", INTENT_CONTRACT["shoppingProposed"]["proposal"]),
+            ("clarify", "añade que hoy tengo ensayo a las8", {"kind": "clarify", "arguments": INTENT_CONTRACT["clarify"]["clarification"]}),
+            ("unsupported", "enciende la luz", {"kind": "unsupported", "arguments": {}}),
+            ("unavailable", "añádeme ensayo hoy a las 20:00", None),
+        )
+        for outcome, text, completion in cases:
+            with self.subTest(outcome=outcome):
+                request = self.intent_request(text=text)
+                if completion is None:
+                    self.model.status = 503
+                else:
+                    self.model.selection = json.dumps(completion)
+                expected = {**INTENT_CONTRACT[outcome], "turnId": request["turnId"]}
+                self.assertEqual((200, expected), self.send(request, INTENT_ROUTE))
+                model_request = self.model.requests[-1]
+                self.assertEqual(text, model_request["messages"][1]["content"])
+                self.assertNotIn("tools", model_request)
+                self.assertNotIn("tool_choice", model_request)
+                for marker in (request["turnId"], request["householdId"], request["audience"]["id"]):
+                    self.assertNotIn(marker, json.dumps(model_request))
+
+        self.assertEqual(len(cases), len(self.model.requests))
+        control = self.gateway.dir / "control"
+        persisted = b"\n".join(path.read_bytes() for path in control.glob("*") if path.is_file())
+        self.gateway.log.seek(0)
+        persisted += self.gateway.log.read().encode()
+        for _, text, _ in cases:
+            self.assertNotIn(text.encode(), persisted)
+        self.assertNotIn(b"Navidad", persisted)
+        self.assertFalse((control / "pack-conversations.json").exists())
+
+    def test_family_intent_requires_the_exact_group_grant_and_strict_envelope(self):
+        self.enable_intent()
+        request = self.intent_request()
+        for overrides in ({"householdId": str(uuid.uuid4())},
+                          {"audience": {"kind": "telegram-group", "id": str(uuid.uuid4())}}):
+            self.assertEqual((403, {"code": "scope-denied"}), self.send({**request, **overrides}, INTENT_ROUTE))
+        for overrides in ({"actorId": str(uuid.uuid4())}, {"allowedIntents": ["property.list"]},
+                          {"allowedIntents": ["agenda.create", "agenda.create"]},
+                          {"audience": {"kind": "personal", "id": request["audience"]["id"]}},
+                          {"expiresAtUtc": "2026-01-01T00:00:00Z"}):
+            self.assertEqual((400, {"code": "invalid-request"}), self.send({**request, **overrides}, INTENT_ROUTE))
+        for certificate in (None, "other"):
+            with closing(self.tls(certificate)) as connection, self.assertRaises((ssl.SSLError, http.client.RemoteDisconnected)):
+                connection.request("POST", INTENT_ROUTE, json.dumps(request), {"Content-Type": "application/json"})
+                connection.getresponse()
+        self.assertEqual((413, {"code": "request-too-large"}), self.send(b"x" * 8193, INTENT_ROUTE))
+        self.assertEqual([], self.model.requests)
+
+    def test_family_intent_replay_survives_restart_without_consuming_document_request_id(self):
+        self.enable_intent()
+        self.model.selection = json.dumps(INTENT_CONTRACT["agendaProposed"]["proposal"])
+        request = self.intent_request()
+        self.assertEqual(200, self.send(request, INTENT_ROUTE)[0])
+        self.restart()
+        repeated = self.intent_request(turnId=request["turnId"])
+        self.assertEqual((409, {"code": "replay"}), self.send(repeated, INTENT_ROUTE))
+        self.assertEqual(1, len(self.model.requests))
+        self.model.selection = json.dumps({"quotes": CONTRACT["answered"]["quotes"]})
+        self.assertEqual(200, self.send(self.request(requestId=request["turnId"]))[0])
+        self.assertEqual(2, len(self.model.requests))
+
+    def test_family_intent_revocation_withholds_a_proposal(self):
+        self.enable_intent()
+        self.model.selection = json.dumps(INTENT_CONTRACT["agendaProposed"]["proposal"])
+        request = self.intent_request()
+        result = []
+        self.model.release.clear()
+        worker = threading.Thread(target=lambda: result.append(self.send(request, INTENT_ROUTE)), daemon=True)
+        worker.start()
+        try:
+            self.assertTrue(self.model.entered.wait(5))
+            self.set_policy([self.grant])
+        finally:
+            self.model.release.set()
+            worker.join(8)
+        self.assertEqual([(403, {"code": "scope-denied"})], result)
+        self.assertEqual(1, len(self.model.requests))
 
     def test_literal_answer_is_attributed_and_leaves_no_payload(self):
         request = self.request()

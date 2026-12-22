@@ -37,7 +37,7 @@ internal static class FamilyIntentPlannerTests
             "overlap delegates date only, with no fabricated timed interval");
         var clarified = await Plan("añade que hoy tengo ensayo a las8", "clarify",
             """{"reason":"ambiguous_time","choices":["08:00","20:00"]}""");
-        Check(clarified is { Status: "clarification", Proposal: null, Clarification: { Choices: ["08:00", "20:00"],
+        Check(clarified is { Status: "clarify", Proposal: null, Clarification: { Choices: ["08:00", "20:00"],
             Prompt: "¿Son las 08:00 o las 20:00?" } }, "ambiguous attached hour produces Spanish 08/20 clarification");
         Check((await Plan("añade que hoy tengo ensayo a las8", "agenda.create", eventArgs)) is
             { Proposal: null, Clarification.Reason: "ambiguous_time" }, "invented 20:00 is never accepted");
@@ -49,8 +49,10 @@ internal static class FamilyIntentPlannerTests
         Check(eventProposal.GetProperty("kind").GetString() == "agenda.create" &&
             eventProposal.GetProperty("arguments").EnumerateObject().Select(field => field.Name).ToHashSet()
                 .SetEquals(["title", "date", "time"]), "v0.1 event arguments exclude identity and duration");
-        Check((await Plan("añade ensayo hoy a las20:00 para otra persona", "agenda.create", eventArgs))
-            is { Proposal: null, Clarification.Reason: "missing_subject" }, "self cannot be inferred for another person");
+        Check((await Plan("añádeme ensayo hoy a las 20:00", "agenda.create", eventArgs)).Proposal is
+            FamilyAgendaCreate { Arguments.Time: "20:00" }, "natural self request does not need a specific phrase");
+        Check((await Plan("añade ensayo hoy a las20:00 para otra persona", "clarify", """{"reason":"missing_subject"}"""))
+            is { Proposal: null, Clarification.Reason: "missing_subject" }, "ambiguous subject clarification carries no identity");
         Check((await Plan(explicitEvent, "agenda.create", eventArgs.Replace("2026-12-22", "2026-12-23")))
             is { Proposal: null, Clarification.Reason: "missing_day" }, "date must match the trusted anchor and literal day");
         Check((await Plan("añade ensayo hoy de 20:00 a 21:00 para mí", "agenda.create", eventArgs))

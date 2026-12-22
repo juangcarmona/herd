@@ -221,7 +221,10 @@ app.Use(async (context, next) =>
 {
     if (documents is not null && context.Connection.LocalPort == config.DocumentAnswers!.Port)
     {
-        await DocumentAnswerEndpoint.Handle(context, documents, CompleteDocumentAnswer);
+        if (config.DocumentAnswers.EnableIntentPlanning && context.Request.Path == FamilyIntentEndpoint.Route)
+            await FamilyIntentEndpoint.Handle(context, documents, CompleteFamilyIntent);
+        else
+            await DocumentAnswerEndpoint.Handle(context, documents, CompleteDocumentAnswer);
         return;
     }
     if (family is not null && context.Connection.LocalPort == config.FamilySynthesis!.Port)
@@ -442,6 +445,40 @@ async Task<DocumentAnswerResult> CompleteDocumentAnswer(DocumentAnswerRequest re
         return DocumentAnswers.Project(request, output, run.ExecutionId, profile.Model);
     }
     finally { ledger.Close(run.ExecutionId, principal.Name); }
+}
+
+async Task<FamilyIntentResult> CompleteFamilyIntent(FamilyIntentRequest request, Func<bool> stillAllowed, CancellationToken ct)
+{
+    var definition = manifests["shepherd"];
+    var profile = config.InferenceProfiles[definition.InferenceProfile];
+    if (collaboration?.BlocksStandalone(definition.Name) == true)
+        return new(request.TurnId, "unavailable", Code: "planner_unavailable");
+
+    // Share Shepherd's document workload budget. A separate name would grant another allowance.
+    var principal = new Principal(uint.MaxValue, DocumentAnswers.PrincipalName, "service", [], []);
+    var turn = new FamilyIntentTurn(request.TurnId, request.Text, request.HouseholdDate,
+        request.AllowedIntents.ToHashSet(StringComparer.Ordinal));
+    return await FamilyIntentPlanner.PlanAsync(turn, profile, async (body, limit) =>
+    {
+        var maximum = Math.Min(FamilyIntentPlanner.ModelOutputTokens,
+            definition.Budgets.MaxOutputTokens ?? FamilyIntentPlanner.ModelOutputTokens);
+        body["max_tokens"] = maximum;
+        var content = body.ToJsonString(DocumentAnswers.ModelJson);
+        var bytes = Encoding.UTF8.GetByteCount(content);
+        if (bytes > definition.Budgets.MaxInputBytes) throw new InvalidDataException("Family intent input exceeds limit.");
+        var reservation = bytes + maximum;
+        var run = ledger.Begin(principal, definition, "family-intent-" + request.TurnId.ToString("N"), request.ExpiresAtUtc);
+        try
+        {
+            store.Audit(principal.Name, run.ExecutionId, "family.intent", Decision.Allowed,
+                "family-intent-admitted", request.TurnId.ToString("N"));
+            if (!ledger.Charge(run.ExecutionId, principal, definition, model: true, tokens: reservation))
+                throw new InvalidOperationException("Family intent inference budget exhausted.");
+            return await CompleteInference(principal, definition, run, body, profile, null, reservation, 0, limit,
+                stillAllowed, content, FamilyIntentPlanner.ModelResponseBytes);
+        }
+        finally { ledger.Close(run.ExecutionId, principal.Name); }
+    }, ct);
 }
 
 async Task<string> CompleteInference(Principal p, AgentDefinition a, RunTicket run, JsonObject body,

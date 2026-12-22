@@ -13,6 +13,8 @@ public static partial class FamilyIntentPlanner
     public const int ModelResponseBytes = 16 * 1024;
     private const int MaxTurnBytes = 2048;
 
+    public static bool ValidTurnText(string? text) => ValidText(text, MaxTurnBytes);
+
     private static readonly Dictionary<string, string> Grammar = new(StringComparer.Ordinal)
     {
         ["agenda.read"] = "{day, scope: self|household, byMember: boolean}. Use household and byMember for all family member by member.",
@@ -38,7 +40,7 @@ public static partial class FamilyIntentPlanner
     public static async Task<FamilyIntentResult> PlanAsync(FamilyIntentTurn turn, InferenceProfile profile,
         Func<JsonObject, CancellationToken, Task<string>> complete, CancellationToken cancellation = default)
     {
-        if (turn.TurnId == Guid.Empty || !ValidText(turn.Text, MaxTurnBytes))
+        if (turn.TurnId == Guid.Empty || !ValidTurnText(turn.Text))
             return new(turn.TurnId, "unavailable", Code: "invalid_turn");
         var allowed = turn.AllowedIntents.Where(Grammar.ContainsKey).ToHashSet(StringComparer.Ordinal);
         if (allowed.Count == 0) return new(turn.TurnId, "unsupported");
@@ -69,8 +71,10 @@ public static partial class FamilyIntentPlanner
             credentials, URLs, tool names, inferred dates, event durations or an execution claim.
             Copy literal day references for reads (hoy, ayer, mañana, or an explicit YYYY-MM-DD).
             Required argument values that are unclear need clarification. Copy explicit times as HH:mm only
-            when literally stated. An hour without minutes, such as 8, remains ambiguous. If multiple actions
-            or targets are intended, clarify. Use clarify with {reason, choices?}. Reasons are ambiguous_time,
+            when literally stated. An hour without minutes, such as 8, remains ambiguous. Interpret requests
+            to add something for the speaker, including forms like 'añádeme', as self requests. If the person
+            is unclear or someone else is named as the subject, clarify. If multiple actions or targets are
+            intended, clarify. Use clarify with {reason, choices?}. Reasons are ambiguous_time,
             missing_day, missing_subject, ambiguous_site, missing_room, ambiguous_request. For an ambiguous
             hour with two plausible times, choices are two HH:mm strings in ascending order, e.g. 08:00 and 20:00.
             Use unsupported with {} outside the list. Propose only one operation from the allowed list below.
@@ -146,8 +150,6 @@ public static partial class FamilyIntentPlanner
     private static FamilyIntentResult CreateAgenda(FamilyIntentTurn turn, FamilyAgendaCreateArguments args)
     {
         if (!ValidName(args.Title)) return InvalidReply(turn);
-        if (!Literal(turn.Text, "para mí") && !Literal(turn.Text, "para mi") && !Literal(turn.Text, "tengo"))
-            return Clarify(turn, "missing_subject");
         if (!AnchoredDate(turn, args.Date)) return Clarify(turn, "missing_day");
         if (!Time(turn.Text, args.Time, out _)) return Clarify(turn, "ambiguous_time", args.Time);
         if (ClockTokens().Matches(turn.Text).Any(match => match.Value != args.Time))
@@ -207,7 +209,7 @@ public static partial class FamilyIntentPlanner
             choices = [FormatHour(value % 12), FormatHour(value % 12 + 12)];
             prompt = $"¿Son las {choices[0]} o las {choices[1]}?";
         }
-        return new(turn.TurnId, "clarification", Clarification: new(reason, prompt, choices));
+        return new(turn.TurnId, "clarify", Clarification: new(reason, prompt, choices));
     }
 
     private static FamilyIntentResult ProjectClarification(FamilyIntentTurn turn, Clarification clarification)

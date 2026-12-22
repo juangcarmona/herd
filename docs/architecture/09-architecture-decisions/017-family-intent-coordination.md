@@ -12,6 +12,8 @@ Retain the sole DomusMind receiver while Herd interprets admitted turns using th
 
 The model may propose an operation and typed arguments within an admitted catalog. The caller supplies the trusted actor, household and audience outside that proposal. Exact source/tool permissions remain independent of species or presentation. Owl is a candidate coordinator. Shepherd's household role and existing grants remain in place.
 
+For the first service adapter, propose an explicit `documentAnswers.enableIntentPlanning` opt-in on the existing dedicated mTLS listener. Its default is disabled. Opting in would admit `POST /family/v1/plan-intent` for an existing exact `document-answer` machine grant bound to the same Telegram-group audience. This extends that machine admission to a bounded planning purpose and needs operator approval. It creates no household write, consent or tool grant. Use a separate replay namespace and the same Shepherd workload budget. DomusMind continues to decide which operations are allowed for the current actor.
+
 ## Alternatives and consequences
 
 Extending Telegram keywords preserves a simple local fallback, but misses ordinary language and mixes routing with domain rules. Moving reception to Herd now would require a separate cursor, lease, binding and publication migration before useful actions. Retaining the receiver allows the authority handoff to be verified first. A future transition must preserve one polling owner, pending delivery, cursor and rollback evidence.
