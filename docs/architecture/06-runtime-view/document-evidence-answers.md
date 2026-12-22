@@ -84,7 +84,9 @@ Run contract and native authorization tests first with deterministic doubles. Ru
 
 ## Candidate implementation
 
-Draft #72 implements `POST /family/v1/document-answers` on a separate loopback mTLS listener. Set the optional `documentAnswers` runtime object with `listenAddress`, `port`, `certificateFile`, `privateKeyFile`, `trustCertificateFile` and `policyFile`. Keep the `local` profile on the approved direct loopback `qwen4-ninfer` service. Keep the existing `familySynthesis` listener and policy independent. DomusMind uses its own `HerdDocumentAnswers` option section and a read-only mount for its private client files. This candidate uses the existing Shepherd queue and budgets under the `domusmind-documents` execution principal, with one request and a deadline of up to 15 seconds.
+Draft #72 implements `POST /family/v1/document-answers` on a dedicated mTLS listener. Set the optional `documentAnswers` runtime object with `listenAddress`, `port`, `certificateFile`, `privateKeyFile`, `trustCertificateFile` and `policyFile`. The optional `allowPrivateNetwork` flag defaults to `false` and the listener requires a literal loopback address. Setting it to `true` also permits one literal RFC 1918 IPv4 address in dotted decimal. It rejects wildcard and public addresses, hostnames and alternate IPv4 encodings. See the [proposed private deployment](../07-deployment-view/README.md#proposed-family-document-service).
+
+Keep the `local` profile on the approved direct loopback `qwen4-ninfer` service. Keep the existing `familySynthesis` listener and policy independent. DomusMind uses its own `HerdDocumentAnswers` option section and a read-only mount for its private client files. This candidate uses the existing Shepherd queue and budgets under the `domusmind-documents` execution principal, with one request and a deadline of up to 15 seconds.
 
 Use the [consumer fixture](../../../tests/fixtures/herd-document-answers-v1.json) for `herd-documents/1` request and response examples. The request names the personal audience by the current MemberId UUID resolved in DomusMind. The [group fixture](../../../tests/fixtures/herd-document-answers-telegram-group-v1.json) uses `telegram-group` with the current pairing UUID from DomusMind. The private policy has a `grants` array. Each grant binds `certificateSha256` (lowercase SHA-256 of the DER leaf), `householdId`, the exact audience kind and UUID, and `purpose` `document-answer`. A personal grant never matches a group, even when the UUID is identical. DomusMind owns group admission, evidence ACLs and revisions, and the final delivery check. A group grant needs separate enrollment. Keep the listener configuration and its CA, key and policy under protected service-owned paths. Update the policy by atomic replacement. Herd rechecks it at model dispatch and before response.
 
@@ -95,6 +97,6 @@ Run the isolated, synthetic process suite and one bounded local-provider call:
 ```bash
 python3 run/build_skill_catalog.py
 dotnet build src/Herd.ControlPlane --nologo
-env -u TMPDIR PYTHONPATH=tests python3 -m unittest -v test_document_answers_integration test_family_channel_integration
+env -u TMPDIR PYTHONPATH=tests python3 -m unittest -v test_document_listener_configuration test_document_answers_integration test_family_channel_integration
 env -u TMPDIR PYTHONPATH=tests python3 tests/test_document_answers_integration.py --real-model
 ```

@@ -91,7 +91,7 @@ public static partial class Configuration
                 c.Principals.Any(p => p.Name == DocumentAnswers.PrincipalName) ||
                 !c.Principals.Any(p => p.Name == "shepherd" && p.Kind == "agent") ||
                 !DocumentAnswers.ApprovedProfile(c.InferenceProfiles["local"]))
-                throw new InvalidDataException("Document answers require a dedicated loopback listener and the local qwen4-ninfer profile.");
+                throw new InvalidDataException("Document answers require a dedicated listener and the loopback qwen4-ninfer profile.");
             DocumentAnswers.ValidateConfiguration(documents);
         }
         TelemetryReads.Validate(c.TelemetryQuery);

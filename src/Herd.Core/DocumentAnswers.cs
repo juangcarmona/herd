@@ -1,5 +1,6 @@
 using Herd.Contracts;
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -42,9 +43,9 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
 
     public static void ValidateConfiguration(DocumentAnswersConfig configuration)
     {
-        if (!IPAddress.TryParse(configuration.ListenAddress, out var address) || !IPAddress.IsLoopback(address) ||
+        if (!ValidListenAddress(configuration.ListenAddress, configuration.AllowPrivateNetwork) ||
             configuration.Port is < 1024 or > 65535 or 17640)
-            throw new InvalidDataException("Invalid document answer loopback listener.");
+            throw new InvalidDataException("Invalid document answer listener. Use a literal loopback address or opt in to an RFC 1918 IPv4 address on a dedicated port.");
         foreach (var path in new[] { configuration.CertificateFile, configuration.PrivateKeyFile, configuration.TrustCertificateFile })
             EnsureOwnerOnly(path);
         _ = ReadPolicy(configuration);
@@ -52,6 +53,15 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
         using var server = X509Certificate2.CreateFromPemFile(configuration.CertificateFile, configuration.PrivateKeyFile);
         if (!server.HasPrivateKey || !ChainValid(server, root, "1.3.6.1.5.5.7.3.1"))
             throw new InvalidDataException("Document answer server certificate is not trusted.");
+    }
+
+    private static bool ValidListenAddress(string value, bool allowPrivateNetwork)
+    {
+        if (!IPAddress.TryParse(value, out var address)) return false;
+        if (address.AddressFamily == AddressFamily.InterNetwork)
+            return address.ToString() == value &&
+                (IPAddress.IsLoopback(address) || allowPrivateNetwork && PrivateAddress(address));
+        return address.Equals(IPAddress.IPv6Loopback) && value.AsSpan().IndexOfAny('[', ']', '%') < 0 && value == value.Trim();
     }
 
     private static DocumentAnswerPolicy ReadPolicy(DocumentAnswersConfig configuration)
