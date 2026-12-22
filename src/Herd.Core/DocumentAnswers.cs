@@ -170,7 +170,7 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
     }
 
     private static bool ValidAudience(DocumentAnswerAudience? audience) =>
-        audience is { Kind: "personal" } && audience.Id != Guid.Empty;
+        audience is { Kind: "personal" or "telegram-group" } && audience.Id != Guid.Empty;
 
     private static bool ValidId(string? value, int limit) =>
         value is { Length: > 0 } && value.Length <= limit &&

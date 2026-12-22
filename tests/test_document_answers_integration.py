@@ -24,6 +24,7 @@ from test_family_channel_integration import SelectionModel
 from test_process_integration import DOTNET, ROOT, Fixture, uds
 
 CONTRACT = json.loads((ROOT / "tests/fixtures/herd-document-answers-v1.json").read_text())
+GROUP_CONTRACT = json.loads((ROOT / "tests/fixtures/herd-document-answers-telegram-group-v1.json").read_text())
 ROUTE = CONTRACT["endpoint"]
 REQUEST = CONTRACT["request"]
 MODEL = CONTRACT["answered"]["model"]
@@ -176,6 +177,39 @@ class DocumentAnswersIntegration(unittest.TestCase):
         self.assertEqual([], self.model.requests)
         self.set_policy([self.grant, {**self.grant, "audience": {"kind": "personal", "id": member}}])
         self.assertEqual(200, self.send(self.request(audience={"kind": "personal", "id": member}))[0])
+
+    def test_personal_grant_cannot_authorize_group_with_the_same_id(self):
+        group_with_member_id = {"kind": "telegram-group", "id": self.grant["audience"]["id"]}
+        self.assertEqual((403, {"code": "scope-denied"}), self.send(self.request(audience=group_with_member_id)))
+        self.assertEqual([], self.model.requests)
+
+    def test_group_grant_rejects_a_different_household_pairing_or_audience_kind(self):
+        group = GROUP_CONTRACT["request"]["audience"]
+        self.set_policy([{**self.grant, "audience": group}])
+        for overrides in ({"householdId": str(uuid.uuid4()), "audience": group},
+                          {"audience": {"kind": "telegram-group", "id": str(uuid.uuid4())}},
+                          {"audience": {"kind": "personal", "id": group["id"]}}):
+            with self.subTest(overrides=overrides):
+                self.assertEqual((403, {"code": "scope-denied"}), self.send(self.request(**overrides)))
+        self.assertEqual([], self.model.requests)
+
+    def test_group_grant_returns_literal_quote_alongside_existing_personal_grant(self):
+        group_request = GROUP_CONTRACT["request"]
+        self.set_policy([self.grant, {**self.grant, "audience": group_request["audience"]}])
+        for contract in (GROUP_CONTRACT, CONTRACT):
+            example = contract["request"]
+            request = self.request(audience=example["audience"], question=example["question"], evidence=example["evidence"])
+            status, answer = self.send(request)
+            self.assertEqual(200, status, answer)
+            self.assertEqual(request["requestId"], answer["requestId"])
+            self.assertEqual(example["protocol"], answer["protocol"])
+            self.assertEqual("answered", answer["status"])
+            self.assertEqual(contract["answered"]["quotes"], answer["quotes"])
+        self.assertEqual(2, len(self.model.requests))
+        prompt = json.dumps(self.model.requests[0])
+        self.assertNotIn(group_request["audience"]["id"], prompt)
+        self.assertNotIn("telegram-group", prompt)
+        self.assertNotIn("tools", self.model.requests[0])
 
     def test_replay_survives_restart_and_changed_timestamps(self):
         request = self.request()
