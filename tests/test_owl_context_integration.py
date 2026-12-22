@@ -206,3 +206,17 @@ class OwlContextIntegration(unittest.TestCase):
         except (ssl.SSLError, BrokenPipeError, http.client.RemoteDisconnected):
             return
         self.assertEqual((403, {"code":"scope-denied"}), denied)
+
+    def test_six_remembered_topics_reach_consumer_visibility_filter(self):
+        fixture = GOLDEN["examples"]["sixTopicsAfterScopeChange"]
+        resources = fixture["storedResources"]
+        for resource in resources:
+            self.ack(self.create(resource["name"]), resource)
+        self.assertEqual(200, self.send(CONTEXT, action="close")[0])
+        offered = self.add("pan")
+        self.assertEqual("choose_topic", offered["reason"])
+        self.assertEqual({value["id"] for value in resources}, {choice["resourceId"] for choice in offered["choices"]})
+        # DomusMind performs the live list check. Preserve all candidates at the wire boundary.
+        authorized = set(fixture["liveAuthorizedResourceIds"])
+        retained = [choice["resourceId"] for choice in offered["choices"] if choice["resourceId"] in authorized]
+        self.assertEqual(fixture["liveAuthorizedResourceIds"], retained)

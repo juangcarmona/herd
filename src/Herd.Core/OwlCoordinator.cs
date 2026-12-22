@@ -109,7 +109,6 @@ public static class OwlCoordinator
         {
             0 => new(id, "clarify", owl, specialist, Reason: "missing_list"),
             1 => new(id, "proposed", owl, specialist, proposal, candidates[0]),
-            > 5 => new(id, "clarify", owl, specialist, Reason: "too_many_topics"),
             _ => new(id, "clarify", owl, specialist, Reason: "choose_topic",
                 Choices: candidates.Select(topic => new OwlTopicChoice(topic.TopicId, topic.ResourceId, topic.Name)).ToArray()),
         };
