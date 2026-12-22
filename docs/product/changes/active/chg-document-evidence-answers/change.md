@@ -20,9 +20,9 @@ A member can upload a PDF and retrieve cited passages in the DomusMind candidate
 
 ## Intended Product Outcome
 
-A signed-in household member opens a permitted PDF in Documents and asks a question about it. DomusMind keeps the answer with the current document view and links each reported fact to the applicable page. Shepherd reads evidence admitted for that question through an authorized local profile. If the evidence supports only part of the answer, the member sees which details are missing. If the PDF has no extractable text, the member sees that OCR is needed and can still open the permitted original.
+A signed-in household member asks a question in Documents about the household library they are allowed to read. They may optionally narrow the question to one PDF. A clear explanation identifies which sources can be consulted and that an approved local model processes the admitted excerpts. When current access and policy allow it, voluntarily submitting the question authorizes that bounded personal attempt. There is no provider setup, second permission prompt, or per-PDF grant step in that flow. DomusMind links each reported fact to the applicable page. If the evidence supports only part of the answer, the member sees which details are missing. If an opened PDF has no extractable text, the member sees that OCR is needed and can still open the permitted original.
 
-Start with one selected text PDF and a single question at a time. A school-menu question resolves a specific household-local date and names only meals supported for that day. A wedding question returns the supported date, time and location. The member can ask another question from the same document. Each request uses current permissions and evidence.
+The first experiment uses one selected text PDF and a single question at a time to establish evidence support and citation validation. The intended library journey does not require file selection. A school-menu question resolves a specific household-local date and names only meals supported for that day. A wedding question returns the supported date, time and location. The member can ask another question from the same document. Each request uses current permissions and evidence.
 
 ## Rationale
 
@@ -30,13 +30,13 @@ DomusMind already owns documents, access and citations. Keeping questions in Doc
 
 ## Affected Product Areas
 
-Document answers, evidence provenance, household authorization and local inference. DomusMind owns the navigation transition for Inbox and Chats and preserves human review of consequential proposals in the owning workflow. A family-group path would require its own product acceptance and disclosure. Agenda, lists, and the scheduled family send keep their present paths.
+Document answers, evidence provenance, household authorization and local inference. DomusMind owns the navigation transition for Inbox and Chats and preserves human review of consequential proposals in the owning workflow. A future family-group path requires a separate durable group consent, for documents actually authorized for that group, with current audience and revision checks at each answer. A group question may use its eligible shared library without the sender selecting a PDF. The personal attempt conveys no group publishing authority. Agenda, lists, and the scheduled family send keep their present paths.
 
 ## Open Questions
 
-- Should the first pilot cover a member's own PDF and explicitly shared PDFs they can read, or start with their own PDF? Who authorizes local document inference, and how is that consent disclosed and withdrawn?
+- Agree the explanation shown before personal questions, the authorized library search scope, and how operator policy admits and disables the local profile. Existing narrower grants remain narrow.
 - What wording and citation granularity make the answer useful when dates are ambiguous, portions are unreadable, or pages conflict?
-- Which note and proposal workflows in Inbox and assistant interactions in Chats need a contextual replacement before DomusMind removes those entry points? When should a group feature or multi-document questions warrant a separate increment?
+- Which note and proposal workflows in Inbox and assistant interactions in Chats need a contextual replacement before DomusMind removes those entry points? When should a separately consented group feature warrant its own increment?
 
 ## Product Acceptance
 

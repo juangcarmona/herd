@@ -5,7 +5,7 @@ description: Proposed personal document answer flow, permission checks and quali
 
 # Household document evidence answers
 
-This proposed flow supports a personal question from Documents about one selected PDF with extractable text. Ordinary search remains available with its current cited passages. The first slice supports repeated questions with fresh evidence and no durable conversation context. The first scope is the [Product Change](../../product/changes/active/chg-document-evidence-answers/change.md). [ADR 016](../09-architecture-decisions/016-document-evidence-answers.md) records the interface decision.
+The proposed flow supports a personal question from Documents across the library that the current member can read. A single selected PDF with extractable text bounds the first synthetic experiment. The member can optionally narrow the scope to a PDF. Ordinary search remains available with its current cited passages. A new question uses fresh evidence with no durable conversation context. The first scope is the [Product Change](../../product/changes/active/chg-document-evidence-answers/change.md). [ADR 016](../09-architecture-decisions/016-document-evidence-answers.md) records the interface decision.
 
 ## Ownership and admission
 
@@ -20,7 +20,7 @@ In web, DomusMind derives a personal audience from the authenticated member, hou
 
 ## Request and result behavior
 
-Agree a contract for one fresh request. DomusMind supplies bounded question text, bounded permitted excerpts, request correlation and expiry, intended purpose and the authorized scope for admission. It binds its attempt to the exact supplied evidence and its destination. Each passage gets an opaque reference valid only for that attempt. Real document IDs, page maps, URLs, filenames, original bytes and user identity stay with DomusMind. Give Herd only question context necessary to answer, including the resolved household-local civil date where relevant. Ask for clarification when the target day or document is ambiguous.
+Agree a contract for one fresh request. DomusMind supplies bounded question text, bounded permitted excerpts, request correlation and expiry, intended purpose and the authorized scope for admission. It binds its attempt to the exact supplied evidence and its destination. Each passage gets an opaque reference valid only for that attempt. Real document IDs, page maps, URLs, filenames, original bytes and user identity stay with DomusMind. Give Herd only question context necessary to answer, including the resolved household-local civil date where relevant. Use the permitted library if the member did not name a document. Ask for clarification when the intended date or sources cannot be resolved from the question and authorized evidence.
 
 Herd rejects unsupported versions, malformed or oversized evidence, scope mismatch, stale attempts and replay before inference. It rechecks admission when execution starts and before returning. Reserve bounded replay metadata before processing. A repeated or uncertain request produces no cached answer. A fresh attempt requires new retrieval and authorization through DomusMind. Cancellation, timeout or provider failure produce a bounded failure outcome without the question or excerpts. Durably retain only the metadata needed to correlate, bound and diagnose an execution. Exclude question, excerpts, model output and generated answer from Pack, operator history, logs, traces and model-serving telemetry. Include the same exclusion in the collector and approved serving-profile review.
 
@@ -35,8 +35,8 @@ sequenceDiagram
   participant Y as Yaker restricted reader
   participant H as Herd ControlPlane
   participant M as Approved local profile
-  R->>D: Upload or select PDF and ask a question
-  D->>D: Check personal audience, revision, consent and date
+  R->>D: Ask in Documents with optional PDF selection
+  D->>D: Check personal audience, voluntary intent, eligible sources and date
   D->>Y: Retrieve over exact permitted source and revision pairs
   Y-->>D: Candidate passages with revision and line positions
   D->>D: Recheck current evidence and assign attempt-local references
@@ -60,15 +60,18 @@ A scan without extractable text remains a readable original for an authorized me
 - Keep the first view inside Documents. DomusMind owns removing Inbox and Chats and replacing useful note, proposal and human-review journeys in context. Inventory the current Inbox note/proposal workflows and the Chats family assistant (`@dm`) before retiring any entry point. PDF questions must not depend on either screen. Telegram remains a separate route with its receiver and current publication. If document questions are accepted for that channel later, choose an intentional document interaction with its own grants. Expanding one keyword expression does not supply that product contract.
 - Resolve the disposition of Herd #71 before depending on its implementation in a delivery change. Agree the exact request and result representation, admission tuple for the personal web audience, consent and revocation implementation, reference-to-span encoding and per-attempt budgets. Determine who may opt in an explicitly shared document and when an eligible revision expires during a request.
 - Configure a separate grant on a private workload route under service-owned mTLS and clock synchronization. Reuse the existing broker and metadata-only audit. Use isolated synthetic processes first. Independently validate the deployment profile and collector without copying temporary pilot credentials or operating the family receiver.
-- Estimate the web-only synthetic slice at two to four engineering days across Herd and DomusMind after contract agreement and a reachable local profile. Allow roughly a day for the bounded operation, a day for the authorized Documents flow, and one to two days for connected tests and correction. This is a planning estimate. OCR, Telegram group disclosure, navigation retirement and production rollout have separate estimates and acceptance.
+- Estimate the selected-PDF web qualification slice at two to four engineering days across Herd and DomusMind after contract agreement and a reachable local profile. Allow roughly a day for the bounded operation, a day for the authorized Documents flow, and one to two days for connected tests and correction. This is a planning estimate for that first slice. Library-wide validation, OCR, Telegram group disclosure, navigation retirement and production rollout need their own estimates and acceptance.
 
 ## Qualification plan
+
+A separate synthetic probe sent the known excerpts to the approved local serving profile. The missing bank account yielded insufficient information. The two-field wedding answer had literal supporting excerpts, but strict date validation rejected added text in the field. Asking for date granularity explicitly passed the same expected facts. Validate canonical field values separately from literal citation support. This evidence covers local extraction only.
 
 Evidence available on the e7 candidate is retrieval at 393 px through the normal upload and search UI with local BGE embeddings. Both synthetic PDFs indexed. The expected passage was ranked first for primary school meal time (13:30), ceremony date and time (15 May 2027 at 18:00), location (Toledo), and RSVP (30 April). The question asking for a gift bank account returned passages despite the absent fact. No generated answer was present. Use these synthetic cases and receipts for a comparison at the same UI boundary.
 
 | Scenario | Future observable result |
 | --- | --- |
 | School timetable and menu | Show 13:30 for the supported primary school timetable question. In a separate menu fixture with adjacent dates, answer what is served on the requested civil day. Only the matching date and supported dishes appear with correct pages. |
+| Authorized library | A signed-in reader can ask without selecting a document after seeing the local processing explanation. DomusMind restricts results across sources and identifies each cited revision. No extra per-document prompt is imposed when the operation is already allowed. |
 | Wedding invitation | Return the supported ceremony day, time, place and RSVP deadline with server-resolved citations. An omitted or disputed field is explicitly identified. |
 | Missing bank account | Retrieval can still produce ranked passages. The generated answer reports insufficient information and supplies no bank details or fabricated citation. |
 | Extraction and provider failures | A PDF lacking extractable text explains OCR is needed. A pending, stale or unavailable index has its own status. With Yaker or the local model unavailable, give the appropriate bounded status and preserve independent authorized reads. |

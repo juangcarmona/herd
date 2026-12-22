@@ -15,7 +15,7 @@ Add a separately versioned document-answer operation to Herd's existing ControlP
 
 DomusMind owns the original PDF, ACLs, source and file revisions, and the page map. It resolves the audience and consent, retrieves restricted evidence from Yaker, and assigns per-attempt passage references. Herd interprets only that admitted evidence. Its response identifies supported facts and missing information, with references to the input evidence. DomusMind validates the references, revalidates the full evidence set and destination, and constructs the visible citations and authorized links. The [runtime view](../06-runtime-view/document-evidence-answers.md) describes the trust boundaries and qualification plan.
 
-Start with a personal request on a selected PDF in the authenticated Documents web view. The ability to read a document, the use of its contents with the local specialist and permission to disclose them to a destination are separate checks. Future sharing presets and a group audience each need explicit product semantics. No product decision in this ADR widens a document ACL.
+The target personal web flow accepts questions about the authorized library from an authenticated Documents view. Start verification on a selected synthetic PDF. Explain the permitted sources and local processing in context. A voluntary question authorizes one bounded personal attempt within current ACLs and local processing policy. The application still checks each applicable boundary. This requires neither a provider chooser nor a second consent prompt per attempt. A future Telegram path has durable group consent for eligible shared revisions and the intended roster, with fresh checks at delivery. Existing scope and ACL checks continue to apply.
 
 ## Alternatives considered
 
