@@ -20,7 +20,7 @@ public static partial class FamilyIntentPlanner
         ["agenda.read"] = "{day, scope: self|household, byMember: boolean}. Use household and byMember for all family member by member.",
         ["agenda.overlap"] = "{day}. Check existing timed conflicts on this day. Never infer durations or event data.",
         ["agenda.create"] = "{title, date: YYYY-MM-DD, time: HH:mm}. Self only. Resolve the literal date against the supplied anchor. Clarify ranges, durations, another subject or an ambiguous time.",
-        ["shopping.create"] = "{name}. Create a named shopping list. Correct obvious typos in the name.",
+        ["shopping.create"] = "{name}. Return only the intended list name. Preserve explicitly named lists. If the member asks for a shopping list for an occasion, use the occasion alone as the name and omit the generic shopping-list wording. Correct obvious typos in the name.",
         ["shopping.catalog"] = "{}. List active lists, including empty lists. This differs from listing items.",
         ["shopping.items"] = "{listName}. Read items of the named list.",
         ["property.list"] = "{}. List household properties, including questions about which houses the family has.",
