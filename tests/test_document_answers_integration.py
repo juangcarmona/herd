@@ -352,7 +352,11 @@ class DocumentAnswersIntegration(unittest.TestCase):
         self.assertEqual((400, {"code": "invalid-request"}),
                          self.send(self.request(audience={"kind": "telegram", "id": REQUEST["audience"]["id"]})))
         for certificate in (None, "other"):
-            with closing(self.tls(certificate)) as connection, self.assertRaises((ssl.SSLError, http.client.RemoteDisconnected)):
+            # The TLS rejection can close the socket while the client is still doing I/O.
+            with (
+                closing(self.tls(certificate)) as connection,
+                self.assertRaises((ssl.SSLError, http.client.RemoteDisconnected, BrokenPipeError)),
+            ):
                 connection.request("GET", ROUTE)
                 connection.getresponse()
         for route in ("/family/v1/synthesize", "/operator/connections", ROUTE + "?purpose=agenda"):
