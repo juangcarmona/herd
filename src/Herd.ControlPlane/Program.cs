@@ -51,6 +51,9 @@ var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config), config, n
 var family = config.FamilySynthesis is { } familyConfig ? new FamilySynthesis(familyConfig, store) : null;
 using var familyCertificate = config.FamilySynthesis is { } familyTls
     ? X509Certificate2.CreateFromPemFile(familyTls.CertificateFile, familyTls.PrivateKeyFile) : null;
+var documents = config.DocumentAnswers is { } documentConfig ? new DocumentAnswers(documentConfig, store) : null;
+using var documentCertificate = config.DocumentAnswers is { } documentTls
+    ? X509Certificate2.CreateFromPemFile(documentTls.CertificateFile, documentTls.PrivateKeyFile) : null;
 var edges = new EdgeRegistry(store);
 await using var admission = new Admission(config.InferenceConcurrency, config.QueueCapacity);
 using var upstream = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
@@ -91,7 +94,8 @@ builder.Services.AddHostedService(services => new PackRoutineScheduler(pack, ser
 builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("herd-control-plane", "herd", telemetryVersion, serviceInstanceId: telemetryInstance))
     .WithTracing(t => t.AddSource("Herd.Platform").AddAspNetCoreInstrumentation(o =>
         { o.Filter = context => context.Request.Path != HouseholdConnections.CallbackPath &&
-            context.Connection.LocalPort != config.FamilySynthesis?.Port; o.RecordException = false; })
+            context.Connection.LocalPort != config.FamilySynthesis?.Port &&
+            context.Connection.LocalPort != config.DocumentAnswers?.Port; o.RecordException = false; })
         .AddProcessor(new SafeTelemetryTraceProcessor()).AddOtlpExporter())
     .WithMetrics(m => m.AddMeter("Herd.Platform").AddOtlpExporter());
 builder.Services.AddRateLimiter(options =>
@@ -162,6 +166,18 @@ builder.WebHost.ConfigureKestrel(k =>
                 https.ClientCertificateValidation = (client, _, _) => family!.ResolveClient(client) is not null;
             });
         });
+    if (config.DocumentAnswers is { } documentListener)
+        k.Listen(System.Net.IPAddress.Parse(documentListener.ListenAddress), documentListener.Port, options =>
+        {
+            options.Protocols = HttpProtocols.Http1;
+            options.UseHttps(https =>
+            {
+                https.ServerCertificate = documentCertificate!;
+                https.HandshakeTimeout = TimeSpan.FromSeconds(2);
+                https.ClientCertificateMode = ClientCertificateMode.RequireCertificate;
+                https.ClientCertificateValidation = (client, _, _) => documents!.AllowsClient(client);
+            });
+        });
     k.ListenUnixSocket(config.SocketPath, listen =>
     {
         listen.Protocols = HttpProtocols.Http1;
@@ -196,6 +212,11 @@ async Task<string> ReadNodeBody(HttpContext context, CancellationToken cancellat
 }
 app.Use(async (context, next) =>
 {
+    if (documents is not null && context.Connection.LocalPort == config.DocumentAnswers!.Port)
+    {
+        await DocumentAnswerEndpoint.Handle(context, documents, CompleteDocumentAnswer);
+        return;
+    }
     if (family is not null && context.Connection.LocalPort == config.FamilySynthesis!.Port)
     {
         await FamilySynthesisEndpoint.Handle(context, family, CompleteFamilySelection);
@@ -384,9 +405,41 @@ async Task<FamilySynthesisResult> CompleteFamilySelection(FamilySynthesisRequest
     finally { ledger.Close(run.ExecutionId, principal.Name); }
 }
 
+async Task<DocumentAnswerResult> CompleteDocumentAnswer(DocumentAnswerRequest request, Func<bool> stillAllowed, CancellationToken ct)
+{
+    var definition = manifests["shepherd"];
+    var profile = config.InferenceProfiles[definition.InferenceProfile];
+    if (!DocumentAnswers.ApprovedProfile(profile) || collaboration?.BlocksStandalone(definition.Name) == true)
+        throw new InvalidOperationException("Document answer inference unavailable.");
+
+    var principal = new Principal(uint.MaxValue, DocumentAnswers.PrincipalName, "service", [], []);
+    var outputLimit = Math.Min(DocumentAnswers.ModelOutputTokens,
+        definition.Budgets.MaxOutputTokens ?? DocumentAnswers.ModelOutputTokens);
+    var body = DocumentAnswers.BuildPrompt(request, outputLimit);
+    body["model"] = profile.Model;
+    var content = body.ToJsonString(DocumentAnswers.ModelJson);
+    var requestBytes = Encoding.UTF8.GetByteCount(content);
+    if (requestBytes > definition.Budgets.MaxInputBytes) throw new InvalidDataException("Document answer input exceeds limit.");
+    var reservation = requestBytes + outputLimit;
+    var deadline = DateTimeOffset.UtcNow.AddSeconds(15);
+    var run = ledger.Begin(principal, definition, "document-answer-" + request.RequestId.ToString("N"),
+        request.ExpiresAtUtc < deadline ? request.ExpiresAtUtc : deadline);
+    try
+    {
+        store.Audit(principal.Name, run.ExecutionId, "document.answer", Decision.Allowed,
+            "document-answer-admitted", request.RequestId.ToString("N"));
+        if (!ledger.Charge(run.ExecutionId, principal, definition, model: true, tokens: reservation))
+            throw new InvalidOperationException("Document answer inference budget exhausted.");
+        var output = await CompleteInference(principal, definition, run, body, profile, null, reservation, 0, ct,
+            stillAllowed, content, DocumentAnswers.ModelResponseBytes);
+        return DocumentAnswers.Project(request, output, run.ExecutionId, profile.Model);
+    }
+    finally { ledger.Close(run.ExecutionId, principal.Name); }
+}
+
 async Task<string> CompleteInference(Principal p, AgentDefinition a, RunTicket run, JsonObject body,
     InferenceProfile profile, PackModelCycle? liveCycle, long reservation, int maxRetries, CancellationToken requestAborted,
-    Func<bool>? stillAllowed = null)
+    Func<bool>? stillAllowed = null, string? serializedBody = null, int responseBytes = 8 * 1024 * 1024)
 {
     var runId = run.ExecutionId;
     var remaining = run.Deadline - DateTimeOffset.UtcNow;
@@ -432,7 +485,7 @@ async Task<string> CompleteInference(Principal p, AgentDefinition a, RunTicket r
                 timeout.Token.ThrowIfCancellationRequested();
                 if (ledger.Get(runId, p.Name) is null)
                     throw new OperationCanceledException("Execution expired before inference dispatch.", timeout.Token);
-                using var req = new HttpRequestMessage(HttpMethod.Post, profile.Endpoint.TrimEnd('/') + "/chat/completions") { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
+                using var req = new HttpRequestMessage(HttpMethod.Post, profile.Endpoint.TrimEnd('/') + "/chat/completions") { Content = new StringContent(serializedBody ?? body.ToJsonString(), Encoding.UTF8, "application/json") };
                 if (profile.ApiKeyEnvironment is not null)
                 {
                     var key = Environment.GetEnvironmentVariable(profile.ApiKeyEnvironment) ?? throw new InvalidDataException("Inference credential unavailable.");
@@ -456,7 +509,7 @@ async Task<string> CompleteInference(Principal p, AgentDefinition a, RunTicket r
                 while (true)
                 {
                     int n = await stream.ReadAsync(buffer, timeout.Token); if (n == 0) break;
-                    if (bounded.Length + n > 8 * 1024 * 1024) throw new InvalidDataException("Inference response too large.");
+                    if (bounded.Length + n > responseBytes) throw new InvalidDataException("Inference response too large.");
                     bounded.Write(buffer, 0, n);
                 }
                 output = Encoding.UTF8.GetString(bounded.ToArray());
@@ -523,8 +576,11 @@ var nodeAuthority = config.NodeGateway is { } configuredNode
 var familyAuthority = config.FamilySynthesis is { } configuredFamily
     ? new UriBuilder("https", System.Net.IPAddress.Parse(configuredFamily.ListenAddress).ToString(), configuredFamily.Port)
         .Uri.GetLeftPart(UriPartial.Authority) : null;
+var documentAuthority = config.DocumentAnswers is { } configuredDocuments
+    ? new UriBuilder("https", System.Net.IPAddress.Parse(configuredDocuments.ListenAddress).ToString(), configuredDocuments.Port)
+        .Uri.GetLeftPart(UriPartial.Authority) : null;
 if (app.Urls.Any(url => !url.StartsWith("http://unix:", StringComparison.Ordinal) &&
-    url != "http://" + operatorHost + ":17640" && url != nodeAuthority && url != familyAuthority))
+    url != "http://" + operatorHost + ":17640" && url != nodeAuthority && url != familyAuthority && url != documentAuthority))
     throw new InvalidOperationException("Unexpected listener.");
 if (OperatingSystem.IsLinux()) File.SetUnixFileMode(config.SocketPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite);
 await app.WaitForShutdownAsync();

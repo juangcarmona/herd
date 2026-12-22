@@ -85,6 +85,15 @@ public static partial class Configuration
                 throw new InvalidDataException("Family synthesis requires a dedicated port and a loopback Shepherd profile.");
             FamilySynthesis.ValidateConfiguration(family);
         }
+        if (c.DocumentAnswers is { } documents)
+        {
+            if (documents.Port == c.NodeGateway?.Port || documents.Port == c.FamilySynthesis?.Port ||
+                c.Principals.Any(p => p.Name == DocumentAnswers.PrincipalName) ||
+                !c.Principals.Any(p => p.Name == "shepherd" && p.Kind == "agent") ||
+                !DocumentAnswers.ApprovedProfile(c.InferenceProfiles["local"]))
+                throw new InvalidDataException("Document answers require a dedicated loopback listener and the local qwen4-ninfer profile.");
+            DocumentAnswers.ValidateConfiguration(documents);
+        }
         TelemetryReads.Validate(c.TelemetryQuery);
     }
 }

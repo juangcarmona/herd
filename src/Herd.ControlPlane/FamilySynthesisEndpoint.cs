@@ -2,6 +2,7 @@ using Herd.Contracts;
 using Herd.Core;
 using System.Text;
 using System.Text.Json;
+using static EvidenceHttp;
 
 internal static class FamilySynthesisEndpoint
 {
@@ -32,7 +33,7 @@ internal static class FamilySynthesisEndpoint
             }
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
             timeout.CancelAfter(TimeSpan.FromSeconds(2));
-            var body = await ReadBody(context.Request, timeout.Token);
+            var body = await ReadBody(context.Request, FamilySynthesis.RequestBytes, timeout.Token);
             if (body is null)
             {
                 await Error(context, 413, "request-too-large");
@@ -98,26 +99,5 @@ internal static class FamilySynthesisEndpoint
         { await Error(context, 408, "request-timeout"); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         { await Error(context, 503, "gateway-unavailable"); }
-    }
-
-    private static async Task<string?> ReadBody(HttpRequest request, CancellationToken ct)
-    {
-        if (request.ContentLength > FamilySynthesis.RequestBytes) return null;
-        var buffer = new byte[FamilySynthesis.RequestBytes + 1];
-        int offset = 0;
-        while (offset < buffer.Length)
-        {
-            int read = await request.Body.ReadAsync(buffer.AsMemory(offset), ct);
-            if (read == 0) return new UTF8Encoding(false, true).GetString(buffer, 0, offset);
-            offset += read;
-        }
-        return null;
-    }
-
-    private static Task Error(HttpContext context, int status, string code)
-    {
-        if (context.RequestAborted.IsCancellationRequested || context.Response.HasStarted) return Task.CompletedTask;
-        context.Response.StatusCode = status;
-        return context.Response.WriteAsJsonAsync(new { code }, Wire.Json, context.RequestAborted);
     }
 }
