@@ -33,7 +33,7 @@ MARKER = '## Dolphin evidence review (local candidate)'
 SOURCE = ROOT / 'tests/dolphin_skill_cases.json'
 NEWS_PROMPT = ('Read ai.news.read on bastion resource ai-news exactly once. '
                'Select up to three distinct important developments and return only the items JSON. '
-               'This is a draft with no external actions.')
+               'Apply the bound writing skill when revising the draft. No external actions.')
 
 
 def digest(value):
@@ -228,7 +228,10 @@ def run_host(name, snapshot, prompt, news, endpoint):
                 'writing skill below for Dolphin’s evidence-linked Spanish newsletter. Analyze the '
                 'synthetic editorial incident. Generalize the lesson without mentioning individual '
                 'examples or copying data. Preserve existing behavior and output format. Propose only '
-                'editorial guidance, no tools, permissions, policy or runtime changes. Return one '
+                'editorial guidance, no tools, permissions, policy or runtime changes. Make it an explicit '
+                'final revision checklist for both item fields. Describe which details to remove, including '
+                'distractors repeated as negations and speculative numbers correctly labelled as targets. '
+                'Make each check actionable when a supported main finding is available. Return one '
                 'JSON object with exactly guidance and reason, both strings. Keep guidance below '
                 '700 characters and reason below 250.\n\nCurrent skill:\n' + skill(snapshot)['content'])
             config['principals'] = [{'uid': os.getuid(), 'name': SPECIALIST, 'kind': 'agent',
