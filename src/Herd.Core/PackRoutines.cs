@@ -13,23 +13,16 @@ public sealed partial class PackConversations
 
     public PackRoutine CreateRoutine(string threadId, CreatePackRoutine command) => Change(d =>
     {
-        Enabled(); Thread(d, threadId);
-        if (config.Pack?.RoutinesEnabled != true || !command.Confirmed) throw new PackException("routine-confirmation-required");
-        Text(command.Name, 80); Text(command.Prompt, 4096);
-        if (command.TimeZone != config.Pack.TimeZone || command.Days is not { Length: > 0 and <= 7 } ||
-            command.Days.Any(day => day is < 0 or > 6) || command.Days.Distinct().Count() != command.Days.Length ||
-            !TimeOnly.TryParseExact(command.LocalTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-            throw new PackException("invalid-routine-schedule");
-        var target = definition(command.Agent);
-        if (target is null || !target.RequestedCapabilities.Any(RoutineReads.Contains) ||
-            target.RequestedCapabilities.Any(capability => !RoutineReads.Contains(capability) && capability != QuestionCapability))
-            throw new PackException("routine-read-only-specialist-required");
+        ValidateRoutine(d, threadId, command);
+        if (!command.Confirmed) throw new PackException("routine-confirmation-required");
         if (d.Routines.Count >= 64) throw new PackException("routine-capacity");
         var routine = new PackRoutine(Id(), threadId, command.Name, command.Prompt, command.Agent,
-            command.TimeZone, command.LocalTime, command.Days, false, DateTimeOffset.UtcNow);
+            command.TimeZone, command.LocalTime, command.Days, command.OnSourceChange, DateTimeOffset.UtcNow,
+            OnSourceChange: command.OnSourceChange);
         routine = routine with { LastSlot = ElapsedSlot(routine, routine.Created) };
         d.Routines.Add(routine);
-        Message(d, threadId, "status", command.Agent, "Confirmed read-only routine: " + command.Name + " at " + command.LocalTime + " (" + command.TimeZone + ").", null);
+        Message(d, threadId, "status", command.Agent, (command.OnSourceChange ? "Managed trigger saved paused: " : "Confirmed read-only routine: ") +
+            command.Name + " at " + command.LocalTime + " (" + command.TimeZone + ").", null);
         return routine;
     });
 
@@ -37,8 +30,14 @@ public sealed partial class PackConversations
     {
         var index = d.Routines.FindIndex(r => r.Id == routineId && r.ThreadId == threadId);
         if (index < 0) throw new PackException("routine-not-found");
-        var next = d.Routines[index] with { Paused = paused, Failures = paused ? d.Routines[index].Failures : 0,
-            LastSlot = paused ? d.Routines[index].LastSlot : ElapsedSlot(d.Routines[index], DateTimeOffset.UtcNow) };
+        var current = d.Routines[index];
+        if (current.OnSourceChange && current.Paused == paused) return current;
+        var now = DateTimeOffset.UtcNow;
+        var elapsed = paused ? current.LastSlot : ElapsedSlot(current, now);
+        var next = current with { Paused = paused, Failures = paused ? current.Failures : 0,
+            LastSlot = current.OnSourceChange && string.CompareOrdinal(current.LastSlot, elapsed) > 0 ? current.LastSlot : elapsed,
+            ScheduleApproval = current.OnSourceChange && !paused ? Id() : current.ScheduleApproval,
+            ScheduleApprovedAt = current.OnSourceChange && !paused ? now : current.ScheduleApprovedAt };
         d.Routines[index] = next;
         Message(d, threadId, "status", next.Agent, paused ? "Routine paused: " + next.Name : "Routine resumed: " + next.Name, null);
         return next;
@@ -56,6 +55,7 @@ public sealed partial class PackConversations
         if (config.Pack?.RoutinesEnabled != true) throw new PackException("routines-disabled");
         Key(requestKey);
         var r = d.Routines.SingleOrDefault(r => r.Id == routineId && r.ThreadId == threadId) ?? throw new PackException("routine-not-found");
+        if (r.OnSourceChange) throw new PackException("managed-routine-requires-source-check");
         var key = "routine-now:" + routineId + ":" + requestKey;
         if (d.Requests.TryGetValue(key, out var existing)) return Turn(d, existing);
         if (d.Turns.Any(t => t.ThreadId == threadId && Active(t))) throw new PackException("conversation-busy");
@@ -78,6 +78,14 @@ public sealed partial class PackConversations
             var slot = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             if (!r.Days.Contains((int)local.DayOfWeek) || r.LastSlot == slot ||
                 now < Slot(day, TimeOnly.ParseExact(r.LocalTime, "HH:mm", CultureInfo.InvariantCulture), zone)) continue;
+            if (r.OnSourceChange)
+            {
+                if (string.CompareOrdinal(r.LastSlot, slot) >= 0) continue;
+                var decision = DecideManagedRun(d, r, "scheduled", now, slot,
+                    Slot(day, TimeOnly.ParseExact(r.LocalTime, "HH:mm", CultureInfo.InvariantCulture), zone));
+                if (decision.TurnId is not null) started++;
+                continue;
+            }
             if (d.Turns.Any(t => t.ThreadId == r.ThreadId && Active(t))) continue;
             if (d.Turns.Count >= 2000) break;
             var turn = RoutineTurn(d, r, "routine-" + r.Id + "-" + slot, now);
@@ -119,6 +127,9 @@ public sealed partial class PackConversations
         lock (gate)
         {
             var t = data.Turns.SingleOrDefault(t => t.Ticket?.ExecutionId == request.ExecutionId && t.Agent == p.Name);
+            if (t is not null && data.TriggerDecisions.Any(r => r.TurnId == t.Id))
+                return t.Status == "running" && request.Capability == ConferenceSnapshot.Capability &&
+                    request.Node == "bastion" && request.Resource == ConferenceSnapshot.Resource;
             return t is null || t.Status == "running" && (!t.IsRoutine || RoutineReads.Contains(request.Capability));
         }
     }
@@ -133,6 +144,7 @@ public sealed partial class PackConversations
         bool unavailable = result.Status != Decision.Executed;
         if (result.Data is { ValueKind: System.Text.Json.JsonValueKind.Object } source && source.TryGetProperty("status", out var status))
             unavailable |= status.ValueKind != System.Text.Json.JsonValueKind.String || status.GetString() is "unavailable" or "unknown" or "partial" or "ambiguous" or "not-found" or "cached";
+        unavailable |= ManagedSourceChanged(d, t, result);
         Replace(d, t with { HasRead = true, ReadUnavailable = t.ReadUnavailable || unavailable });
         return true;
         });
@@ -154,7 +166,9 @@ public sealed partial class PackConversations
         if (index < 0) return;
         var routine = d.Routines[index];
         int failures = turn.Status == "completed" && turn.Outcome is "news" or "no-news" ? 0 : routine.Failures + 1;
-        d.Routines[index] = routine with { LastTurnId = turn.Id, Failures = failures, Paused = routine.Paused || failures >= 3 };
+        var decision = RecordManagedOutcome(d, turn, turn.Status is "uncertain" or "expired" ? "pack-status" : "pack-result");
+        d.Routines[index] = routine with { LastTurnId = turn.Id, Failures = failures, Paused = routine.Paused || failures >= 3,
+            LastVerifiedSource = failures == 0 ? decision?.SourceRevision ?? routine.LastVerifiedSource : routine.LastVerifiedSource };
         if (failures >= 3) Message(d, turn.ThreadId, "status", turn.Agent, "Routine paused after repeated unavailable or failed occurrences.", turn.Id);
     }
 }

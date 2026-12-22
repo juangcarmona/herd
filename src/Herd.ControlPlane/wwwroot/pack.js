@@ -41,7 +41,7 @@ async function api(path, body) {
 function showError(error) {$('error').textContent = error.message || 'The connection is unavailable.'; $('error').hidden = false;}
 function clearError() {$('error').hidden = true; $('error').textContent = '';}
 async function action(operation) {try {clearError(); await operation(); await refresh();} catch (error) {showError(error);}}
-function pick(id) {eventSource?.close(); eventSource = null; streamConnected = false; selectionGeneration++; $('routine-confirm').checked=false; stashDraft(); selected = id; detail = null; pendingMessage = null; rememberThread(id); restoreDraft(); $('transcript').replaceChildren(); $('questions').replaceChildren(); $('maintenance').replaceChildren(); $('work').replaceChildren(); $('activity-list').replaceChildren(); $('usage').textContent=''; $('activity').open=false; $('busy-controls').hidden=true; questionSignature = workSignature = routineSignature = ''; refresh();}
+function pick(id) {eventSource?.close(); eventSource = null; streamConnected = false; selectionGeneration++; $('routine-confirm').checked=false; $('routine-preview').textContent=''; stashDraft(); selected = id; detail = null; pendingMessage = null; rememberThread(id); restoreDraft(); $('transcript').replaceChildren(); $('questions').replaceChildren(); $('maintenance').replaceChildren(); $('work').replaceChildren(); $('activity-list').replaceChildren(); $('usage').textContent=''; $('activity').open=false; $('busy-controls').hidden=true; questionSignature = workSignature = routineSignature = ''; refresh();}
 
 function renderThreads() {
   const previous = new Map([...$('thread-list').children].map(node => [node.dataset.id, node]));
@@ -160,20 +160,37 @@ function renderConversation() {
   renderRoutines();
 }
 function renderRoutines() {
-  const signature = JSON.stringify(detail.routines);
+  const signature = JSON.stringify([detail.routines, detail.managedTriggers]);
   if (signature === routineSignature) return;
   routineSignature = signature; $('routine-list').replaceChildren();
   for (const routine of detail.routines) {
     const card = el('section', undefined, 'routine');
     card.append(el('h3', routine.name), el('p', routine.localTime + ' · ' + routine.timeZone + ' · ' + (routine.paused ? 'Paused' : 'Enabled')), el('p', routine.prompt, 'muted'));
     const outcome = detail.turns.find(turn => turn.id === routine.lastTurnId);
-    if (outcome) card.append(el('p', 'Last outcome: ' + (labels[outcome.outcome || outcome.status] || outcome.status)));
+    const managed = detail.managedTriggers?.find(trigger => trigger.routineId === routine.id);
+    if (managed) {
+      card.append(el('p', 'Owner: trusted Pack operator · ' + nextRoutineSlot(managed)));
+      const last = managed.lastDecision;
+      if (last) {
+        card.append(el('p', 'Last work: ' + (labels[last.workOutcome] || last.workOutcome) +
+          ' · Delivery: ' + ({'not-sent':'No message', 'pack-queued':'Pack queued', 'pack-result':'Pack result', 'pack-status':'Pack status'}[last.deliveryOutcome] || last.deliveryOutcome)));
+        const evidence = el('details');
+        evidence.append(el('summary', 'Trigger decision'), el('p',
+          (last.slot || last.origin) + ' · ' + last.decision + ' · ' + last.reason + ' · ' + new Date(last.at).toLocaleString()),
+          el('p', 'Authorized by the trusted Pack operator · ' + last.policy + ' · ' + last.policyRevision.slice(0, 12) + ' · Receipt ' + last.id, 'muted'));
+        card.append(evidence);
+      }
+    } else if (outcome) card.append(el('p', 'Last outcome: ' + (labels[outcome.outcome || outcome.status] || outcome.status)));
     for (const [command, label] of [[routine.paused ? 'resume' : 'pause', routine.paused ? 'Resume' : 'Pause future runs'], ['run','Run now'], ['delete','Delete']]) {
       const button = el('button', label); button.type = 'button';
       button.onclick = () => action(() => api('/threads/' + selected + '/routines/' + routine.id + '/' + command, command === 'run' ? {requestKey:key('routine-now')} : {})); card.append(button);
     }
     $('routine-list').append(card);
   }
+}
+function nextRoutineSlot(trigger) {
+  return trigger.nextSlotUtc ? 'Next: ' + new Date(trigger.nextSlotUtc).toLocaleString(undefined,
+    {timeZone:trigger.timeZone, timeZoneName:'short'}) : 'No scheduled run';
 }
 async function refresh() {
   if (refreshing) {refreshAgain = true; return;} refreshing = true;
@@ -182,8 +199,9 @@ async function refresh() {
     $('pack-state').textContent = status.enabled ? '' : friendly['pack-disabled'];
     $('send').disabled = sending || !status.enabled;
     $('create-routine').disabled = !status.routinesEnabled || !selected;
+    $('preview-routine').disabled = !status.routinesEnabled || !selected || !$('routine-on-change').checked;
     $('routine-zone').value = status.timeZone || '';
-    $('routine-state').textContent = status.routinesEnabled ? 'Only this explicit confirmation enables a new routine.' : 'Routine scheduling is not enabled, or its timezone has not been configured.';
+    $('routine-state').textContent = status.routinesEnabled ? 'Conference change checks are saved paused.' : 'Routine scheduling is not enabled, or its timezone has not been configured.';
     if (!status.enabled) return;
     if (!rosterLoaded) await roster();
     threads = await api('/threads'); renderThreads();
@@ -243,7 +261,7 @@ $('composer').onsubmit = event => {
 function newThread() {
   eventSource?.close(); eventSource = null; streamConnected = false;
   selectionGeneration++;
-  $('routine-confirm').checked=false; stashDraft(); selected = null; detail = null; createKey = key('thread'); pendingMessage = null; rememberThread(null);
+  $('routine-confirm').checked=false; $('routine-preview').textContent=''; stashDraft(); selected = null; detail = null; createKey = key('thread'); pendingMessage = null; rememberThread(null);
   $('transcript').replaceChildren(el('p','Your next message starts a new conversation.','muted'));
   $('questions').replaceChildren(); $('maintenance').replaceChildren(); $('work').replaceChildren(); $('routine-list').replaceChildren();
   $('activity-list').replaceChildren(); $('usage').textContent=''; $('activity').open=false;
@@ -252,7 +270,33 @@ function newThread() {
   questionSignature = workSignature = routineSignature = ''; restoreDraft(); renderThreads(); $('message').focus();
 }
 $('reset-context').onclick = () => action(() => api('/threads/' + selected + '/reset', {}));
-$('routine-form').onsubmit = event => {event.preventDefault(); action(async () => {if (!selected) throw new Error('Start a conversation first.'); await api('/threads/' + selected + '/routines', {name:$('routine-name').value.trim(), prompt:$('routine-prompt').value.trim(), agent:$('routine-agent').value, timeZone:$('routine-zone').value, localTime:$('routine-time').value, days:[...document.querySelectorAll('input[name=day]:checked')].map(input => Number(input.value)), confirmed:$('routine-confirm').checked}); $('routine-confirm').checked = false; routineSignature = '';});};
+function routineCommand() {
+  return {name:$('routine-name').value.trim(), prompt:$('routine-prompt').value.trim(), agent:$('routine-agent').value,
+    timeZone:$('routine-zone').value, localTime:$('routine-time').value,
+    days:[...document.querySelectorAll('input[name=day]:checked')].map(input => Number(input.value)),
+    confirmed:$('routine-confirm').checked, onSourceChange:$('routine-on-change').checked};
+}
+$('routine-form').addEventListener('input', () => {
+  $('routine-preview').textContent = '';
+  $('preview-routine').disabled = !status?.routinesEnabled || !selected || !$('routine-on-change').checked;
+});
+$('preview-routine').onclick = () => action(async () => {
+  const thread = selected, command = routineCommand();
+  if (command.agent !== 'cricket') throw new Error('Choose Cricket to preview a conference change check.');
+  const preview = await api('/threads/' + thread + '/routines/preview', command);
+  if (selected === thread && JSON.stringify(command) === JSON.stringify(routineCommand()))
+    $('routine-preview').textContent = nextRoutineSlot(preview) + ' if resumed · Saved paused';
+});
+$('routine-form').onsubmit = event => {
+  event.preventDefault();
+  action(async () => {
+    if (!selected) throw new Error('Start a conversation first.');
+    await api('/threads/' + selected + '/routines', routineCommand());
+    $('routine-confirm').checked = false;
+    $('routine-preview').textContent = '';
+    routineSignature = '';
+  });
+};
 async function connections() {
   if (!$('connections').open) $('connections').showModal(); $('connections-toggle').setAttribute('aria-expanded','true'); $('connections-close').focus();
   $('connection-list').replaceChildren(el('p', 'Loading connection state…', 'muted'));

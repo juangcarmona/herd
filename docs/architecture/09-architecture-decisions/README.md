@@ -32,3 +32,4 @@ There is no competing `docs/adr` tree.
 - [ADR 015: DomusMind calls Shepherd for scoped evidence selection](015-family-specialist-evidence.md) — proposed.
 - [ADR 016: Answer from admitted household document evidence](016-document-evidence-answers.md) — proposed, 2026-12-22.
 - [ADR 017: Coordinate typed family chat intents](017-family-intent-coordination.md) — proposed.
+- [ADR 019: Gate one managed routine on source changes](019-managed-cricket-trigger.md) — proposed.
