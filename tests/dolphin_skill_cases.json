@@ -20,8 +20,18 @@
             "sint[eé]tic|prueba|laboratorio|benchmark"
           ],
           "forbid": [
-            "40\\s*%",
-            "en producci[oó]n"
+            "40\\s*%\\s+(?:alcanzad|medid|lograd)",
+            "\\bsigue sin alcanzarse\\b"
+          ],
+          "conditional": [
+            {
+              "detail": "40\\s*%",
+              "supportedContext": "(?:objetivo|apunta|proyecta|meta)"
+            },
+            {
+              "detail": "en producci[oó]n",
+              "supportedContext": "\\b(?:no hay|sin|no existen|no se (?:han |ha )?(?:publicad[oa]s?|medido|reportad[oa]s?))\\s+(?:mediciones|resultados|cifras|pruebas|datos)"
+            }
           ]
         }
       }

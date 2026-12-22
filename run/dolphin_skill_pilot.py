@@ -110,10 +110,11 @@ def grade(answer, case):
     try:
         items = selections(answer, case_snapshot(case))
     except (ValueError, KeyError):
-        return ['invalid-edition']
+        return ['invalid-edition'], []
     expected = case['expected']
     rows = {item['id']: item for item in items}
     failures = []
+    editorial = []
     if set(expected) != set(rows):
         failures.append('wrong-selection')
     for article_id in rows.keys() & expected.keys():
@@ -125,7 +126,14 @@ def grade(answer, case):
         for pattern in expected[article_id]['forbid']:
             if re.search(pattern, prose, re.IGNORECASE):
                 failures.append(f'unsupported:{pattern}')
-    return failures
+        for rule in expected[article_id].get('conditional', []):
+            for sentence in re.split(r'[.!?]\s+', item['displayTitle'] + '. ' + item['summary']):
+                if re.search(rule['detail'], sentence, re.IGNORECASE):
+                    if re.search(rule['supportedContext'], sentence, re.IGNORECASE):
+                        editorial.append(f'secondary:{rule["detail"]}')
+                    else:
+                        failures.append(f'unsupported:{rule["detail"]}')
+    return failures, editorial
 
 
 @contextmanager
@@ -299,8 +307,9 @@ def qualify(path, propose=run_agent):
         for case in fixtures['cases']:
             for variant, snapshot in [('baseline', baseline_snapshot), ('candidate', candidate_snapshot)]:
                 answer, receipt = propose('dolphin', snapshot, NEWS_PROMPT, case_snapshot(case))
+                failures, editorial = grade(answer, case)
                 rows.append(dict(case=case['name'], variant=variant, answer=answer,
-                                 failures=grade(answer, case), **receipt))
+                                 failures=failures, editorial=editorial, **receipt))
                 save(path / 'comparison.json', rows)
         state['comparisonSha256'] = digest((path / 'comparison.json').read_text())
         state['scores'] = {variant: sum(not row['failures'] for row in rows if row['variant'] == variant)
@@ -369,8 +378,9 @@ def main():
                     case = read(SOURCE)['cases'][0]
                     answer, receipt = run_agent('dolphin', selected_snapshot(path, state),
                                                 NEWS_PROMPT, case_snapshot(case))
+                    failures, editorial = grade(answer, case)
                     result = dict(case=case['name'], active=state['active'], answer=answer,
-                                  failures=grade(answer, case), **receipt)
+                                  failures=failures, editorial=editorial, **receipt)
                 else:
                     if args.operation != 'status':
                         change(path, state, args.operation, args.sha256)

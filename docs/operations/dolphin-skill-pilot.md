@@ -8,7 +8,8 @@ news snapshot. There is no collector, publication path or production activation.
 
 The comparison uses the pinned and candidate skill with the same model and news
 cases. The specialist sees the editorial incident, while the separate fixtures
-score expected facts, exact source selection and exclusion of irrelevant claims.
+score expected facts, exact source selection and unsupported claims. Correctly
+qualified secondary facts are reported separately as editorial findings.
 The pilot records outputs, timings, provider finish reasons and the admitted
 skill digests. Qualification requires the candidate to pass every case. A tied
 score means the exercise did not demonstrate a measurable improvement.

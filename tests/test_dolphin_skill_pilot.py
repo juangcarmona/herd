@@ -66,11 +66,13 @@ class DolphinSkillPilot(unittest.TestCase):
                 'summary': 'La prueba sintética mide la latencia de despacho.'}
         def grade():
             return pilot.grade(json.dumps({'items': [item]}), case)
-        self.assertEqual(grade(), [])
+        self.assertEqual(grade(), ([], []))
         item['summary'] += ' El objetivo es 40%.'
-        self.assertIn('unsupported:40\\s*%', grade())
+        self.assertEqual(grade(), ([], ['secondary:40\\s*%']))
+        item['summary'] = 'Cedar obtuvo una mejora del 40% en producción.'
+        self.assertIn('unsupported:40\\s*%', grade()[0])
         item['id'] = 'z' * 20
-        self.assertEqual(grade(), ['invalid-edition'])
+        self.assertEqual(grade(), (['invalid-edition'], []))
 
 
 if __name__ == '__main__':
