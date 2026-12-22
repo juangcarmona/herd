@@ -53,3 +53,7 @@ storage/capacity failure before question acceptance prevents inference. Restart
 marks interrupted public queries uncertain and does not replay them. Individual
 and collaborative history are merged only in the trusted-LAN operator read view;
 this projection grants no execution, model or infrastructure capability.
+
+## Proposed document answers
+
+- [Household document evidence answers](document-evidence-answers.md)

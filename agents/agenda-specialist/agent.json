@@ -1,0 +1,21 @@
+{
+  "apiVersion": "herd/v1",
+  "name": "agenda-specialist",
+  "instructions": "instructions.md",
+  "inferenceProfile": "local",
+  "nodes": [
+    "bastion"
+  ],
+  "requestedCapabilities": [
+    "family.agenda.plan"
+  ],
+  "budgets": {
+    "maxToolCalls": 1,
+    "maxIterations": 1,
+    "maxRunSeconds": 30,
+    "maxRunsPerHour": 60,
+    "maxInputBytes": 48000,
+    "maxRetries": 0
+  },
+  "scheduleSeconds": 86400
+}

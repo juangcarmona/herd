@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Connections.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.Server.Kestrel.Https;
 using System.Net.Http.Headers;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -38,6 +39,9 @@ if (args is ["--render-timers", var output])
     }
     Console.WriteLine("Rendered timer drop-ins; nothing installed or started."); return;
 }
+var telemetryName = Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME");
+if (string.IsNullOrWhiteSpace(telemetryName)) telemetryName = "herd-control-plane";
+else if (telemetryName.Any(char.IsControl)) throw new InvalidDataException("OTEL_SERVICE_NAME contains control characters.");
 using var store = new StateStore(config.StateDirectory);
 await GatewaySocket.RemoveStaleAsync(config.SocketPath);
 var ledger = new ExecutionLedger(store);
@@ -47,6 +51,31 @@ var taskHistory = new TaskHistory(store, ledger, telemetry);
 var pack = config.Pack?.Enabled == true ? new PackConversations(store, ledger, config, name => manifests.GetValueOrDefault(name), telemetry) : null;
 var nodeReads = config.NodeGateway is null ? null : new NodeReadCoordinator(config.NodeGateway);
 var gateway = new Gateway(store, ledger, new ReadOnlyAdapters(config), config, nodeReads, telemetry);
+var family = config.FamilySynthesis is { } familyConfig ? new FamilySynthesis(familyConfig, store) : null;
+using var familyCertificate = config.FamilySynthesis is { } familyTls
+    ? X509Certificate2.CreateFromPemFile(familyTls.CertificateFile, familyTls.PrivateKeyFile) : null;
+var documents = config.DocumentAnswers is { } documentConfig ? new DocumentAnswers(documentConfig, store) : null;
+var owlContext = config.DocumentAnswers?.EnableOwlCoordination == true ? new OwlContextStore(store) : null;
+var owlRoles = owlContext is null ? null : new Dictionary<string, (AgentDefinition Definition, string Animal, string Instructions)>
+{
+    [OwlCoordinator.Owl] = LoadOwlRole("family-owl", "owl", "family.coordinate"),
+    [OwlCoordinator.Agenda] = LoadOwlRole("agenda-specialist", "rooster", "family.agenda.plan"),
+    [OwlCoordinator.Shopping] = LoadOwlRole("shopping-specialist", "squirrel", "family.shopping.plan"),
+};
+
+(AgentDefinition Definition, string Animal, string Instructions) LoadOwlRole(string name, string animal, string capability)
+{
+    var directory = Path.Combine(config.AgentsDirectory, name);
+    var definition = Configuration.Agent(Path.Combine(directory, "agent.json"), config);
+    if (definition.Name != name || definition.InferenceProfile != "local" ||
+        !definition.RequestedCapabilities.SequenceEqual([capability]) || definition.Skills is not null ||
+        !manifests.ContainsKey("shepherd") || !DocumentAnswers.ApprovedProfile(config.InferenceProfiles["local"]))
+        throw new InvalidDataException("Invalid bounded family coordination role.");
+    return (definition, animal, File.ReadAllText(Path.Combine(directory, definition.Instructions)));
+}
+
+using var documentCertificate = config.DocumentAnswers is { } documentTls
+    ? X509Certificate2.CreateFromPemFile(documentTls.CertificateFile, documentTls.PrivateKeyFile) : null;
 var edges = new EdgeRegistry(store);
 await using var admission = new Admission(config.InferenceConcurrency, config.QueueCapacity);
 using var upstream = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
@@ -61,6 +90,8 @@ DateTimeOffset circuitUntil = DateTimeOffset.MinValue;
 var builder = WebApplication.CreateBuilder(Array.Empty<string>());
 var telemetryInstance = Guid.NewGuid().ToString("N");
 var telemetryVersion = typeof(SafeTelemetryLogProcessor).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+void ConfigureTelemetryResource(ResourceBuilder resource) =>
+    resource.AddService(telemetryName, "herd", telemetryVersion, serviceInstanceId: telemetryInstance);
 // The only server configuration is the validated operator document; no implicit TCP endpoints from appsettings/environment.
 builder.Configuration.Sources.Clear();
 // The SDK binds exporter settings through IConfiguration. Restore only OTEL
@@ -79,14 +110,18 @@ builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.W
 if (Environment.GetEnvironmentVariable("HERD_OTLP_LOGS") == "1")
     builder.Logging.AddOpenTelemetry(o =>
     {
-        o.SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("herd-control-plane", "herd", telemetryVersion, serviceInstanceId: telemetryInstance));
+        var resource = ResourceBuilder.CreateDefault();
+        ConfigureTelemetryResource(resource);
+        o.SetResourceBuilder(resource);
         o.AddProcessor(new SafeTelemetryLogProcessor());
         o.AddOtlpExporter();
     });
 builder.Services.AddHostedService(services => new PackRoutineScheduler(pack, services.GetRequiredService<ILogger<PackRoutineScheduler>>()));
-builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("herd-control-plane", "herd", telemetryVersion, serviceInstanceId: telemetryInstance))
+builder.Services.AddOpenTelemetry().ConfigureResource(ConfigureTelemetryResource)
     .WithTracing(t => t.AddSource("Herd.Platform").AddAspNetCoreInstrumentation(o =>
-        { o.Filter = context => context.Request.Path != HouseholdConnections.CallbackPath; o.RecordException = false; })
+        { o.Filter = context => context.Request.Path != HouseholdConnections.CallbackPath &&
+            context.Connection.LocalPort != config.FamilySynthesis?.Port &&
+            context.Connection.LocalPort != config.DocumentAnswers?.Port; o.RecordException = false; })
         .AddProcessor(new SafeTelemetryTraceProcessor()).AddOtlpExporter())
     .WithMetrics(m => m.AddMeter("Herd.Platform").AddOtlpExporter());
 builder.Services.AddRateLimiter(options =>
@@ -145,6 +180,30 @@ builder.WebHost.ConfigureKestrel(k =>
             });
         });
     }
+    if (config.FamilySynthesis is { } listener)
+        k.Listen(System.Net.IPAddress.Parse(listener.ListenAddress), listener.Port, options =>
+        {
+            options.Protocols = HttpProtocols.Http1;
+            options.UseHttps(https =>
+            {
+                https.ServerCertificate = familyCertificate!;
+                https.HandshakeTimeout = TimeSpan.FromSeconds(2);
+                https.ClientCertificateMode = ClientCertificateMode.RequireCertificate;
+                https.ClientCertificateValidation = (client, _, _) => family!.ResolveClient(client) is not null;
+            });
+        });
+    if (config.DocumentAnswers is { } documentListener)
+        k.Listen(System.Net.IPAddress.Parse(documentListener.ListenAddress), documentListener.Port, options =>
+        {
+            options.Protocols = HttpProtocols.Http1;
+            options.UseHttps(https =>
+            {
+                https.ServerCertificate = documentCertificate!;
+                https.HandshakeTimeout = TimeSpan.FromSeconds(2);
+                https.ClientCertificateMode = ClientCertificateMode.RequireCertificate;
+                https.ClientCertificateValidation = (client, _, _) => documents!.AllowsClient(client);
+            });
+        });
     k.ListenUnixSocket(config.SocketPath, listen =>
     {
         listen.Protocols = HttpProtocols.Http1;
@@ -179,6 +238,23 @@ async Task<string> ReadNodeBody(HttpContext context, CancellationToken cancellat
 }
 app.Use(async (context, next) =>
 {
+    if (documents is not null && context.Connection.LocalPort == config.DocumentAnswers!.Port)
+    {
+        if (context.Request.Path == DocumentSynopsis.Route)
+            await DocumentSynopsisEndpoint.Handle(context, documents, CompleteDocumentSynopsis);
+        else if (owlContext is not null && OwlEndpoint.Matches(context.Request.Path))
+            await OwlEndpoint.Handle(context, documents, owlContext, config.InferenceProfiles["local"], DispatchOwlRole);
+        else if (config.DocumentAnswers.EnableIntentPlanning && context.Request.Path == FamilyIntentEndpoint.Route)
+            await FamilyIntentEndpoint.Handle(context, documents, CompleteFamilyIntent);
+        else
+            await DocumentAnswerEndpoint.Handle(context, documents, CompleteDocumentAnswer);
+        return;
+    }
+    if (family is not null && context.Connection.LocalPort == config.FamilySynthesis!.Port)
+    {
+        await FamilySynthesisEndpoint.Handle(context, family, CompleteFamilySelection);
+        return;
+    }
     if (config.NodeGateway is { } nodeConfig && context.Connection.LocalPort == nodeConfig.Port)
     {
         try
@@ -320,21 +396,204 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
     var liveCycle = pack?.BeginModel(p, runId);
     body["temperature"] = 0.1; body["stream"] = liveCycle is not null;
     if (liveCycle is not null) body["stream_options"] = new JsonObject { ["include_usage"] = true };
-    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted, ledger.Cancellation(runId, p.Name));
-    deadline.CancelAfter(run.Deadline - DateTimeOffset.UtcNow);
+    var result = await CompleteInference(p, a, new RunTicket(run.Id, run.Deadline), body, profile, liveCycle, reservation, a.Budgets.MaxRetries, c.RequestAborted);
+    using var completion = JsonDocument.Parse(result);
+    var filtered = completion.RootElement.GetProperty("choices").EnumerateArray().Any(choice =>
+        choice.TryGetProperty("finish_reason", out var reason) && reason.GetString() == "content_filter");
+    return OutputLimited(completion.RootElement)
+        ? Results.Json(new { error = new { code = filtered ? "model-content-filter" : "model-output-limit",
+            message = filtered ? "The model response was withheld before completion." : "The model output was truncated before completion." } }, statusCode: 422)
+        : Results.Text(result, "application/json");
+});
+async Task<FamilySynthesisResult> CompleteFamilySelection(FamilySynthesisRequest request, Func<bool> stillAllowed, CancellationToken ct)
+{
+    var definition = manifests["shepherd"];
+    var profile = config.InferenceProfiles[definition.InferenceProfile];
+    if (!FamilySynthesis.IsLocalProfile(profile) || collaboration?.BlocksStandalone(definition.Name) == true)
+        throw new InvalidOperationException("Family inference unavailable.");
+
+    // Keep service executions out of the agent's own run namespace. Only the
+    // gateway can drive this ticket; the existing Shepherd queue and budgets apply.
+    var principal = new Principal(uint.MaxValue, FamilySynthesis.PrincipalName, "service", [], []);
+    var outputLimit = Math.Min(FamilySynthesis.ModelOutputTokens,
+        definition.Budgets.MaxOutputTokens ?? FamilySynthesis.ModelOutputTokens);
+    var body = FamilySynthesis.BuildPrompt(request, outputLimit);
+    body["model"] = profile.Model;
+    var requestBytes = Encoding.UTF8.GetByteCount(body.ToJsonString());
+    if (requestBytes > definition.Budgets.MaxInputBytes) throw new InvalidDataException("Family inference input exceeds limit.");
+    var reservation = requestBytes + outputLimit;
+    var deadline = DateTimeOffset.UtcNow.AddSeconds(20);
+    var expires = FamilySynthesis.ExpiresAt(request);
+    var run = ledger.Begin(principal, definition, "family-" + request.RequestId.ToString("N"),
+        expires < deadline ? expires : deadline);
+    try
+    {
+        store.Audit(principal.Name, run.ExecutionId, "family.synthesize", Decision.Allowed,
+            "family-selection-admitted", request.RequestId.ToString("N"));
+        if (!ledger.Charge(run.ExecutionId, principal, definition, model: true, tokens: reservation))
+            throw new InvalidOperationException("Family inference budget exhausted.");
+        var output = await CompleteInference(principal, definition, run, body, profile, null, reservation, 0, ct, stillAllowed);
+        return FamilySynthesis.Project(request, output, run.ExecutionId, profile.Model);
+    }
+    finally { ledger.Close(run.ExecutionId, principal.Name); }
+}
+
+async Task<DocumentSynopsisResult> CompleteDocumentSynopsis(DocumentSynopsisRequest request, Func<bool> stillAllowed, CancellationToken ct)
+{
+    var definition = manifests["shepherd"];
+    var profile = config.InferenceProfiles[definition.InferenceProfile];
+    if (!DocumentAnswers.ApprovedProfile(profile) || collaboration?.BlocksStandalone(definition.Name) == true)
+        throw new InvalidOperationException("Document synopsis inference unavailable.");
+    var principal = new Principal(uint.MaxValue, DocumentAnswers.PrincipalName, "service", [], []);
+    var limit = Math.Min(DocumentSynopsis.OutputTokens, definition.Budgets.MaxOutputTokens ?? DocumentSynopsis.OutputTokens);
+    var body = DocumentSynopsis.BuildPrompt(request, limit);
+    body["model"] = profile.Model;
+    var content = body.ToJsonString(DocumentAnswers.ModelJson);
+    var bytes = Encoding.UTF8.GetByteCount(content);
+    if (bytes > definition.Budgets.MaxInputBytes) throw new DocumentSynopsisBudgetException();
+    var reservation = bytes + limit;
+    var deadline = DateTimeOffset.UtcNow.AddSeconds(45);
+    var run = ledger.Begin(principal, definition, "document-synopsis-" + request.RequestId.ToString("N"),
+        request.ExpiresAtUtc < deadline ? request.ExpiresAtUtc : deadline);
+    try
+    {
+        store.Audit(principal.Name, run.ExecutionId, "document.synopsis", Decision.Allowed,
+            "document-synopsis-admitted", request.RequestId.ToString("N"));
+        if (!ledger.Charge(run.ExecutionId, principal, definition, model: true, tokens: reservation))
+            throw new InvalidOperationException("Document synopsis inference budget exhausted.");
+        var output = await CompleteInference(principal, definition, run, body, profile, null, reservation, 0, ct,
+            stillAllowed, content, 8192);
+        return DocumentSynopsis.Project(request, output, run.ExecutionId, profile.Model);
+    }
+    finally { ledger.Close(run.ExecutionId, principal.Name); }
+}
+
+async Task<DocumentAnswerResult> CompleteDocumentAnswer(DocumentAnswerRequest request, Func<bool> stillAllowed, CancellationToken ct)
+{
+    var definition = manifests["shepherd"];
+    var profile = config.InferenceProfiles[definition.InferenceProfile];
+    if (!DocumentAnswers.ApprovedProfile(profile) || collaboration?.BlocksStandalone(definition.Name) == true)
+        throw new InvalidOperationException("Document answer inference unavailable.");
+
+    var principal = new Principal(uint.MaxValue, DocumentAnswers.PrincipalName, "service", [], []);
+    var outputLimit = Math.Min(DocumentAnswers.ModelOutputTokens,
+        definition.Budgets.MaxOutputTokens ?? DocumentAnswers.ModelOutputTokens);
+    var body = DocumentAnswers.BuildPrompt(request, outputLimit);
+    body["model"] = profile.Model;
+    var content = body.ToJsonString(DocumentAnswers.ModelJson);
+    var requestBytes = Encoding.UTF8.GetByteCount(content);
+    if (requestBytes > definition.Budgets.MaxInputBytes) throw new InvalidDataException("Document answer input exceeds limit.");
+    var reservation = requestBytes + outputLimit;
+    var deadline = DateTimeOffset.UtcNow.AddSeconds(15);
+    var run = ledger.Begin(principal, definition, "document-answer-" + request.RequestId.ToString("N"),
+        request.ExpiresAtUtc < deadline ? request.ExpiresAtUtc : deadline);
+    try
+    {
+        store.Audit(principal.Name, run.ExecutionId, "document.answer", Decision.Allowed,
+            "document-answer-admitted", request.RequestId.ToString("N"));
+        if (!ledger.Charge(run.ExecutionId, principal, definition, model: true, tokens: reservation))
+            throw new InvalidOperationException("Document answer inference budget exhausted.");
+        var output = await CompleteInference(principal, definition, run, body, profile, null, reservation, 0, ct,
+            stillAllowed, content, DocumentAnswers.ModelResponseBytes);
+        return DocumentAnswers.Project(request, output, run.ExecutionId, profile.Model);
+    }
+    finally { ledger.Close(run.ExecutionId, principal.Name); }
+}
+
+async Task<FamilyIntentResult> CompleteFamilyIntent(FamilyIntentRequest request, Func<bool> stillAllowed, CancellationToken ct)
+{
+    var definition = manifests["shepherd"];
+    var profile = config.InferenceProfiles[definition.InferenceProfile];
+    if (collaboration?.BlocksStandalone(definition.Name) == true)
+        return new(request.TurnId, "unavailable", Code: "planner_unavailable");
+
+    // Share Shepherd's document workload budget. A separate name would grant another allowance.
+    var principal = new Principal(uint.MaxValue, DocumentAnswers.PrincipalName, "service", [], []);
+    var turn = new FamilyIntentTurn(request.TurnId, request.Text, request.HouseholdDate,
+        request.AllowedIntents.ToHashSet(StringComparer.Ordinal), request.HasCurrentShoppingList is true);
+    return await FamilyIntentPlanner.PlanAsync(turn, profile, async (body, limit) =>
+    {
+        var maximum = Math.Min(FamilyIntentPlanner.ModelOutputTokens,
+            definition.Budgets.MaxOutputTokens ?? FamilyIntentPlanner.ModelOutputTokens);
+        body["max_tokens"] = maximum;
+        var content = body.ToJsonString(DocumentAnswers.ModelJson);
+        var bytes = Encoding.UTF8.GetByteCount(content);
+        if (bytes > definition.Budgets.MaxInputBytes) throw new InvalidDataException("Family intent input exceeds limit.");
+        var reservation = bytes + maximum;
+        var run = ledger.Begin(principal, definition, "family-intent-" + request.TurnId.ToString("N"), request.ExpiresAtUtc);
+        try
+        {
+            store.Audit(principal.Name, run.ExecutionId, "family.intent", Decision.Allowed,
+                "family-intent-admitted", request.TurnId.ToString("N"));
+            if (!ledger.Charge(run.ExecutionId, principal, definition, model: true, tokens: reservation))
+                throw new InvalidOperationException("Family intent inference budget exhausted.");
+            return await CompleteInference(principal, definition, run, body, profile, null, reservation, 0, limit,
+                stillAllowed, content, FamilyIntentPlanner.ModelResponseBytes);
+        }
+        finally { ledger.Close(run.ExecutionId, principal.Name); }
+    }, ct);
+}
+
+async Task<(OwlRun, string)> DispatchOwlRole(OwlTurn turn, string scope, string role, string? parentExecutionId, JsonObject body,
+    Func<bool> stillAllowed, CancellationToken ct)
+{
+    if (!stillAllowed()) throw new UnauthorizedAccessException();
+    var worker = owlRoles![role];
+    var shared = manifests["shepherd"];
+    var profile = config.InferenceProfiles[worker.Definition.InferenceProfile];
+    // All roles and the legacy planner spend from the same existing workload allowance.
+    var definition = worker.Definition with { Budgets = shared.Budgets };
+    var principal = new Principal(uint.MaxValue, DocumentAnswers.PrincipalName, "service", [], []);
+    var messages = body["messages"]!.AsArray();
+    messages[0]!["content"] = worker.Instructions.Trim() + "\n" + messages[0]!["content"]!.GetValue<string>();
+    var maximum = Math.Min(body["max_tokens"]!.GetValue<int>(), shared.Budgets.MaxOutputTokens ?? 256);
+    body["max_tokens"] = maximum;
+    var content = body.ToJsonString(DocumentAnswers.ModelJson);
+    int input = Encoding.UTF8.GetByteCount(content);
+    if (input > shared.Budgets.MaxInputBytes) throw new InvalidDataException("Owl input exceeds limit.");
+    var reservation = input + maximum;
+    var eventId = "owl-" + StateStore.Digest($"{scope}/{turn.RequestId:N}/{role}")[..60].ToLowerInvariant();
+    var ticket = ledger.Begin(principal, definition, eventId, turn.ExpiresAtUtc);
+    var capability = worker.Definition.RequestedCapabilities[0];
+    try
+    {
+        store.Audit(principal.Name, ticket.ExecutionId, capability, Decision.Allowed,
+            "family-owl-role-admitted", turn.RequestId.ToString("N"));
+        if (parentExecutionId is not null)
+            store.Audit(principal.Name, ticket.ExecutionId, capability, Decision.Allowed,
+                "family-owl-child-run", parentExecutionId);
+        if (!ledger.Charge(ticket.ExecutionId, principal, definition, model: true, tokens: reservation))
+            throw new RunBudgetExceededException();
+        var result = await CompleteInference(principal, definition, ticket, body, profile, null,
+            reservation, 0, ct, stillAllowed, content, FamilyIntentPlanner.ModelResponseBytes);
+        return (new OwlRun(role, worker.Animal, ticket.ExecutionId, parentExecutionId), result);
+    }
+    finally { ledger.Close(ticket.ExecutionId, principal.Name); }
+}
+
+async Task<string> CompleteInference(Principal p, AgentDefinition a, RunTicket run, JsonObject body,
+    InferenceProfile profile, PackModelCycle? liveCycle, long reservation, int maxRetries, CancellationToken requestAborted,
+    Func<bool>? stillAllowed = null, string? serializedBody = null, int responseBytes = 8 * 1024 * 1024)
+{
+    var runId = run.ExecutionId;
+    var remaining = run.Deadline - DateTimeOffset.UtcNow;
+    if (remaining <= TimeSpan.Zero) throw new OperationCanceledException("Execution expired before admission.");
+    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(requestAborted, ledger.Cancellation(runId, p.Name));
+    deadline.CancelAfter(remaining);
     var enqueued = DateTimeOffset.UtcNow;
     string result;
     try
     {
-    result = await admission.Enqueue(p.Name, p.Name == "suricata" ? 0 : 1, async ct =>
+    result = await admission.Enqueue(a.Name, a.Name == "suricata" ? 0 : 1, async ct =>
     {
+        if (stillAllowed is not null && !stillAllowed()) throw new UnauthorizedAccessException("Family scope revoked before inference.");
         if (quarantined || circuitUntil > DateTimeOffset.UtcNow) {
             if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "unavailable");
             throw new InvalidOperationException("Inference circuit open.");
         }
         if (liveCycle is not null) pack!.Progress.Update(liveCycle.Id, state: "streaming");
         using var trace = Admission.Traces.StartActivity("inference");
-        trace?.SetTag("herd.agent.id", p.Name); trace?.SetTag("herd.execution.id", runId);
+        trace?.SetTag("herd.agent.id", a.Name); trace?.SetTag("herd.execution.id", runId);
         var started = DateTimeOffset.UtcNow;
         var start = System.Diagnostics.Stopwatch.StartNew();
         int attempts = 0;
@@ -360,7 +619,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                 timeout.Token.ThrowIfCancellationRequested();
                 if (ledger.Get(runId, p.Name) is null)
                     throw new OperationCanceledException("Execution expired before inference dispatch.", timeout.Token);
-                using var req = new HttpRequestMessage(HttpMethod.Post, profile.Endpoint.TrimEnd('/') + "/chat/completions") { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
+                using var req = new HttpRequestMessage(HttpMethod.Post, profile.Endpoint.TrimEnd('/') + "/chat/completions") { Content = new StringContent(serializedBody ?? body.ToJsonString(), Encoding.UTF8, "application/json") };
                 if (profile.ApiKeyEnvironment is not null)
                 {
                     var key = Environment.GetEnvironmentVariable(profile.ApiKeyEnvironment) ?? throw new InvalidDataException("Inference credential unavailable.");
@@ -368,7 +627,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                 }
                 attempts++; Admission.ModelRequests.Add(1);
                 using var response = await upstream.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-                if ((int)response.StatusCode is 429 or 503 && attempt < a.Budgets.MaxRetries)
+                if ((int)response.StatusCode is 429 or 503 && attempt < maxRetries)
                 {
                     store.Audit(p.Name, runId, "inference", Decision.Denied, "bounded-retry", "inference");
                     await Task.Delay(TimeSpan.FromMilliseconds(250 * Math.Pow(2, attempt)), timeout.Token); continue;
@@ -384,7 +643,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                 while (true)
                 {
                     int n = await stream.ReadAsync(buffer, timeout.Token); if (n == 0) break;
-                    if (bounded.Length + n > 8 * 1024 * 1024) throw new InvalidDataException("Inference response too large.");
+                    if (bounded.Length + n > responseBytes) throw new InvalidDataException("Inference response too large.");
                     bounded.Write(buffer, 0, n);
                 }
                 output = Encoding.UTF8.GetString(bounded.ToArray());
@@ -394,7 +653,7 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
                     usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty(key, out var value) &&
                     value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number) && number >= 0 ? number : null;
                 var total = Count("total_tokens");
-                collaboration?.RecordUsage(runId, p.Name, total);
+                if (p.Kind == "agent") collaboration?.RecordUsage(runId, p.Name, total);
                 if (total.HasValue) { ledger.RecordUsage(runId, total.Value); Admission.Tokens.Add(total.Value); }
                 var limited = OutputLimited(doc.RootElement);
                 if (liveCycle is not null)
@@ -441,20 +700,21 @@ app.MapPost("/v1/chat/completions", async Task<IResult> (HttpContext c) =>
         if (liveCycle is not null) pack!.Progress.InterruptIfActive(liveCycle.Id);
         throw;
     }
-    using var completion = JsonDocument.Parse(result);
-    var filtered = completion.RootElement.GetProperty("choices").EnumerateArray().Any(choice =>
-        choice.TryGetProperty("finish_reason", out var reason) && reason.GetString() == "content_filter");
-    return OutputLimited(completion.RootElement)
-        ? Results.Json(new { error = new { code = filtered ? "model-content-filter" : "model-output-limit",
-            message = filtered ? "The model response was withheld before completion." : "The model output was truncated before completion." } }, statusCode: 422)
-        : Results.Text(result, "application/json");
-});
+    return result;
+}
+
 await app.StartAsync();
 var nodeAuthority = config.NodeGateway is { } configuredNode
     ? new UriBuilder("https", System.Net.IPAddress.Parse(configuredNode.ListenAddress).ToString(), configuredNode.Port)
         .Uri.GetLeftPart(UriPartial.Authority) : null;
+var familyAuthority = config.FamilySynthesis is { } configuredFamily
+    ? new UriBuilder("https", System.Net.IPAddress.Parse(configuredFamily.ListenAddress).ToString(), configuredFamily.Port)
+        .Uri.GetLeftPart(UriPartial.Authority) : null;
+var documentAuthority = config.DocumentAnswers is { } configuredDocuments
+    ? new UriBuilder("https", System.Net.IPAddress.Parse(configuredDocuments.ListenAddress).ToString(), configuredDocuments.Port)
+        .Uri.GetLeftPart(UriPartial.Authority) : null;
 if (app.Urls.Any(url => !url.StartsWith("http://unix:", StringComparison.Ordinal) &&
-    url != "http://" + operatorHost + ":17640" && url != nodeAuthority))
+    url != "http://" + operatorHost + ":17640" && url != nodeAuthority && url != familyAuthority && url != documentAuthority))
     throw new InvalidOperationException("Unexpected listener.");
 if (OperatingSystem.IsLinux()) File.SetUnixFileMode(config.SocketPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite);
 await app.WaitForShutdownAsync();

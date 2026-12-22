@@ -15,7 +15,8 @@ public static partial class Configuration
         "conferences.opportunities.read", "ai.news.read", "simulation.incident.resolve",
         PackConversations.ConsultCapability, PackConversations.QuestionCapability,
         TemporaryMaintenance.Plan, TemporaryMaintenance.Cleanup, NodeReadProtocol.Capability,
-        TelemetryReads.Metrics, TelemetryReads.Logs, TelemetryReads.Traces];
+        TelemetryReads.Metrics, TelemetryReads.Logs, TelemetryReads.Traces,
+        "family.coordinate", "family.agenda.plan", "family.shopping.plan"];
 
     public static AgentDefinition Agent(string path, RuntimeConfig config)
     {
@@ -77,6 +78,23 @@ public static partial class Configuration
         if (c.ConferenceOpportunitiesFile is not null && !Path.IsPathFullyQualified(c.ConferenceOpportunitiesFile))
             throw new InvalidDataException("Absolute conference snapshot path required.");
         if (c.NodeGateway is not null) NodeGatewaySecurity.ValidateConfiguration(c.NodeGateway);
+        if (c.FamilySynthesis is { } family)
+        {
+            if (family.Port == c.NodeGateway?.Port || c.Principals.Any(p => p.Name == FamilySynthesis.PrincipalName) ||
+                !c.Principals.Any(p => p.Name == "shepherd" && p.Kind == "agent") ||
+                !FamilySynthesis.IsLocalProfile(c.InferenceProfiles["local"]))
+                throw new InvalidDataException("Family synthesis requires a dedicated port and a loopback Shepherd profile.");
+            FamilySynthesis.ValidateConfiguration(family);
+        }
+        if (c.DocumentAnswers is { } documents)
+        {
+            if (documents.Port == c.NodeGateway?.Port || documents.Port == c.FamilySynthesis?.Port ||
+                c.Principals.Any(p => p.Name == DocumentAnswers.PrincipalName) ||
+                !c.Principals.Any(p => p.Name == "shepherd" && p.Kind == "agent") ||
+                !DocumentAnswers.ApprovedProfile(c.InferenceProfiles["local"]))
+                throw new InvalidDataException("Document answers require a dedicated listener and the loopback qwen4-ninfer profile.");
+            DocumentAnswers.ValidateConfiguration(documents);
+        }
         TelemetryReads.Validate(c.TelemetryQuery);
     }
 }

@@ -1,0 +1,508 @@
+{
+  "protocol": "herd-family-intent/0.2",
+  "method": "POST",
+  "endpoint": "/family/v1/plan-intent",
+  "examples": {
+    "create": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": false,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b801",
+        "text": "Crea una lista de la compra para Navidad"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b801",
+        "status": "proposed",
+        "proposal": {
+          "kind": "shopping.create",
+          "arguments": {
+            "name": "Navidad"
+          }
+        },
+        "clarification": null,
+        "code": null
+      }
+    },
+    "addExplicit": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": false,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b802",
+        "text": "Añade 2 litros de leche y turrón a la lista Navidad"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b802",
+        "status": "proposed",
+        "proposal": {
+          "kind": "shopping.add",
+          "arguments": {
+            "listName": "Navidad",
+            "items": [
+              {
+                "name": "leche",
+                "quantity": "2 litros",
+                "note": null
+              },
+              {
+                "name": "turrón",
+                "quantity": null,
+                "note": null
+              }
+            ]
+          }
+        },
+        "clarification": null,
+        "code": null
+      }
+    },
+    "addCurrent": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": true,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b803",
+        "text": "Añade pan y 3 manzanas"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b803",
+        "status": "proposed",
+        "proposal": {
+          "kind": "shopping.add",
+          "arguments": {
+            "listName": null,
+            "items": [
+              {
+                "name": "pan",
+                "quantity": null,
+                "note": null
+              },
+              {
+                "name": "manzanas",
+                "quantity": "3",
+                "note": null
+              }
+            ]
+          }
+        },
+        "clarification": null,
+        "code": null
+      }
+    },
+    "addWithoutList": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": false,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b804",
+        "text": "Añade leche y turrón"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b804",
+        "status": "clarify",
+        "proposal": null,
+        "clarification": {
+          "reason": "missing_list",
+          "choices": null
+        },
+        "code": null
+      }
+    },
+    "purchase": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": false,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b805",
+        "text": "Marca la leche como comprada en la lista Navidad"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b805",
+        "status": "proposed",
+        "proposal": {
+          "kind": "shopping.purchase",
+          "arguments": {
+            "listName": "Navidad",
+            "items": [
+              {
+                "name": "leche"
+              }
+            ],
+            "purchased": true
+          }
+        },
+        "clarification": null,
+        "code": null
+      }
+    },
+    "alreadyPurchased": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": true,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b806",
+        "text": "La leche ya está comprada"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b806",
+        "status": "proposed",
+        "proposal": {
+          "kind": "shopping.purchase",
+          "arguments": {
+            "listName": null,
+            "items": [
+              {
+                "name": "leche"
+              }
+            ],
+            "purchased": true
+          }
+        },
+        "clarification": null,
+        "code": null
+      }
+    },
+    "addTypo": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": false,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b807",
+        "text": "Ańade lece y turrrón a la lsita navbidad"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b807",
+        "status": "proposed",
+        "proposal": {
+          "kind": "shopping.add",
+          "arguments": {
+            "listName": "Navidad",
+            "items": [
+              {
+                "name": "leche",
+                "quantity": null,
+                "note": null
+              },
+              {
+                "name": "turrón",
+                "quantity": null,
+                "note": null
+              }
+            ]
+          }
+        },
+        "clarification": null,
+        "code": null
+      }
+    },
+    "purchaseTypo": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": true,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b808",
+        "text": "Marcca como compradda la lece"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b808",
+        "status": "proposed",
+        "proposal": {
+          "kind": "shopping.purchase",
+          "arguments": {
+            "listName": null,
+            "items": [
+              {
+                "name": "leche"
+              }
+            ],
+            "purchased": true
+          }
+        },
+        "clarification": null,
+        "code": null
+      }
+    },
+    "addNote": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": false,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b809",
+        "text": "Añade 2 barras de pan a la lista Navidad con la nota «sin gluten»"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b809",
+        "status": "proposed",
+        "proposal": {
+          "kind": "shopping.add",
+          "arguments": {
+            "listName": "Navidad",
+            "items": [
+              {
+                "name": "pan",
+                "quantity": "2 barras",
+                "note": "sin gluten"
+              }
+            ]
+          }
+        },
+        "clarification": null,
+        "code": null
+      }
+    },
+    "ambiguousHour": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": false,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b80a",
+        "text": "añade que hoy tengo ensayo a las8"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b80a",
+        "status": "clarify",
+        "proposal": null,
+        "clarification": {
+          "reason": "ambiguous_time",
+          "choices": [
+            "08:00",
+            "20:00"
+          ]
+        },
+        "code": null
+      }
+    },
+    "selfPlan": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": false,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b80b",
+        "text": "añade ensayo hoy a las20:00 para mí"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b80b",
+        "status": "proposed",
+        "proposal": {
+          "kind": "agenda.create",
+          "arguments": {
+            "title": "ensayo",
+            "date": "2026-12-22",
+            "time": "20:00"
+          }
+        },
+        "clarification": null,
+        "code": null
+      }
+    },
+    "addTypoQuantity": {
+      "request": {
+        "protocol": "herd-family-intent/0.2",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "9815fc4e-6a01-4fe8-97c3-7358b5569fac",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "65a93c5b-1e0f-4219-8e19-3bfe9eb91de4"
+        },
+        "locale": "es",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "shopping.create",
+          "agenda.create",
+          "shopping.add",
+          "shopping.purchase"
+        ],
+        "hasCurrentShoppingList": false,
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b80c",
+        "text": "Añade 2 litros de lece a la lista Navidad"
+      },
+      "result": {
+        "protocol": "herd-family-intent/0.2",
+        "turnId": "e403ab29-6251-42ba-8418-ca01b9c9b80c",
+        "status": "proposed",
+        "proposal": {
+          "kind": "shopping.add",
+          "arguments": {
+            "listName": "Navidad",
+            "items": [
+              {
+                "name": "leche",
+                "quantity": "2 litros",
+                "note": null
+              }
+            ]
+          }
+        },
+        "clarification": null,
+        "code": null
+      }
+    }
+  }
+}

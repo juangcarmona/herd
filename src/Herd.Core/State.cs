@@ -79,6 +79,8 @@ public sealed class StateStore : IDisposable
 
 public sealed record RunState(string Id, string Principal, string EventHash, DateTimeOffset Started,
     DateTimeOffset Deadline, int Tools = 0, int Iterations = 0, bool Closed = false, long Tokens = 0, long ActualTokens = 0);
+public sealed class RunBudgetExceededException() : InvalidOperationException("Run budget exceeded.");
+
 public sealed class ExecutionLedger
 {
     private readonly StateStore store;
@@ -126,7 +128,7 @@ public sealed class ExecutionLedger
                 throw new InvalidOperationException("Duplicate event.");
             var recent = runs.Values.Where(r => r.Principal == p.Name && r.Started > now.AddHours(-1)).ToArray();
             if (recent.Length >= a.Budgets.MaxRunsPerHour || recent.Any(r => !r.Closed && r.Deadline > now) || runs.Count >= 8192)
-                throw new InvalidOperationException("Run budget exceeded.");
+                throw new RunBudgetExceededException();
             var r = new RunState(Guid.NewGuid().ToString("N"), p.Name, StateStore.Digest(eventId), now, deadline);
             store.Audit(p.Name, r.Id, "run", Decision.Allowed, "run-started", r.Id);
             runs.Add(r.Id, r); cancellation.Add(r.Id, new CancellationTokenSource(deadline - now));

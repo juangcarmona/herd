@@ -64,3 +64,19 @@ See [operator definitions](../../operations/agent-definitions.md).
 [Node observer runtime evaluation](node-observer-runtime-evaluation.md) records
 the bounded Rust/.NET comparison for issue #42. Its measurements concern a local
 prototype; production transport, packaging and host enrollment remain separate.
+
+## Proposed family document service
+
+DomusMind on Node Home connects directly over mutual TLS to a dedicated Herd
+instance on Bastion at `192.168.0.3:17651`. The proposed runtime sets
+`documentAnswers.allowPrivateNetwork` to `true` and binds that specific private
+IPv4 address. The private pilot remains on its loopback profile. Give the new
+instance its own protected configuration, state, telemetry identity and
+production CA, server leaf and DomusMind client leaf. DomusMind verifies the
+server IP SAN. Herd requires the admitted client leaf and the exact household,
+audience and purpose grant from the [document-answer runtime](../06-runtime-view/document-evidence-answers.md).
+
+The operator limits ingress to the intended private path from Node Home and
+verifies both TLS and reachability before enabling consumer traffic. Offline
+validation checks the listener settings and certificate chain. A connected
+deployment check still needs the actual server IP, client trust and LAN route.

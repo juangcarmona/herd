@@ -1,0 +1,46 @@
+{
+  "endpoint": "/family/v1/document-answers",
+  "limits": {
+    "bodyBytes": 98304,
+    "questionBytes": 2048,
+    "evidenceCount": 6,
+    "evidenceBytes": 12288,
+    "evidenceIdCharacters": 64,
+    "quoteCount": 4,
+    "quoteBytes": 320,
+    "requestLifetimeSeconds": 60,
+    "clockSkewSeconds": 5
+  },
+  "request": {
+    "protocol": "herd-documents/1",
+    "requestId": "124ab569-bb6a-4c12-9795-f71c3987b49b",
+    "issuedAtUtc": "2026-12-22T03:47:00Z",
+    "expiresAtUtc": "2026-12-22T03:48:00Z",
+    "householdId": "a5bc9dbd-43e4-4d08-9e87-9d977d671d89",
+    "audience": { "kind": "personal", "id": "0f38e3eb-dc9a-45b7-913f-840c898d08ab" },
+    "question": "¿A qué hora come el alumnado de primaria?",
+    "locale": "es-ES",
+    "evidence": [
+      { "id": "example-school-time", "text": "El alumnado de infantil come a las 12:30 y el de primaria a las 13:30." }
+    ]
+  },
+  "answered": {
+    "protocol": "herd-documents/1",
+    "requestId": "124ab569-bb6a-4c12-9795-f71c3987b49b",
+    "status": "answered",
+    "quotes": [
+      { "evidenceId": "example-school-time", "text": "el de primaria a las 13:30" }
+    ],
+    "model": "qwen4-ninfer",
+    "executionId": "5d859ce73c0b460b9ec0df4bf5992063"
+  },
+  "insufficient": {
+    "protocol": "herd-documents/1",
+    "requestId": "124ab569-bb6a-4c12-9795-f71c3987b49b",
+    "status": "insufficient_evidence",
+    "quotes": [],
+    "model": "qwen4-ninfer",
+    "executionId": "5d859ce73c0b460b9ec0df4bf5992063"
+  },
+  "unavailable": { "code": "provider-unavailable" }
+}
