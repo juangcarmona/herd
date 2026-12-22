@@ -220,3 +220,18 @@ class OwlContextIntegration(unittest.TestCase):
         authorized = set(fixture["liveAuthorizedResourceIds"])
         retained = [choice["resourceId"] for choice in offered["choices"] if choice["resourceId"] in authorized]
         self.assertEqual(fixture["liveAuthorizedResourceIds"], retained)
+
+    def test_explicit_resume_without_remembered_topic_uses_a_trusted_lookup_receipt(self):
+        fixture = GOLDEN["examples"]["resumeExistingList"]
+        resource, = fixture["preexistingSharedResources"]
+        resume = self.turn("Volvamos a Navidad", None, "Navidad", "resume")
+        self.assertEqual("resumed", resume["status"])
+        self.assertEqual("Navidad", resume["lookupListName"])
+        self.assertIsNone(resume["specialist"])
+        self.assertIsNone(resume["target"])
+        self.assertEqual("missing_list", self.add("pera")["reason"])
+        wrong_resource = {"id": str(uuid.uuid4()), "name": "Lista distinta"}
+        self.assertEqual(409, self.send(ACK, turnId=resume["turnId"], receiptId=str(uuid.uuid4()), outcome="read",
+                                       resource=wrong_resource)[0])
+        self.ack(resume, resource, "read")
+        self.assertEqual(resource["id"], self.add("pera")["target"]["resourceId"])

@@ -35,9 +35,13 @@ public static class OwlCoordinator
             if (decision.Domain == "unsupported") return new(id, "unsupported", owl);
             if (decision.Domain == "resume")
             {
-                if (decision.Topic is null || !turn.Text.Contains(decision.Topic, StringComparison.OrdinalIgnoreCase))
+                if (!turn.AllowedIntents.Contains("shopping.pending", StringComparer.Ordinal))
+                    return new(id, "unsupported", owl);
+                if (decision.Topic is not { Length: > 0 and <= 200 } topic || topic.Any(char.IsControl) ||
+                    topic != topic.Trim() || topic.Contains("://", StringComparison.Ordinal) ||
+                    !FamilyIntentPlanner.Literal(turn.Text, topic, maxBytes: 800))
                     return new(id, "clarify", owl, Reason: "missing_list");
-                return Resolve(turn, context, decision.Topic, owl, null, null);
+                return Resolve(turn, context, topic, owl, null, null);
             }
 
             var role = decision.Domain switch { "agenda" => Agenda, "shopping" => Shopping, _ => null };
@@ -84,7 +88,7 @@ public static class OwlCoordinator
             : context.Topics;
         if (name is not null && candidates.Length == 0)
             return proposal is null
-                ? new(id, "clarify", owl, Reason: "unknown_topic")
+                ? new(id, "resumed", owl, LookupListName: name)
                 : new(id, "proposed", owl, specialist, proposal);
         if (name is not null && candidates.Length == 1)
             return new(id, proposal is null ? "resumed" : "proposed", owl, specialist, proposal, candidates[0]);

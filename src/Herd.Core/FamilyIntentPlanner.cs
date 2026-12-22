@@ -250,9 +250,9 @@ public static partial class FamilyIntentPlanner
         return Literal(text, value, numeric: true) && TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
     }
 
-    private static bool Literal(string text, string? value, bool numeric = false)
+    internal static bool Literal(string text, string? value, bool numeric = false, int maxBytes = 160)
     {
-        if (!ValidText(value, 160)) return false;
+        if (!ValidText(value, maxBytes)) return false;
         // A time can be adjacent to a word, as in "las8", but cannot be part of a larger time or number.
         bool PartOfToken(char c) => numeric ? char.IsDigit(c) || c == ':' : char.IsLetterOrDigit(c);
         int offset = 0;

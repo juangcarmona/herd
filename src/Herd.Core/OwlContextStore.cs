@@ -18,7 +18,7 @@ public sealed class OwlContextStore(StateStore store)
         Receipt[] Receipts, Dictionary<Guid, DateTimeOffset> Requests);
     private sealed record TopicVersion(long Order, DateTimeOffset Expires);
     private sealed record Pending(Guid Id, long Order, DateTimeOffset Expires, string State, Guid? ResourceId,
-        string? InputHash, Guid[]? Choices);
+        string? InputHash, Guid[]? Choices, string? ResourceNameHash = null);
     private sealed record Receipt(Guid Id, Guid Turn, string Outcome, OwlResource? Resource, OwlAckResult Result);
     public sealed record TurnContext(long Order, OwlTopic[] Topics, Guid[] Unavailable, Guid? Focus, Guid? Reply, bool UnknownReply, Guid? Selection);
 
@@ -141,7 +141,9 @@ public sealed class OwlContextStore(StateStore store)
                     FamilyAgendaCreate => "agenda-write",
                     _ => "resume",
                 };
-                pending = [.. pending, new(turn.RequestId, order, now.AddMinutes(10), kind, result.Target?.ResourceId, null, null)];
+                var nameHash = result.LookupListName is { } lookup ? StateStore.Digest(lookup.ToUpperInvariant()) : null;
+                pending = [.. pending, new(turn.RequestId, order, now.AddMinutes(10), kind,
+                    result.Target?.ResourceId, null, null, nameHash)];
             }
             Save(scope, actor with { Pending = pending }, now);
         }
@@ -167,7 +169,9 @@ public sealed class OwlContextStore(StateStore store)
                 (ack.Outcome == "read" && turn.State is not ("shopping-read" or "agenda-read" or "resume")) ||
                 (success && shopping) != (ack.Resource is not null) ||
                 (ack.Resource is { } claimed && turn.ResourceId is { } expected && claimed.Id != expected) ||
-                (ack.Outcome == "target_unavailable" && turn.ResourceId is null))
+                (ack.Resource is { } named && turn.ResourceNameHash is { } nameHash &&
+                    StateStore.Digest(named.Name.ToUpperInvariant()) != nameHash) ||
+                (ack.Outcome == "target_unavailable" && turn.ResourceId is null && turn.ResourceNameHash is null))
                 throw new OwlContextConflict("receipt-conflict");
 
             OwlTopic? topic = null;

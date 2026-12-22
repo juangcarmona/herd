@@ -28,7 +28,7 @@ public sealed record OwlRun(string Agent, string Animal, string ExecutionId, str
 
 public sealed record OwlTurnResult(Guid TurnId, string Status, OwlRun? Coordinator = null, OwlRun? Specialist = null,
     FamilyIntentProposal? Proposal = null, OwlTopic? Target = null, string? Reason = null, OwlTopicChoice[]? Choices = null,
-    string[]? ClockChoices = null)
+    string[]? ClockChoices = null, string? LookupListName = null)
 {
     public string Protocol => OwlEnvelope.Version;
 }

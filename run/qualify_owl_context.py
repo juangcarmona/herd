@@ -60,6 +60,11 @@ def qualify(runtime, gateway_path):
             assert response["status"] == "recorded"
             return response
 
+        established = {"id":str(uuid.uuid4()), "name":"Despensa"}
+        cold = turn("resume-preexisting", "Volvamos a Despensa", "resumed")
+        assert cold["lookupListName"] == established["name"] and cold["target"] is None and cold["specialist"] is None
+        assert ack(cold, established, "read")["target"]["resourceId"] == established["id"]
+
         nav = {"id":str(uuid.uuid4()), "name":"Navidad"}
         week = {"id":str(uuid.uuid4()), "name":"Compra semanal"}
         nav_plan = turn("create-navidad", "Crea una lista de la compra para Navidad", "proposed", "shopping.create", "squirrel")
