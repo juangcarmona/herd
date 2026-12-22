@@ -73,6 +73,11 @@ internal static class DocumentAnswerEndpoint
                 await Error(context, 403, "scope-denied");
                 return;
             }
+            catch (RunBudgetExceededException)
+            {
+                await Error(context, 429, "run-budget-exceeded");
+                return;
+            }
             catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or InvalidOperationException
                 or InvalidDataException or IOException or JsonException or KeyNotFoundException or FormatException)
             {

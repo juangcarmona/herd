@@ -261,6 +261,18 @@ class DocumentAnswersIntegration(unittest.TestCase):
         self.assertEqual(200, self.send(self.request(question="¿Qué dice el horario para media mañana?"))[0])
         self.assertEqual(2, len(self.model.requests))
 
+    def test_exhausted_run_budget_is_distinct_from_provider_failure(self):
+        manifest_path = self.gateway.dir / "agents/shepherd/agent.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["budgets"]["maxRunsPerHour"] = 1
+        manifest_path.write_text(json.dumps(manifest))
+        self.restart()
+        self.assertEqual(200, self.send(self.request())[0])
+
+        self.restart()
+        self.assertEqual((429, {"code": "run-budget-exceeded"}), self.send(self.request()))
+        self.assertEqual(1, len(self.model.requests))
+
     def test_unavailable_invalid_and_insufficient_results_are_distinct(self):
         self.model.selection = '{"quotes":[]}'
         status, reply = self.send(self.request())
