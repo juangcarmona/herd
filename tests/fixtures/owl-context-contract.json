@@ -185,15 +185,11 @@
         },
         "specialist": null,
         "proposal": null,
-        "target": {
-          "topicId": "00000000-0000-0000-0000-00000000000b",
-          "resourceId": "00000000-0000-0000-0000-00000000000a",
-          "name": "Navidad"
-        },
+        "target": null,
         "reason": null,
         "choices": null,
         "clockChoices": null,
-        "lookupListName": null
+        "lookupListName": "Navidad"
       }
     },
     "replyReference": {
@@ -749,6 +745,155 @@
         "target": {
           "topicId": "00000000-0000-0000-0000-000000000046",
           "resourceId": "00000000-0000-0000-0000-000000000042",
+          "name": "Navidad"
+        }
+      }
+    },
+    "shortSharedAgenda": {
+      "request": {
+        "protocol": "herd-owl-context/1",
+        "requestId": "00000000-0000-0000-0000-000000000047",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "00000000-0000-0000-0000-000000000001",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "00000000-0000-0000-0000-000000000002"
+        },
+        "actorId": "00000000-0000-0000-0000-000000000003",
+        "text": "¿Qué toca hoy?",
+        "householdDate": "2026-12-14",
+        "allowedIntents": [
+          "agenda.read"
+        ]
+      },
+      "response": {
+        "protocol": "herd-owl-context/1",
+        "turnId": "00000000-0000-0000-0000-000000000047",
+        "status": "proposed",
+        "coordinator": {
+          "agent": "owl",
+          "executionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "animal": "owl",
+          "parentExecutionId": null
+        },
+        "specialist": {
+          "agent": "agenda-specialist",
+          "executionId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "animal": "rooster",
+          "parentExecutionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "proposal": {
+          "kind": "agenda.read",
+          "arguments": {
+            "date": "2026-12-14",
+            "scope": "household",
+            "byMember": false
+          }
+        },
+        "target": null,
+        "reason": null,
+        "choices": null,
+        "clockChoices": null,
+        "lookupListName": null
+      }
+    },
+    "explicitNameAfterRename": {
+      "request": {
+        "protocol": "herd-owl-context/1",
+        "requestId": "00000000-0000-0000-0000-000000000048",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "00000000-0000-0000-0000-000000000001",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "00000000-0000-0000-0000-000000000002"
+        },
+        "actorId": "00000000-0000-0000-0000-000000000003",
+        "text": "Añade pan a Navidad",
+        "householdDate": "2026-12-22",
+        "allowedIntents": [
+          "agenda.read",
+          "agenda.create",
+          "shopping.create",
+          "shopping.add",
+          "shopping.purchase",
+          "shopping.pending"
+        ],
+        "replyToReceiptId": "00000000-0000-0000-0000-000000000006"
+      },
+      "response": {
+        "protocol": "herd-owl-context/1",
+        "turnId": "00000000-0000-0000-0000-000000000048",
+        "status": "proposed",
+        "coordinator": {
+          "agent": "owl",
+          "executionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "animal": "owl",
+          "parentExecutionId": null
+        },
+        "specialist": {
+          "agent": "shopping-specialist",
+          "executionId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "animal": "squirrel",
+          "parentExecutionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "proposal": {
+          "kind": "shopping.add",
+          "arguments": {
+            "listName": "Navidad",
+            "items": [
+              {
+                "name": "pan",
+                "quantity": null,
+                "note": null
+              }
+            ]
+          }
+        },
+        "target": null,
+        "reason": null,
+        "choices": null,
+        "clockChoices": null,
+        "lookupListName": null
+      },
+      "previousAssociation": {
+        "topicId": "00000000-0000-0000-0000-00000000000b",
+        "resourceId": "00000000-0000-0000-0000-00000000000a",
+        "name": "Navidad"
+      },
+      "liveList": {
+        "id": "00000000-0000-0000-0000-000000000049",
+        "name": "Navidad"
+      }
+    },
+    "explicitNameAfterRenameAck": {
+      "request": {
+        "protocol": "herd-owl-context/1",
+        "requestId": "00000000-0000-0000-0000-00000000004a",
+        "issuedAtUtc": "2026-12-22T10:00:00Z",
+        "expiresAtUtc": "2026-12-22T10:00:45Z",
+        "householdId": "00000000-0000-0000-0000-000000000001",
+        "audience": {
+          "kind": "telegram-group",
+          "id": "00000000-0000-0000-0000-000000000002"
+        },
+        "actorId": "00000000-0000-0000-0000-000000000003",
+        "turnId": "00000000-0000-0000-0000-000000000048",
+        "receiptId": "00000000-0000-0000-0000-00000000004b",
+        "outcome": "applied",
+        "resource": {
+          "id": "00000000-0000-0000-0000-000000000049",
+          "name": "Navidad"
+        }
+      },
+      "response": {
+        "protocol": "herd-owl-context/1",
+        "receiptId": "00000000-0000-0000-0000-00000000004b",
+        "status": "recorded",
+        "target": {
+          "topicId": "00000000-0000-0000-0000-00000000004c",
+          "resourceId": "00000000-0000-0000-0000-000000000049",
           "name": "Navidad"
         }
       }

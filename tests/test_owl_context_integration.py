@@ -92,8 +92,9 @@ class OwlContextIntegration(unittest.TestCase):
         role = "rooster" if domain == "agenda" else "squirrel"
         self.model.outputs = {"owl": {"domain": domain, "topic": arguments if domain == "resume" else None},
                               role: {"kind": kind, "arguments": arguments}}
-        status, response = self.send(TURN, text=text, householdDate="2026-12-22",
-                                     allowedIntents=EXAMPLES["create"]["request"]["allowedIntents"], **fields)
+        request = {"text": text, "householdDate": "2026-12-22",
+                   "allowedIntents": EXAMPLES["create"]["request"]["allowedIntents"], **fields}
+        status, response = self.send(TURN, **request)
         self.assertEqual(200, status, response)
         self.assertEqual("owl", response["coordinator"]["animal"])
         if domain != "resume":
@@ -123,11 +124,15 @@ class OwlContextIntegration(unittest.TestCase):
         self.assertEqual(nav["id"], (self.add("leche"))["target"]["resourceId"])
         week_receipt = self.ack(self.create("Compra semanal"), week)
         self.assertEqual(week["id"], (self.add("pan"))["target"]["resourceId"])
-        agenda = self.turn("¿Qué toca hoy?", "agenda.read", {"day": "hoy", "scope": "household", "byMember": False}, "agenda")
+        agenda = self.turn("¿Qué toca hoy?", "agenda.read", {"day": "hoy", "scope": "household", "byMember": False},
+                           "agenda", householdDate="2026-12-14", allowedIntents=["agenda.read"])
+        self.assertEqual("2026-12-14", agenda["proposal"]["arguments"]["date"])
         self.ack(agenda, outcome="read")
         self.assertEqual(week["id"], (self.add("pan"))["target"]["resourceId"])
         resume = self.turn("Volvamos a Navidad", None, "Navidad", "resume")
         self.assertEqual("resumed", resume["status"])
+        self.assertIsNone(resume["target"])
+        self.assertEqual("Navidad", resume["lookupListName"])
         self.ack(resume, nav, "read")
         documents.DocumentAnswersIntegration.restart(self)
         self.assertEqual(nav["id"], self.add("turrón")["target"]["resourceId"])
@@ -137,15 +142,20 @@ class OwlContextIntegration(unittest.TestCase):
         self.assertEqual(nav["id"], self.add("pera")["target"]["resourceId"])
         purchase = self.turn("Marca leche comprada en Navidad", "shopping.purchase",
                           {"listName": "Navidad", "items": [{"name": "leche"}], "purchased": True})
-        self.assertEqual(nav["id"], purchase["target"]["resourceId"])
+        self.assertIsNone(purchase["target"])
         self.ack(purchase, nav)
         for resource in (nav, week):
             pending = self.turn(f"Qué falta en {resource['name']}", "shopping.pending", {"listName": resource["name"]})
-            self.assertEqual(resource["id"], pending["target"]["resourceId"])
-        self.assertEqual(nav["id"], self.add("queso", "Navidad", replyToReceiptId=week_receipt["receiptId"])["target"]["resourceId"])
+            self.assertIsNone(pending["target"])
+            self.assertEqual(resource["name"], pending["proposal"]["arguments"]["listName"])
+        explicit = self.add("queso", "Navidad", replyToReceiptId=week_receipt["receiptId"])
+        self.assertIsNone(explicit["target"])
+        self.ack(explicit, nav)
         unknown = str(uuid.uuid4())
         self.assertEqual("unknown_reply", self.add("miel", replyToReceiptId=unknown)["reason"])
-        self.assertEqual(week["id"], self.add("miel", "Compra semanal", replyToReceiptId=unknown)["target"]["resourceId"])
+        explicit = self.add("miel", "Compra semanal", replyToReceiptId=unknown)
+        self.assertIsNone(explicit["target"])
+        self.ack(explicit, week)
         self.actor = str(uuid.uuid4())
         self.assertEqual("missing_list", self.add("huevos")["reason"])
         self.assertEqual("unknown_reply", self.add("huevos", replyToReceiptId=nav_receipt["receiptId"])["reason"])
@@ -188,15 +198,24 @@ class OwlContextIntegration(unittest.TestCase):
         nav_lower = {"id":str(uuid.uuid4()), "name":"navidad"}
         self.ack(self.create("Navidad"), nav_upper)
         self.ack(self.create("navidad"), nav_lower)
-        collision = self.add("pan", "Navidad")
+        explicit = self.add("pan", "Navidad")
+        self.assertIsNone(explicit["target"])
+        self.ack(explicit, nav_lower)
+        self.assertEqual(200, self.send(CONTEXT, action="close")[0])
+        collision = self.add("pan")
         self.assertEqual("choose_topic", collision["reason"])
         self.assertEqual({nav_upper["id"], nav_lower["id"]}, {choice["resourceId"] for choice in collision["choices"]})
         picked = next(choice for choice in collision["choices"] if choice["resourceId"] == nav_upper["id"])
-        proposal = self.add("pan", "Navidad", choice={"turnId":collision["turnId"], "topicId":picked["topicId"]})
+        proposal = self.add("pan", choice={"turnId":collision["turnId"], "topicId":picked["topicId"]})
         self.assertEqual(nav_upper["id"], proposal["target"]["resourceId"])
         clock = self.turn("Añade que hoy tengo ensayo a las8", "agenda.create",
                           {"title":"ensayo", "date":"2026-12-22", "time":"20:00"}, "agenda")
         self.assertEqual(["08:00", "20:00"], clock["clockChoices"])
+
+        personal = self.turn("¿Qué tengo yo hoy en mi agenda?", "agenda.read", {"day":"hoy", "scope":"self"},
+                             "agenda", allowedIntents=["agenda.read"])
+        self.assertEqual("unsupported", personal["status"])
+        self.assertIsNone(personal["proposal"])
 
         pending = self.create("Otra lista")
         self.policy.write_text(json.dumps({"grants": []}))
@@ -235,3 +254,22 @@ class OwlContextIntegration(unittest.TestCase):
                                        resource=wrong_resource)[0])
         self.ack(resume, resource, "read")
         self.assertEqual(resource["id"], self.add("pera")["target"]["resourceId"])
+
+    def test_explicit_live_name_rebinds_after_choice_without_ack(self):
+        old = {"id":str(uuid.uuid4()), "name":"Navidad"}
+        current = {"id":str(uuid.uuid4()), "name":"Navidad"}
+        old_receipt = self.ack(self.create("Navidad"), old)
+        self.ack(self.create("Compra semanal"), {"id":str(uuid.uuid4()), "name":"Compra semanal"})
+        self.assertEqual(200, self.send(CONTEXT, action="close")[0])
+        filtered = self.add("pan")
+        self.assertEqual("choose_topic", filtered["reason"])
+        # A filtered choice has no concrete target, so the consumer sends no completion.
+        explicit = self.add("pan", "Navidad", replyToReceiptId=old_receipt["receiptId"])
+        self.assertIsNone(explicit["target"])
+        self.assertEqual(current["id"], self.ack(explicit, current)["target"]["resourceId"])
+        implicit = self.add("leche")
+        self.assertEqual(current["id"], implicit["target"]["resourceId"])
+        old_reply = self.add("turrón", replyToReceiptId=old_receipt["receiptId"])
+        self.assertEqual(old["id"], old_reply["target"]["resourceId"])
+        self.assertEqual(409, self.send(ACK, turnId=old_reply["turnId"], receiptId=str(uuid.uuid4()),
+                                       outcome="applied", resource=current)[0])

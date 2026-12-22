@@ -78,9 +78,15 @@ def qualify(runtime, gateway_path):
         weekly = ack(week_plan, week)
         bread = turn("add-bread", "Añade pan", "proposed", "shopping.add", "squirrel", week)
         ack(bread, week)
-        agenda = turn("agenda-today", "¿Qué toca hoy en la agenda familiar?", "proposed", "agenda.read", "rooster")
+        agenda = turn("agenda-today", "¿Qué toca hoy?", "proposed", "agenda.read", "rooster",
+                      householdDate="2026-12-14", allowedIntents=["agenda.read"])
+        assert agenda["proposal"]["arguments"] == {"date":"2026-12-14","scope":"household","byMember":False}
         ack(agenda, outcome="read")
-        resume = turn("resume-navidad", "Volvamos a Navidad", "resumed", target=nav)
+        personal = turn("agenda-explicit-self", "¿Qué tengo yo hoy en mi agenda?", "unsupported", animal="rooster",
+                        householdDate="2026-12-14", allowedIntents=["agenda.read"])
+        assert personal["proposal"] is None
+        resume = turn("resume-navidad", "Volvamos a Navidad", "resumed")
+        assert resume["lookupListName"] == "Navidad" and resume["target"] is None
         ack(resume, nav, "read")
         nougat = turn("add-nougat", "Añade turrón", "proposed", "shopping.add", "squirrel", nav)
         ack(nougat, nav)
@@ -88,13 +94,15 @@ def qualify(runtime, gateway_path):
                     replyToReceiptId=weekly["receiptId"])
         ack(eggs, week)
         purchase = turn("purchase-milk", "Marca la leche como comprada en la lista Navidad",
-                        "proposed", "shopping.purchase", "squirrel", nav)
-        assert purchase["proposal"]["arguments"]["purchased"] is True
+                        "proposed", "shopping.purchase", "squirrel")
+        assert purchase["proposal"]["arguments"]["purchased"] is True and purchase["target"] is None
         committed = ack(purchase, nav)
         assert ack(purchase, nav, receipt=committed["receiptId"]) == committed
         for target in (nav, week):
             pending = turn("pending-" + target["name"], f"¿Qué falta por comprar en la lista {target['name']}?",
-                           "proposed", "shopping.pending", "squirrel", target)
+                           "proposed", "shopping.pending", "squirrel")
+            assert pending["proposal"]["arguments"]["listName"].casefold() == target["name"].casefold()
+            assert pending["target"] is None
             ack(pending, target, "read")
         clock = turn("ambiguous-clock", "Añade que hoy tengo ensayo a las8", "clarify", animal="rooster")
         assert clock["clockChoices"] == ["08:00", "20:00"]

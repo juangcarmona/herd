@@ -17,7 +17,7 @@ public static partial class FamilyIntentPlanner
 
     private static readonly Dictionary<string, string> Grammar = new(StringComparer.Ordinal)
     {
-        ["agenda.read"] = "{day, scope: self|household, byMember: boolean}. Use household and byMember for all family member by member.",
+        ["agenda.read"] = "{day, scope: self|household, byMember: boolean}. Default to the shared household Agenda. A generic question about today, such as '¿Qué toca hoy?', uses day hoy, household and byMember false. Use self only for an explicitly personal read. Set byMember only when asked to group by family member.",
         ["agenda.overlap"] = "{day}. Check existing timed conflicts on this day. Never infer durations or event data.",
         ["agenda.create"] = "{title, date: YYYY-MM-DD, time: HH:mm}. Self only. Resolve the literal date against the supplied anchor. Clarify ranges, durations, another subject or an ambiguous time.",
         ["shopping.create"] = "{name}. Return only the intended list name. Preserve explicitly named lists. If the member asks for a shopping list for an occasion, use the occasion alone as the name and omit the generic shopping-list wording. Correct obvious typos in the name.",

@@ -82,29 +82,25 @@ public static class OwlCoordinator
         OwlRun owl, OwlRun? specialist, FamilyIntentProposal? proposal)
     {
         var id = turn.RequestId;
-        // A selected clarification resolves ambiguity within an explicit name; it never replaces that name.
-        var candidates = name is not null
-            ? context.Topics.Where(topic => topic.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToArray()
-            : context.Topics;
-        if (name is not null && candidates.Length == 0)
+        // A name resolves against the live Lists catalog. Cached associations are only for implicit references.
+        if (name is not null)
             return proposal is null
                 ? new(id, "resumed", owl, LookupListName: name)
                 : new(id, "proposed", owl, specialist, proposal);
-        if (name is not null && candidates.Length == 1)
-            return new(id, proposal is null ? "resumed" : "proposed", owl, specialist, proposal, candidates[0]);
 
-        Guid? chosen = candidates.Any(topic => topic.TopicId == context.Reply) ? context.Reply : context.Selection;
-        if (name is null && chosen is null && context.UnknownReply)
+        var candidates = context.Topics;
+        Guid? chosen = context.Reply ?? context.Selection;
+        if (chosen is null && context.UnknownReply)
             return new(id, "clarify", owl, specialist, Reason: "unknown_reply");
-        if (name is null) chosen ??= context.Focus;
+        chosen ??= context.Focus;
         if (chosen is { } topicId && candidates.SingleOrDefault(topic => topic.TopicId == topicId) is { } target)
         {
-            if (context.Unavailable.Contains(target.TopicId) && name is null)
+            if (context.Unavailable.Contains(target.TopicId))
                 return new(id, "clarify", owl, specialist, Reason: "target_unavailable");
-            return new(id, proposal is null ? "resumed" : "proposed", owl, specialist, proposal, target);
+            return new(id, "proposed", owl, specialist, proposal, target);
         }
 
-        if (name is null && candidates.Any(topic => context.Unavailable.Contains(topic.TopicId)))
+        if (candidates.Any(topic => context.Unavailable.Contains(topic.TopicId)))
         {
             candidates = candidates.Where(topic => !context.Unavailable.Contains(topic.TopicId)).ToArray();
             if (candidates.Length <= 1) return new(id, "clarify", owl, specialist, Reason: "target_unavailable");

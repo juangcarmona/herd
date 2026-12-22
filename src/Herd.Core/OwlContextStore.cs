@@ -141,7 +141,14 @@ public sealed class OwlContextStore(StateStore store)
                     FamilyAgendaCreate => "agenda-write",
                     _ => "resume",
                 };
-                var nameHash = result.LookupListName is { } lookup ? StateStore.Digest(lookup.ToUpperInvariant()) : null;
+                var name = result.Proposal switch
+                {
+                    FamilyShoppingAdd add => add.Arguments.ListName,
+                    FamilyShoppingPurchase purchase => purchase.Arguments.ListName,
+                    FamilyShoppingPending list => list.Arguments.ListName,
+                    _ => result.LookupListName,
+                };
+                var nameHash = name is null ? null : StateStore.Digest(name.ToUpperInvariant());
                 pending = [.. pending, new(turn.RequestId, order, now.AddMinutes(10), kind,
                     result.Target?.ResourceId, null, null, nameHash)];
             }
