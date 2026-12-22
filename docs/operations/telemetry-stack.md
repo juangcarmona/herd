@@ -18,8 +18,12 @@ environment-controlled policy. This is necessary because the SDK's DI exporter
 options use `IConfiguration`. SDK buffering/export failure does not alter source
 read authorization or inference quarantine.
 
-The service remains `herd-control-plane`, with namespace `herd`, a build version
-and one opaque instance ID shared by all signal providers. Gateway span attributes
+Set `OTEL_SERVICE_NAME` on a dedicated gateway process to identify that service in
+logs, traces and metrics. The default is `herd-control-plane` when the setting is
+absent or blank. The setting takes precedence over `service.name` in
+`OTEL_RESOURCE_ATTRIBUTES`. Names containing control characters are rejected.
+All three signals retain the `herd` namespace, build version, one shared instance
+ID and deployment metadata from `OTEL_RESOURCE_ATTRIBUTES`. Gateway span attributes
 use `herd.execution.id`, `herd.agent.id` and the fixed capability as `rpc.method`.
 Capability metrics use `result`; the common token counter aggregates without an
 agent dimension. The existing per-agent usage ledger and console stay separate.
@@ -89,7 +93,9 @@ capability receipts; replay requires a fresh bounded request.
 
 Run the complete `./run/check.sh` gate. The focused .NET telemetry suite covers
 arguments, authorization, privacy, source timestamps, response bounds, source
-failure, cancellation, replay and completed-execution ownership.
+failure, cancellation, replay and completed-execution ownership. An isolated
+gateway test captures OTLP logs, traces and metrics locally to verify service
+identity, resource correlation and content filtering.
 
 The separate live-stack command uses a temporary gateway, its own state and
 identity mapping, and one fake OpenAI response. It emits synthetic operational

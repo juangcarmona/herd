@@ -39,6 +39,9 @@ if (args is ["--render-timers", var output])
     }
     Console.WriteLine("Rendered timer drop-ins; nothing installed or started."); return;
 }
+var telemetryName = Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME");
+if (string.IsNullOrWhiteSpace(telemetryName)) telemetryName = "herd-control-plane";
+else if (telemetryName.Any(char.IsControl)) throw new InvalidDataException("OTEL_SERVICE_NAME contains control characters.");
 using var store = new StateStore(config.StateDirectory);
 await GatewaySocket.RemoveStaleAsync(config.SocketPath);
 var ledger = new ExecutionLedger(store);
@@ -68,6 +71,8 @@ DateTimeOffset circuitUntil = DateTimeOffset.MinValue;
 var builder = WebApplication.CreateBuilder(Array.Empty<string>());
 var telemetryInstance = Guid.NewGuid().ToString("N");
 var telemetryVersion = typeof(SafeTelemetryLogProcessor).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+void ConfigureTelemetryResource(ResourceBuilder resource) =>
+    resource.AddService(telemetryName, "herd", telemetryVersion, serviceInstanceId: telemetryInstance);
 // The only server configuration is the validated operator document; no implicit TCP endpoints from appsettings/environment.
 builder.Configuration.Sources.Clear();
 // The SDK binds exporter settings through IConfiguration. Restore only OTEL
@@ -86,12 +91,14 @@ builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.W
 if (Environment.GetEnvironmentVariable("HERD_OTLP_LOGS") == "1")
     builder.Logging.AddOpenTelemetry(o =>
     {
-        o.SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("herd-control-plane", "herd", telemetryVersion, serviceInstanceId: telemetryInstance));
+        var resource = ResourceBuilder.CreateDefault();
+        ConfigureTelemetryResource(resource);
+        o.SetResourceBuilder(resource);
         o.AddProcessor(new SafeTelemetryLogProcessor());
         o.AddOtlpExporter();
     });
 builder.Services.AddHostedService(services => new PackRoutineScheduler(pack, services.GetRequiredService<ILogger<PackRoutineScheduler>>()));
-builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("herd-control-plane", "herd", telemetryVersion, serviceInstanceId: telemetryInstance))
+builder.Services.AddOpenTelemetry().ConfigureResource(ConfigureTelemetryResource)
     .WithTracing(t => t.AddSource("Herd.Platform").AddAspNetCoreInstrumentation(o =>
         { o.Filter = context => context.Request.Path != HouseholdConnections.CallbackPath &&
             context.Connection.LocalPort != config.FamilySynthesis?.Port &&
