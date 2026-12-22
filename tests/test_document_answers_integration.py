@@ -142,6 +142,8 @@ class DocumentAnswersIntegration(unittest.TestCase):
             ("agendaProposed", INTENT_CONTRACT["request"]["text"], INTENT_CONTRACT["agendaProposed"]["proposal"]),
             ("shoppingProposed", "CVrea una lsita de la comrpa para navbidad", INTENT_CONTRACT["shoppingProposed"]["proposal"]),
             ("clarify", "añade que hoy tengo ensayo a las8", {"kind": "clarify", "arguments": INTENT_CONTRACT["clarify"]["clarification"]}),
+            ("clarify", "añade que hoy tengo ensayo a las8", INTENT_CONTRACT["agendaProposed"]["proposal"]),
+            ("clarify", "añade que hoy tengo ensayo a las8", {"kind": "clarify", "arguments": {"reason": "ambiguous_time"}}),
             ("unsupported", "enciende la luz", {"kind": "unsupported", "arguments": {}}),
             ("unavailable", "añádeme ensayo hoy a las 20:00", None),
         )

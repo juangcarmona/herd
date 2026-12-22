@@ -40,7 +40,16 @@ internal static class FamilyIntentPlannerTests
         Check(clarified is { Status: "clarify", Proposal: null, Clarification: { Choices: ["08:00", "20:00"],
             Prompt: "¿Son las 08:00 o las 20:00?" } }, "ambiguous attached hour produces Spanish 08/20 clarification");
         Check((await Plan("añade que hoy tengo ensayo a las8", "agenda.create", eventArgs)) is
-            { Proposal: null, Clarification.Reason: "ambiguous_time" }, "invented 20:00 is never accepted");
+            { Proposal: null, Clarification: { Reason: "ambiguous_time", Choices: ["08:00", "20:00"] } },
+            "invented 20:00 yields a replyable clarification grounded in the literal hour");
+        Check((await Plan("añade que hoy tengo ensayo a las8", "clarify", """{"reason":"ambiguous_time"}""")) is
+            { Proposal: null, Clarification: { Choices: ["08:00", "20:00"] } }, "missing model choices are derived from the turn");
+        Check((await Plan("añade que hoy tengo ensayo a las8", "clarify", """{"reason":"ambiguous_time","choices":["09:00","21:00"]}""")) is
+            { Proposal: null, Clarification: { Choices: ["08:00", "20:00"] } }, "invented choices cannot override the literal hour");
+        foreach (var text in new[] { "añade que hoy tengo ensayo a las 8 o a las 9", "añade que hoy tengo ensayo a las 8 o 9",
+                                     "añade que hoy tengo ensayo a las 8 de la tarde" })
+            Check((await Plan(text, "clarify", """{"reason":"ambiguous_time"}""")) is
+                { Proposal: null, Clarification: { Choices: null } }, "multiple or qualified hours cannot anchor a replyable pair");
         var eventResult = await Plan(explicitEvent, "agenda.create", eventArgs);
         Check(eventResult.Proposal is
             FamilyAgendaCreate { Arguments: { Title: "ensayo", Time: "20:00", Date: var date } } && date == Day,

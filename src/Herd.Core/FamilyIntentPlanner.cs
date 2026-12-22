@@ -36,6 +36,14 @@ public static partial class FamilyIntentPlanner
     [GeneratedRegex(@"(?<![\d:])[0-9]{2}:[0-9]{2}(?![\d:])", RegexOptions.CultureInvariant)]
     private static partial Regex ClockTokens();
 
+    // Keep this clock phrase aligned with DomusMind's bounded continuation substitution.
+    [GeneratedRegex(@"\ba\s+las?\s*(0?[1-9]|1[0-2])(?![\d:])\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex BareClock();
+
+    [GeneratedRegex(@"^\s*(?:(?:[,/–-]|\b[oóy]\b)\s*\d|[ap]\s*\.?\s*m\b|de\s+la\s+(?:mañana|tarde|noche)\b)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ClockQualifier();
+
     // The host supplies its broker completion after admission. The planner owns no transport or command capability.
     public static async Task<FamilyIntentResult> PlanAsync(FamilyIntentTurn turn, InferenceProfile profile,
         Func<JsonObject, CancellationToken, Task<string>> complete, CancellationToken cancellation = default)
@@ -116,7 +124,7 @@ public static partial class FamilyIntentPlanner
             if (candidate.Kind == "clarify")
             {
                 var clarification = Wire.Parse<Clarification>(args);
-                return ProjectClarification(turn, clarification);
+                return Clarify(turn, clarification.Reason, clarification.Choices is { Length: > 0 });
             }
             if (candidate.Kind == "unsupported")
             {
@@ -151,7 +159,7 @@ public static partial class FamilyIntentPlanner
     {
         if (!ValidName(args.Title)) return InvalidReply(turn);
         if (!AnchoredDate(turn, args.Date)) return Clarify(turn, "missing_day");
-        if (!Time(turn.Text, args.Time, out _)) return Clarify(turn, "ambiguous_time", args.Time);
+        if (!Time(turn.Text, args.Time, out _)) return Clarify(turn, "ambiguous_time");
         if (ClockTokens().Matches(turn.Text).Any(match => match.Value != args.Time))
             return Clarify(turn, "ambiguous_request");
         return Proposed(turn, new FamilyAgendaCreate(args with { Title = args.Title.Trim() }));
@@ -189,9 +197,8 @@ public static partial class FamilyIntentPlanner
         };
     }
 
-    private static FamilyIntentResult Clarify(FamilyIntentTurn turn, string reason, string? hour = null)
+    private static FamilyIntentResult Clarify(FamilyIntentTurn turn, string reason, bool modelSuppliedChoices = false)
     {
-        string[]? choices = null;
         var prompt = reason switch
         {
             "ambiguous_time" => "¿A qué hora? Indícame la hora en formato de 24 horas.",
@@ -203,25 +210,20 @@ public static partial class FamilyIntentPlanner
             _ => null,
         };
         if (prompt is null) return InvalidReply(turn);
-        if (reason == "ambiguous_time" && Literal(turn.Text, hour, numeric: true) &&
-            int.TryParse(hour, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value is >= 1 and <= 12)
-        {
-            choices = [FormatHour(value % 12), FormatHour(value % 12 + 12)];
-            prompt = $"¿Son las {choices[0]} o las {choices[1]}?";
-        }
+        var choices = reason == "ambiguous_time" ? BareHourChoices(turn.Text) : null;
+        if (choices is null && modelSuppliedChoices) return InvalidReply(turn);
+        if (choices is not null) prompt = $"¿Son las {choices[0]} o las {choices[1]}?";
         return new(turn.TurnId, "clarify", Clarification: new(reason, prompt, choices));
     }
 
-    private static FamilyIntentResult ProjectClarification(FamilyIntentTurn turn, Clarification clarification)
+    private static string[]? BareHourChoices(string text)
     {
-        if (clarification.Choices is null or []) return Clarify(turn, clarification.Reason);
-        if (clarification.Reason != "ambiguous_time" || clarification.Choices is not [var early, var late] ||
-            !TimeOnly.TryParseExact(early, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var first) ||
-            first.Hour >= 12 || first.Minute != 0 || late != FormatHour(first.Hour + 12)) return InvalidReply(turn);
-        var hour = first.Hour == 0 ? 12 : first.Hour;
-        var literal = hour.ToString(CultureInfo.InvariantCulture);
-        if (!Literal(turn.Text, literal, numeric: true)) literal = FormatHour(hour)[..2];
-        return Literal(turn.Text, literal, numeric: true) ? Clarify(turn, clarification.Reason, literal) : InvalidReply(turn);
+        var matches = BareClock().Matches(text);
+        if (matches.Count != 1 || ClockTokens().IsMatch(text)) return null;
+        var clock = matches[0];
+        if (ClockQualifier().IsMatch(text.AsSpan(clock.Index + clock.Length))) return null;
+        int hour = int.Parse(clock.Groups[1].Value, CultureInfo.InvariantCulture) % 12;
+        return [FormatHour(hour), FormatHour(hour + 12)];
     }
 
     private static string FormatHour(int hour) => hour.ToString("00", CultureInfo.InvariantCulture) + ":00";
