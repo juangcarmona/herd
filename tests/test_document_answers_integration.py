@@ -26,6 +26,7 @@ from test_process_integration import DOTNET, ROOT, Fixture, uds
 CONTRACT = json.loads((ROOT / "tests/fixtures/herd-document-answers-v1.json").read_text())
 GROUP_CONTRACT = json.loads((ROOT / "tests/fixtures/herd-document-answers-telegram-group-v1.json").read_text())
 INTENT_CONTRACT = json.loads((ROOT / "tests/fixtures/herd-family-intent-v0.1.json").read_text())
+SHOPPING_CONTRACT = json.loads((ROOT / "tests/fixtures/shopping-workflow-contract.json").read_text())
 ROUTE = CONTRACT["endpoint"]
 INTENT_ROUTE = INTENT_CONTRACT["endpoint"]
 REQUEST = CONTRACT["request"]
@@ -190,6 +191,83 @@ class DocumentAnswersIntegration(unittest.TestCase):
                 connection.getresponse()
         self.assertEqual((413, {"code": "request-too-large"}), self.send(b"x" * 8193, INTENT_ROUTE))
         self.assertEqual([], self.model.requests)
+
+    def test_shopping_intent_golden_http_contract_preserves_typed_batches_and_context(self):
+        self.enable_intent()
+        cases = SHOPPING_CONTRACT["examples"]
+        for name, fixture in cases.items():
+            with self.subTest(case=name):
+                overrides = {key: value for key, value in fixture["request"].items()
+                             if key not in ("turnId", "issuedAtUtc", "expiresAtUtc")}
+                request = self.intent_request(**overrides)
+                expected = {**fixture["result"], "turnId": request["turnId"]}
+                model = expected["proposal"] or {"kind": "clarify", "arguments": expected["clarification"]}
+                if name == "addWithoutList":
+                    model = {"kind": "shopping.add", "arguments": {"items": [{"name": "leche"}, {"name": "turrón"}]}}
+                self.model.selection = json.dumps(model)
+                self.assertEqual((200, expected), self.send(request, INTENT_ROUTE))
+                self.assertNotIn("tools", self.model.requests[-1])
+                for private in (request["turnId"], request["audience"]["id"], request["householdId"]):
+                    self.assertNotIn(private, json.dumps(self.model.requests[-1]))
+        self.assertEqual(len(cases), len(self.model.requests))
+
+    def test_shopping_intent_rejects_context_on_legacy_requests_and_unadmitted_kinds(self):
+        self.enable_intent()
+        for overrides in ({"allowedIntents": ["shopping.add"]}, {"hasCurrentShoppingList": True},
+                          {"hasCurrentShoppingList": False}, {"hasCurrentShoppingList": None},
+                          {"protocol": SHOPPING_CONTRACT["protocol"], "hasCurrentShoppingList": None}):
+            self.assertEqual((400, {"code": "invalid-request"}),
+                             self.send(self.intent_request(**overrides), INTENT_ROUTE))
+        self.assertEqual([], self.model.requests)
+        self.model.selection = json.dumps(SHOPPING_CONTRACT["examples"]["purchase"]["result"]["proposal"])
+        for protocol in (INTENT_CONTRACT["protocol"], SHOPPING_CONTRACT["protocol"]):
+            request = self.intent_request(protocol=protocol, allowedIntents=["shopping.create"])
+            expected = {**INTENT_CONTRACT["unavailable"], "protocol": protocol, "turnId": request["turnId"],
+                        "code": "invalid_model_reply"}
+            self.assertEqual((200, expected), self.send(request, INTENT_ROUTE))
+            self.assertNotIn("shopping.purchase", self.model.requests[-1]["messages"][0]["content"])
+
+    def test_shopping_intent_withholds_invalid_model_arguments(self):
+        self.enable_intent()
+        example = SHOPPING_CONTRACT["examples"]["addExplicit"]
+        purchase = SHOPPING_CONTRACT["examples"]["purchase"]["result"]["proposal"]
+        add = example["result"]["proposal"]
+        cases = (
+            ("shopping.add", {"listName": "Navidad", "items": [{"name": "leche", "quantity": "3 litros"}]}),
+            ("shopping.add", {"listName": "Navidad", "items": [{"name": "turrón", "quantity": "2 litros"}]}),
+            ("shopping.add", {"listName": "Navidad", "items": [{"name": "leche", "note": "invented"}]}),
+            ("shopping.add", {"listName": "Despensa", "items": [{"name": "leche"}]}),
+            ("shopping.add", {"listName": "Navidad", "items": [{"name": "café"}]}),
+            ("shopping.add", {"listName": "Navidad", "items": [{"name": "leche"}, {"name": " LECHE "}]}),
+            ("shopping.add", {**add["arguments"], "items": [{"name": str(i)} for i in range(6)]}),
+            ("shopping.add", {**add["arguments"], "listId": str(uuid.uuid4())}),
+            ("shopping.add", {**add["arguments"], "executed": True}),
+            ("shopping.purchase", {**purchase["arguments"], "purchased": False}),
+            ("shopping.purchase", {"listName": "Navidad", "items": [{"name": "leche"}]}),
+            ("shopping.purchase", {**purchase["arguments"], "items": [{"name": str(uuid.uuid4())}]}),
+        )
+        for kind, arguments in cases:
+            request = self.intent_request(protocol=SHOPPING_CONTRACT["protocol"], text=example["request"]["text"],
+                                          allowedIntents=[kind])
+            self.model.selection = json.dumps({"kind": kind, "arguments": arguments})
+            expected = {**INTENT_CONTRACT["unavailable"], "protocol": request["protocol"],
+                        "turnId": request["turnId"], "code": "invalid_model_reply"}
+            self.assertEqual((200, expected), self.send(request, INTENT_ROUTE))
+
+        request = self.intent_request(protocol=SHOPPING_CONTRACT["protocol"], text="Añade 2 litros de lece y 3 turrones a Navidad",
+                                      allowedIntents=["shopping.add"])
+        self.model.selection = json.dumps({"kind": "shopping.add", "arguments": {"listName": "Navidad",
+                                          "items": [{"name": "leche", "quantity": "3"},
+                                                    {"name": "turrones", "quantity": "2 litros"}]}})
+        self.assertEqual("invalid_model_reply", self.send(request, INTENT_ROUTE)[1]["code"])
+
+        request = self.intent_request(protocol=SHOPPING_CONTRACT["protocol"], text="Añade leche y turrón a Navidad",
+                                      allowedIntents=["shopping.add"])
+        self.model.selection = json.dumps({"kind": "shopping.add", "arguments": {"listName": "Navidad",
+                                          "items": [{"name": "leche y turrón"}]}})
+        reply = self.send(request, INTENT_ROUTE)[1]
+        self.assertIsNone(reply["proposal"])
+        self.assertEqual({"reason": "ambiguous_request", "choices": None}, reply["clarification"])
 
     def test_family_intent_replay_survives_restart_without_consuming_document_request_id(self):
         self.enable_intent()

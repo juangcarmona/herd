@@ -21,6 +21,8 @@ public static partial class FamilyIntentPlanner
         ["agenda.overlap"] = "{day}. Check existing timed conflicts on this day. Never infer durations or event data.",
         ["agenda.create"] = "{title, date: YYYY-MM-DD, time: HH:mm}. Self only. Resolve the literal date against the supplied anchor. Clarify ranges, durations, another subject or an ambiguous time.",
         ["shopping.create"] = "{name}. Return only the intended list name. Preserve explicitly named lists. If the member asks for a shopping list for an occasion, use the occasion alone as the name and omit the generic shopping-list wording. Correct obvious typos in the name.",
+        ["shopping.add"] = "{listName, items:[{name, quantity, note}]}. Add one to five products to one list. Use a separate object per product, in mention order. Copy the stated quantity including units and an explicit note verbatim, or use null. Keep quantity and note out of the name.",
+        ["shopping.purchase"] = "{listName, items:[{name}], purchased:true}. Set one to five named products in one list to purchased. 'Ya está comprada' also asks to set purchased. Do not toggle, clear, or infer purchased from a question.",
         ["shopping.catalog"] = "{}. List active lists, including empty lists. This differs from listing items.",
         ["shopping.items"] = "{listName}. Read items of the named list.",
         ["property.list"] = "{}. List household properties, including questions about which houses the family has.",
@@ -81,19 +83,21 @@ public static partial class FamilyIntentPlanner
             Required argument values that are unclear need clarification. Copy explicit times as HH:mm only
             when literally stated. An hour without minutes, such as 8, remains ambiguous. Interpret requests
             to add something for the speaker, including forms like 'añádeme', as self requests. If the person
-            is unclear or someone else is named as the subject, clarify. If multiple actions or targets are
+            is unclear or someone else is named as the subject, clarify. If multiple operations or destinations are
             intended, clarify. Use clarify with {reason, choices?}. Reasons are ambiguous_time,
             missing_day, missing_subject, ambiguous_site, missing_room, ambiguous_request. For an ambiguous
             hour with two plausible times, choices are two HH:mm strings in ascending order, e.g. 08:00 and 20:00.
             Use unsupported with {} outside the list. Propose only one operation from the allowed list below.
             """;
         var options = string.Join('\n', Grammar.Where(entry => allowed.Contains(entry.Key)).Select(entry => $"{entry.Key}: {entry.Value}"));
+        var shopping = allowed.Contains("shopping.add") || allowed.Contains("shopping.purchase")
+            ? $"\n{ShoppingInstructions}\nCurrent list available: {(turn.HasCurrentShoppingList ? "yes" : "no")}." : "";
         var anchor = turn.HouseholdDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "unavailable";
         return new JsonObject
         {
             ["model"] = model,
             ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = instructions + "\nHousehold day: " + anchor + "\n" + options },
+                new JsonObject { ["role"] = "system", ["content"] = instructions + "\nHousehold day: " + anchor + "\n" + options + shopping },
                 new JsonObject { ["role"] = "user", ["content"] = turn.Text }),
             ["response_format"] = new JsonObject { ["type"] = "json_object" },
             ["reasoning_effort"] = "none",
@@ -124,6 +128,8 @@ public static partial class FamilyIntentPlanner
             if (candidate.Kind == "clarify")
             {
                 var clarification = Wire.Parse<Clarification>(args);
+                if ((clarification.Reason is "missing_list" or "missing_items") &&
+                    !allowed.Contains("shopping.add") && !allowed.Contains("shopping.purchase")) return InvalidReply(turn);
                 return Clarify(turn, clarification.Reason, clarification.Choices is { Length: > 0 });
             }
             if (candidate.Kind == "unsupported")
@@ -139,6 +145,8 @@ public static partial class FamilyIntentPlanner
                 "agenda.overlap" => DayProposal(turn, Wire.Parse<DayArgument>(args).Day, d => new FamilyAgendaOverlap(new(d))),
                 "agenda.create" => CreateAgenda(turn, Wire.Parse<FamilyAgendaCreateArguments>(args)),
                 "shopping.create" => Named(turn, Wire.Parse<FamilyShoppingCreateArguments>(args).Name, n => new FamilyShoppingCreate(new(n))),
+                "shopping.add" => AddShopping(turn, Wire.Parse<FamilyShoppingAddArguments>(args)),
+                "shopping.purchase" => PurchaseShopping(turn, Wire.Parse<FamilyShoppingPurchaseArguments>(args)),
                 "shopping.catalog" => Proposed(turn, new FamilyShoppingCatalog(Wire.Parse<FamilyNoArguments>(args))),
                 "shopping.items" => Named(turn, Wire.Parse<FamilyShoppingItemsArguments>(args).ListName, n => new FamilyShoppingItems(new(n))),
                 "property.list" => Proposed(turn, new FamilyPropertyList(Wire.Parse<FamilyNoArguments>(args))),
@@ -206,6 +214,8 @@ public static partial class FamilyIntentPlanner
             "missing_subject" => "¿Es para ti?",
             "ambiguous_site" => "¿En qué casa?",
             "missing_room" => "¿En qué habitación?",
+            "missing_list" => "¿En qué lista?",
+            "missing_items" => "¿Qué productos?",
             "ambiguous_request" => "¿Qué quieres que haga primero?",
             _ => null,
         };

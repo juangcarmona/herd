@@ -41,9 +41,11 @@ internal static class FamilyIntentEndpoint
                 return;
             }
 
-            var request = Wire.Parse<FamilyIntentRequest>(body);
+            var envelope = Wire.Parse<JsonElement>(body);
+            var request = envelope.Deserialize<FamilyIntentRequest>(Wire.Json) ?? throw new JsonException("Missing intent request.");
             var now = DateTimeOffset.UtcNow;
-            if (!DocumentAnswers.ValidIntent(request, now))
+            if (!DocumentAnswers.ValidIntent(request, now) ||
+                request.HasCurrentShoppingList is null && envelope.TryGetProperty("hasCurrentShoppingList", out _))
             {
                 await Error(context, 400, "invalid-request");
                 return;
@@ -89,7 +91,7 @@ internal static class FamilyIntentEndpoint
             }
             if (request.ExpiresAtUtc <= DateTimeOffset.UtcNow)
                 result = new(request.TurnId, "unavailable", Code: "planner_timeout");
-            await context.Response.WriteAsJsonAsync(result, Wire.Json, context.RequestAborted);
+            await context.Response.WriteAsJsonAsync(result with { Protocol = request.Protocol }, Wire.Json, context.RequestAborted);
         }
         catch (Exception ex) when (ex is JsonException or DecoderFallbackException)
         {

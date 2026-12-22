@@ -457,7 +457,7 @@ async Task<FamilyIntentResult> CompleteFamilyIntent(FamilyIntentRequest request,
     // Share Shepherd's document workload budget. A separate name would grant another allowance.
     var principal = new Principal(uint.MaxValue, DocumentAnswers.PrincipalName, "service", [], []);
     var turn = new FamilyIntentTurn(request.TurnId, request.Text, request.HouseholdDate,
-        request.AllowedIntents.ToHashSet(StringComparer.Ordinal));
+        request.AllowedIntents.ToHashSet(StringComparer.Ordinal), request.HasCurrentShoppingList is true);
     return await FamilyIntentPlanner.PlanAsync(turn, profile, async (body, limit) =>
     {
         var maximum = Math.Min(FamilyIntentPlanner.ModelOutputTokens,

@@ -122,11 +122,14 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
     }
 
     public static bool ValidIntent(FamilyIntentRequest request, DateTimeOffset now) =>
-        request.Protocol == FamilyIntentRequest.CurrentProtocol && request.TurnId != Guid.Empty && request.HouseholdId != Guid.Empty &&
+        request.Protocol is FamilyIntentRequest.CurrentProtocol or FamilyIntentRequest.ShoppingProtocol &&
+        (request.Protocol == FamilyIntentRequest.ShoppingProtocol || request.HasCurrentShoppingList is null) &&
+        request.TurnId != Guid.Empty && request.HouseholdId != Guid.Empty &&
         request.Audience is { Kind: "telegram-group" } && ValidAudience(request.Audience) &&
         Fresh(request.IssuedAtUtc, request.ExpiresAtUtc, now) && request.Locale == "es" && FamilyIntentPlanner.ValidTurnText(request.Text) &&
-        request.AllowedIntents is { Length: >= 1 and <= 2 } &&
-        request.AllowedIntents.All(intent => intent is "shopping.create" or "agenda.create") &&
+        request.AllowedIntents is { Length: >= 1 and <= 4 } &&
+        request.AllowedIntents.All(intent => intent is "shopping.create" or "agenda.create" ||
+            request.Protocol == FamilyIntentRequest.ShoppingProtocol && (intent is "shopping.add" or "shopping.purchase")) &&
         request.AllowedIntents.Distinct(StringComparer.Ordinal).Count() == request.AllowedIntents.Length;
 
     private static bool Fresh(DateTimeOffset issued, DateTimeOffset expires, DateTimeOffset now) =>

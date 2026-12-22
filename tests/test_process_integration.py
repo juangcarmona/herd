@@ -125,7 +125,8 @@ class Model(http.server.BaseHTTPRequestHandler):
 
 
 class Fixture:
-    def __init__(self, identity='suricata', real=False, operator=False, skill_bindings=None, budgets=None, configure=None):
+    def __init__(self, identity='suricata', real=False, operator=False, skill_bindings=None, budgets=None, configure=None,
+                 gateway=None):
         self.temp = tempfile.TemporaryDirectory(prefix='herd-it-')
         self.dir = Path(self.temp.name)
         self.socket = self.dir/'gateway.sock'
@@ -171,7 +172,8 @@ class Fixture:
         self.env['HERD_RUNTIME_CONFIG'] = str(cfg)
         if operator:
             self.env.update(HERD_OPERATOR_HOST='127.0.0.1', HERD_AGENT_CATALOG=str(self.dir/'catalog.json'), HERD_ALLOW_APPLY='0')
-        self.process = subprocess.Popen([DOTNET, str(ROOT/'src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll')], env=self.env, stdout=self.log, stderr=subprocess.STDOUT)
+        gateway = gateway or ROOT/'src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll'
+        self.process = subprocess.Popen([DOTNET, str(gateway)], env=self.env, stdout=self.log, stderr=subprocess.STDOUT)
         for _ in range(150):
             if self.process.poll() is not None:
                 self.log.seek(0); raise RuntimeError(self.log.read())
