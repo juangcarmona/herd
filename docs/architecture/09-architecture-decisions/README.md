@@ -29,4 +29,5 @@ There is no competing `docs/adr` tree.
 
 - [ADR 013: Isolated read-only node gateway](013-readonly-node-gateway.md) — accepted for a source experiment, 2026-12-17; operational enrollment and deployment deferred.
 
+- [ADR 015: DomusMind calls Shepherd for scoped evidence selection](015-family-specialist-evidence.md) — proposed.
 - [ADR 016: Answer from admitted household document evidence](016-document-evidence-answers.md) — proposed, 2026-12-22.

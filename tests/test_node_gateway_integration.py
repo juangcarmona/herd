@@ -1,6 +1,5 @@
 """Disposable localhost PKI and processes; never contacts or enrolls a real node."""
 import concurrent.futures
-import hashlib
 import http.client
 import http.server
 import threading
@@ -8,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import socket
 import ssl
 import subprocess
 import tempfile
@@ -16,6 +14,7 @@ import time
 import unittest
 import uuid
 
+from local_tls_fixture import fingerprint, loopback_port, create_local_pki
 from test_process_integration import uds
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,31 +40,9 @@ class NodeFixture:
             self.close()
             raise
 
-    def openssl(self, *args):
-        subprocess.run(['openssl', *args], cwd=self.dir, check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=15)
-
     def start(self):
-        self.openssl('req', '-x509', '-newkey', 'ec', '-pkeyopt',
-                     'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1',
-                     '-subj', '/CN=Disposable Herd fixture CA', '-keyout', 'ca.key',
-                     '-out', 'ca.pem', '-addext', 'basicConstraints=critical,CA:TRUE',
-                     '-addext', 'keyUsage=critical,keyCertSign,cRLSign')
-        for name, usage, san in [('server', 'serverAuth', 'DNS:localhost,IP:127.0.0.1'),
-                                 ('node', 'clientAuth', 'DNS:node-home')]:
-            self.openssl('req', '-new', '-newkey', 'ec', '-pkeyopt',
-                         'ec_paramgen_curve:prime256v1', '-nodes', '-subj', f'/CN={name}',
-                         '-keyout', name + '.key', '-out', name + '.csr')
-            (self.dir / (name + '.ext')).write_text(
-                f'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n'
-                f'extendedKeyUsage={usage}\nsubjectAltName={san}\n')
-            self.openssl('x509', '-req', '-in', name + '.csr', '-CA', 'ca.pem',
-                         '-CAkey', 'ca.key', '-CAcreateserial', '-days', '1',
-                         '-extfile', name + '.ext', '-out', name + '.pem')
-        for path in self.dir.iterdir():
-            path.chmod(0o600)
-        der = ssl.PEM_cert_to_DER_cert((self.dir / 'node.pem').read_text())
-        self.enrollment = {'node': 'node-home', 'certificateSha256': hashlib.sha256(der).hexdigest(),
+        create_local_pki(self.dir, ["node"])
+        self.enrollment = {'node': 'node-home', 'certificateSha256': fingerprint(self.dir / 'node.pem'),
                            'runtimeInstances': ['domusmind-prod']}
         self.central_policy = self.dir / 'central-policy.json'
         private_json(self.central_policy, {'nodes': [self.enrollment]})
@@ -76,9 +53,7 @@ class NodeFixture:
                                         'runtimeInstances': ['domusmind-prod']})
         self.projection = self.dir / 'projection.json'
         self.project()
-        with socket.socket() as reservation:
-            reservation.bind(('127.0.0.1', 0))
-            self.port = reservation.getsockname()[1]
+        self.port = loopback_port()
         self.socket = self.dir / 'gateway.sock'
         agents = self.dir / 'agents'
         shutil.copytree(ROOT / 'agents/suricata', agents / 'suricata')
