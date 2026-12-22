@@ -114,7 +114,7 @@ def write_policy(pki, target):
 
 
 @contextmanager
-def listener(runtime, gateway_path, target):
+def listener(runtime, gateway_path, target, owl=False):
     profile, budgets = approved_profile(runtime)
     with ExitStack() as stack:
         pki = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="herd-intent-live-", dir="/tmp")))
@@ -126,6 +126,7 @@ def listener(runtime, gateway_path, target):
             config["inferenceProfiles"]["local"] = profile
             config["principals"][0]["grants"] = []
             config["documentAnswers"] = {"listenAddress": "127.0.0.1", "port": port, "enableIntentPlanning": True,
+                "enableOwlCoordination": owl,
                 "certificateFile": str(pki / "server.pem"), "privateKeyFile": str(pki / "server.key"),
                 "trustCertificateFile": str(pki / "ca.pem"), "policyFile": str(pki / "policy.json")}
             agent = agents / "shepherd/agent.json"
@@ -174,15 +175,17 @@ def qualify(runtime, passes, shopping=False, gateway_path=None, only=None):
                 "passed": all(row["matchesExpected"] for row in results) and all(repeated.values()) and replay_denied}
 
 
-def serve(runtime, gateway_path, exchange, seconds):
+def serve(runtime, gateway_path, exchange, seconds, owl=False):
     if exchange.stat().st_mode & 0o077 or exchange.stat().st_uid != os.getuid():
         raise ValueError("Use a private exchange directory owned by the current user.")
     requested, registered, result = (exchange / name for name in ("requested.json", "registered", "result.json"))
     if any(path.exists() for path in (requested, registered, result)):
         raise ValueError("Use a fresh exchange directory for each connected test.")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    with listener(runtime, gateway_path, None) as (port, pki, gateway, _, _):
-        print(json.dumps({"url": f"https://127.0.0.1:{port}{SHOPPING['endpoint']}", "ca": str(pki / "ca.pem"),
+    protocol, operation = ("herd-owl-context/1", "owl-turn") if owl else (SHOPPING["protocol"], "plan-intent")
+    path = "/family/v1/owl/turn" if owl else SHOPPING["endpoint"]
+    with listener(runtime, gateway_path, None, owl=owl) as (port, pki, gateway, _, _):
+        print(json.dumps({"url": f"https://127.0.0.1:{port}{path}", "ca": str(pki / "ca.pem"),
                           "certificate": str(pki / "fixture-consumer.pem"), "key": str(pki / "fixture-consumer.key"),
                           "runtimeConfig": gateway.env["HERD_RUNTIME_CONFIG"]}), flush=True)
         deadline = time.monotonic() + seconds
@@ -190,10 +193,10 @@ def serve(runtime, gateway_path, exchange, seconds):
         while time.monotonic() < deadline and gateway.process.poll() is None:
             if not enrolled and requested.exists():
                 target = json.loads(requested.read_text())
-                if target["protocol"] != SHOPPING["protocol"] or target["operation"] != "plan-intent" or \
+                if target["protocol"] != protocol or target["operation"] != operation or \
                         target["audienceKind"] != "telegram-group" or any(
                             uuid.UUID(target[key]).int == 0 for key in ("householdId", "audienceId")):
-                    raise ValueError("An exact synthetic v0.2 Shopping enrollment is required.")
+                    raise ValueError("An exact synthetic planner enrollment is required.")
                 write_policy(pki, {"householdId": target["householdId"],
                                    "audience": {"kind": target["audienceKind"], "id": target["audienceId"]}})
                 registered.touch(mode=0o600, exist_ok=False)
@@ -211,13 +214,14 @@ if __name__ == "__main__":
     parser.add_argument("--shopping", action="store_true", help="Include the v0.2 Shopping workflow cases")
     parser.add_argument("--gateway", type=Path, help="Use this exact published Herd.ControlPlane.dll")
     parser.add_argument("--only", help="Run only the named synthetic case")
+    parser.add_argument("--owl", action="store_true", help="Enable Owl coordination on the isolated listener")
     parser.add_argument("--exchange", type=Path, help="Private DomusMind test exchange for a synthetic enrollment")
     parser.add_argument("--serve-seconds", type=int, help="Keep the isolated loopback fixture running for 1 to 900 seconds")
     args = parser.parse_args()
     if args.serve_seconds is not None:
         if not 1 <= args.serve_seconds <= 900 or args.gateway is None or args.exchange is None:
             parser.error("--serve-seconds requires 1 to 900 seconds, --gateway and --exchange")
-        serve(args.runtime, args.gateway.resolve(strict=True), args.exchange, args.serve_seconds)
+        serve(args.runtime, args.gateway.resolve(strict=True), args.exchange, args.serve_seconds, owl=args.owl)
     else:
         gateway_path = args.gateway.resolve(strict=True) if args.gateway else None
         report = qualify(args.runtime, args.passes, args.shopping, gateway_path, args.only)

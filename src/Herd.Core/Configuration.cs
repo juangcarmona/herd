@@ -15,7 +15,8 @@ public static partial class Configuration
         "conferences.opportunities.read", "ai.news.read", "simulation.incident.resolve",
         PackConversations.ConsultCapability, PackConversations.QuestionCapability,
         TemporaryMaintenance.Plan, TemporaryMaintenance.Cleanup, NodeReadProtocol.Capability,
-        TelemetryReads.Metrics, TelemetryReads.Logs, TelemetryReads.Traces];
+        TelemetryReads.Metrics, TelemetryReads.Logs, TelemetryReads.Traces,
+        "family.coordinate", "family.agenda.plan", "family.shopping.plan"];
 
     public static AgentDefinition Agent(string path, RuntimeConfig config)
     {

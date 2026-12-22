@@ -22,6 +22,7 @@ public sealed record FamilyIntentRequest(string Protocol, Guid TurnId, DateTimeO
 [JsonDerivedType(typeof(FamilyShoppingPurchase), "shopping.purchase")]
 [JsonDerivedType(typeof(FamilyShoppingCatalog), "shopping.catalog")]
 [JsonDerivedType(typeof(FamilyShoppingItems), "shopping.items")]
+[JsonDerivedType(typeof(FamilyShoppingPending), "shopping.pending")]
 [JsonDerivedType(typeof(FamilyPropertyList), "property.list")]
 [JsonDerivedType(typeof(FamilySensorTemperature), "sensor.temperature")]
 [JsonDerivedType(typeof(FamilyDocumentMeal), "documents.meal")]
@@ -35,6 +36,7 @@ public sealed record FamilyShoppingAdd(FamilyShoppingAddArguments Arguments) : F
 public sealed record FamilyShoppingPurchase(FamilyShoppingPurchaseArguments Arguments) : FamilyIntentProposal;
 public sealed record FamilyShoppingCatalog(FamilyNoArguments Arguments) : FamilyIntentProposal;
 public sealed record FamilyShoppingItems(FamilyShoppingItemsArguments Arguments) : FamilyIntentProposal;
+public sealed record FamilyShoppingPending(FamilyShoppingPendingArguments Arguments) : FamilyIntentProposal;
 public sealed record FamilyPropertyList(FamilyNoArguments Arguments) : FamilyIntentProposal;
 public sealed record FamilySensorTemperature(FamilySensorArguments Arguments) : FamilyIntentProposal;
 public sealed record FamilyDocumentMeal(FamilyDateArguments Arguments) : FamilyIntentProposal;
@@ -48,6 +50,7 @@ public sealed record FamilyShoppingAddItem(string Name, string? Quantity, string
 public sealed record FamilyShoppingPurchaseArguments(string? ListName, FamilyShoppingProduct[] Items, bool Purchased);
 public sealed record FamilyShoppingProduct(string Name);
 public sealed record FamilyShoppingItemsArguments(string ListName);
+public sealed record FamilyShoppingPendingArguments(string? ListName);
 public sealed record FamilySensorArguments(string Site, string Room);
 public sealed record FamilyNoArguments;
 

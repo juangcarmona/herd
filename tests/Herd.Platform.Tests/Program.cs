@@ -11,6 +11,7 @@ try
 {
     passed += TaskHistoryChecks.Run(root, temp);
     passed += await FamilyIntentPlannerTests.Run();
+    passed += OwlContextTests.Run(temp);
     var config = Wire.Parse<RuntimeConfig>(File.ReadAllText(Path.Combine(root, "config/runtime.example.json"))) with { AgentsDirectory = Path.Combine(root, "agents"), SkillCatalogFile = Path.Combine(root, ".state/runtime-skills.json") };
     Configuration.Validate(config);
     passed += await MaintenanceTests.Run(config, temp);

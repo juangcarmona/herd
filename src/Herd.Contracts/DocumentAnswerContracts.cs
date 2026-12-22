@@ -2,7 +2,7 @@ namespace Herd.Contracts;
 
 public sealed record DocumentAnswersConfig(string ListenAddress, int Port, string CertificateFile,
     string PrivateKeyFile, string TrustCertificateFile, string PolicyFile, bool AllowPrivateNetwork = false,
-    bool EnableIntentPlanning = false);
+    bool EnableIntentPlanning = false, bool EnableOwlCoordination = false);
 
 public sealed record DocumentAnswerAudience(string Kind, Guid Id);
 public sealed record DocumentAnswerGrant(string CertificateSha256, Guid HouseholdId, DocumentAnswerAudience Audience,

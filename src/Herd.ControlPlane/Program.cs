@@ -55,6 +55,25 @@ var family = config.FamilySynthesis is { } familyConfig ? new FamilySynthesis(fa
 using var familyCertificate = config.FamilySynthesis is { } familyTls
     ? X509Certificate2.CreateFromPemFile(familyTls.CertificateFile, familyTls.PrivateKeyFile) : null;
 var documents = config.DocumentAnswers is { } documentConfig ? new DocumentAnswers(documentConfig, store) : null;
+var owlContext = config.DocumentAnswers?.EnableOwlCoordination == true ? new OwlContextStore(store) : null;
+var owlRoles = owlContext is null ? null : new Dictionary<string, (AgentDefinition Definition, string Animal, string Instructions)>
+{
+    [OwlCoordinator.Owl] = LoadOwlRole("family-owl", "owl", "family.coordinate"),
+    [OwlCoordinator.Agenda] = LoadOwlRole("agenda-specialist", "rooster", "family.agenda.plan"),
+    [OwlCoordinator.Shopping] = LoadOwlRole("shopping-specialist", "squirrel", "family.shopping.plan"),
+};
+
+(AgentDefinition Definition, string Animal, string Instructions) LoadOwlRole(string name, string animal, string capability)
+{
+    var directory = Path.Combine(config.AgentsDirectory, name);
+    var definition = Configuration.Agent(Path.Combine(directory, "agent.json"), config);
+    if (definition.Name != name || definition.InferenceProfile != "local" ||
+        !definition.RequestedCapabilities.SequenceEqual([capability]) || definition.Skills is not null ||
+        !manifests.ContainsKey("shepherd") || !DocumentAnswers.ApprovedProfile(config.InferenceProfiles["local"]))
+        throw new InvalidDataException("Invalid bounded family coordination role.");
+    return (definition, animal, File.ReadAllText(Path.Combine(directory, definition.Instructions)));
+}
+
 using var documentCertificate = config.DocumentAnswers is { } documentTls
     ? X509Certificate2.CreateFromPemFile(documentTls.CertificateFile, documentTls.PrivateKeyFile) : null;
 var edges = new EdgeRegistry(store);
@@ -221,7 +240,9 @@ app.Use(async (context, next) =>
 {
     if (documents is not null && context.Connection.LocalPort == config.DocumentAnswers!.Port)
     {
-        if (config.DocumentAnswers.EnableIntentPlanning && context.Request.Path == FamilyIntentEndpoint.Route)
+        if (owlContext is not null && OwlEndpoint.Matches(context.Request.Path))
+            await OwlEndpoint.Handle(context, documents, owlContext, config.InferenceProfiles["local"], DispatchOwlRole);
+        else if (config.DocumentAnswers.EnableIntentPlanning && context.Request.Path == FamilyIntentEndpoint.Route)
             await FamilyIntentEndpoint.Handle(context, documents, CompleteFamilyIntent);
         else
             await DocumentAnswerEndpoint.Handle(context, documents, CompleteDocumentAnswer);
@@ -479,6 +500,43 @@ async Task<FamilyIntentResult> CompleteFamilyIntent(FamilyIntentRequest request,
         }
         finally { ledger.Close(run.ExecutionId, principal.Name); }
     }, ct);
+}
+
+async Task<(OwlRun, string)> DispatchOwlRole(OwlTurn turn, string scope, string role, string? parentExecutionId, JsonObject body,
+    Func<bool> stillAllowed, CancellationToken ct)
+{
+    if (!stillAllowed()) throw new UnauthorizedAccessException();
+    var worker = owlRoles![role];
+    var shared = manifests["shepherd"];
+    var profile = config.InferenceProfiles[worker.Definition.InferenceProfile];
+    // All roles and the legacy planner spend from the same existing workload allowance.
+    var definition = worker.Definition with { Budgets = shared.Budgets };
+    var principal = new Principal(uint.MaxValue, DocumentAnswers.PrincipalName, "service", [], []);
+    var messages = body["messages"]!.AsArray();
+    messages[0]!["content"] = worker.Instructions.Trim() + "\n" + messages[0]!["content"]!.GetValue<string>();
+    var maximum = Math.Min(body["max_tokens"]!.GetValue<int>(), shared.Budgets.MaxOutputTokens ?? 256);
+    body["max_tokens"] = maximum;
+    var content = body.ToJsonString(DocumentAnswers.ModelJson);
+    int input = Encoding.UTF8.GetByteCount(content);
+    if (input > shared.Budgets.MaxInputBytes) throw new InvalidDataException("Owl input exceeds limit.");
+    var reservation = input + maximum;
+    var eventId = "owl-" + StateStore.Digest($"{scope}/{turn.RequestId:N}/{role}")[..60].ToLowerInvariant();
+    var ticket = ledger.Begin(principal, definition, eventId, turn.ExpiresAtUtc);
+    var capability = worker.Definition.RequestedCapabilities[0];
+    try
+    {
+        store.Audit(principal.Name, ticket.ExecutionId, capability, Decision.Allowed,
+            "family-owl-role-admitted", turn.RequestId.ToString("N"));
+        if (parentExecutionId is not null)
+            store.Audit(principal.Name, ticket.ExecutionId, capability, Decision.Allowed,
+                "family-owl-child-run", parentExecutionId);
+        if (!ledger.Charge(ticket.ExecutionId, principal, definition, model: true, tokens: reservation))
+            throw new RunBudgetExceededException();
+        var result = await CompleteInference(principal, definition, ticket, body, profile, null,
+            reservation, 0, ct, stillAllowed, content, FamilyIntentPlanner.ModelResponseBytes);
+        return (new OwlRun(role, worker.Animal, ticket.ExecutionId, parentExecutionId), result);
+    }
+    finally { ledger.Close(ticket.ExecutionId, principal.Name); }
 }
 
 async Task<string> CompleteInference(Principal p, AgentDefinition a, RunTicket run, JsonObject body,

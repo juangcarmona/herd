@@ -25,6 +25,7 @@ public static partial class FamilyIntentPlanner
         ["shopping.purchase"] = "{listName, items:[{name}], purchased:true}. Set one to five named products in one list to purchased. 'Ya está comprada' also asks to set purchased. Do not toggle, clear, or infer purchased from a question.",
         ["shopping.catalog"] = "{}. List active lists, including empty lists. This differs from listing items.",
         ["shopping.items"] = "{listName}. Read items of the named list.",
+        ["shopping.pending"] = "{listName}. Read products still to buy. Use null when the user omitted the list name.",
         ["property.list"] = "{}. List household properties, including questions about which houses the family has.",
         ["sensor.temperature"] = "{site, room}. Copy literal house and room from the question. No weather or device actions.",
         ["documents.meal"] = "{day}. Route a question about yesterday's meals or a known menu to document evidence. Clarify if meal scope is unclear.",
@@ -90,7 +91,7 @@ public static partial class FamilyIntentPlanner
             Use unsupported with {} outside the list. Propose only one operation from the allowed list below.
             """;
         var options = string.Join('\n', Grammar.Where(entry => allowed.Contains(entry.Key)).Select(entry => $"{entry.Key}: {entry.Value}"));
-        var shopping = allowed.Contains("shopping.add") || allowed.Contains("shopping.purchase")
+        var shopping = allowed.Contains("shopping.add") || allowed.Contains("shopping.purchase") || allowed.Contains("shopping.pending")
             ? $"\n{ShoppingInstructions}\nCurrent list available: {(turn.HasCurrentShoppingList ? "yes" : "no")}." : "";
         var anchor = turn.HouseholdDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "unavailable";
         return new JsonObject
@@ -129,7 +130,7 @@ public static partial class FamilyIntentPlanner
             {
                 var clarification = Wire.Parse<Clarification>(args);
                 if ((clarification.Reason is "missing_list" or "missing_items") &&
-                    !allowed.Contains("shopping.add") && !allowed.Contains("shopping.purchase")) return InvalidReply(turn);
+                    !allowed.Contains("shopping.add") && !allowed.Contains("shopping.purchase") && !allowed.Contains("shopping.pending")) return InvalidReply(turn);
                 return Clarify(turn, clarification.Reason, clarification.Choices is { Length: > 0 });
             }
             if (candidate.Kind == "unsupported")
@@ -149,6 +150,8 @@ public static partial class FamilyIntentPlanner
                 "shopping.purchase" => PurchaseShopping(turn, Wire.Parse<FamilyShoppingPurchaseArguments>(args)),
                 "shopping.catalog" => Proposed(turn, new FamilyShoppingCatalog(Wire.Parse<FamilyNoArguments>(args))),
                 "shopping.items" => Named(turn, Wire.Parse<FamilyShoppingItemsArguments>(args).ListName, n => new FamilyShoppingItems(new(n))),
+                "shopping.pending" => WithShoppingList(turn, Wire.Parse<FamilyShoppingPendingArguments>(args).ListName,
+                    name => new FamilyShoppingPending(new(name))),
                 "property.list" => Proposed(turn, new FamilyPropertyList(Wire.Parse<FamilyNoArguments>(args))),
                 "sensor.temperature" => Temperature(turn, Wire.Parse<FamilySensorArguments>(args)),
                 "documents.meal" => DayProposal(turn, Wire.Parse<DayArgument>(args).Day, d => new FamilyDocumentMeal(new(d))),

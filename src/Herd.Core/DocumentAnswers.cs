@@ -89,6 +89,16 @@ public sealed class DocumentAnswers(DocumentAnswersConfig config, StateStore sto
         config.EnableIntentPlanning && request.Audience is { Kind: "telegram-group" } &&
         AllowsClient(certificate, request.HouseholdId, request.Audience);
 
+    public bool AllowsOwl(X509Certificate2? certificate, OwlEnvelope request) =>
+        config.EnableOwlCoordination && request.Audience is { Kind: "telegram-group" } &&
+        AllowsClient(certificate, request.HouseholdId, request.Audience);
+
+    public static bool ValidOwl(OwlEnvelope request, DateTimeOffset now) =>
+        request.Protocol == OwlEnvelope.Version && request.RequestId != Guid.Empty &&
+        request.ActorId != Guid.Empty && request.HouseholdId != Guid.Empty &&
+        request.Audience is { Kind: "telegram-group" } && ValidAudience(request.Audience) &&
+        Fresh(request.IssuedAtUtc, request.ExpiresAtUtc, now);
+
     private bool AllowsClient(X509Certificate2? certificate, Guid? householdId, DocumentAnswerAudience? audience)
     {
         if (certificate is null) return false;
