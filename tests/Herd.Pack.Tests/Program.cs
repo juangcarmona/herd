@@ -148,6 +148,7 @@ try
     recoveredLedger.Close(reading.Turn.Ticket.ExecutionId, "shepherd");
     Check(PackConversations.Slot(new(2026, 3, 29), new(2, 30), TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid")) == DateTimeOffset.Parse("2026-03-29T01:00:00Z"), "spring gap did not move to first valid minute");
     Check(PackConversations.Slot(new(2026, 10, 25), new(2, 30), TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid")) == DateTimeOffset.Parse("2026-10-25T00:30:00Z"), "autumn slot did not choose first occurrence");
+    ManagedTriggerChecks.Run(config, Path.Combine(directory, "managed-triggers"), Check);
     MaintenanceChecks.Run(root, Path.Combine(directory, "maintenance"));
     await StreamChecks.Run();
     Console.WriteLine($"PASS: {checks} pack conversation assertions; identity, consultation, clarification, context, steering, cancellation and restart.");

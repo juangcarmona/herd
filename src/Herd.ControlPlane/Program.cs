@@ -360,7 +360,7 @@ app.MapPost("/capabilities", async Task<IResult> (HttpContext c) =>
     if (pack?.BeforeTool(principal, request) == false) return Results.StatusCode(403);
     var result = await gateway.Invoke(principal, Agent(c), request, c.RequestAborted);
     collaboration?.ToolCompleted(principal, request, result);
-    pack?.ToolCompleted(principal, request, result);
+    result = pack?.ToolCompleted(principal, request, result) ?? result;
     return Results.Json(result, Wire.Json);
 });
 app.MapPost("/edge/register", async Task<IResult> (HttpContext c) => edges.Register(Principal(c), await Read<EdgeRegistration>(c)) ? Results.Ok() : Results.StatusCode(403));

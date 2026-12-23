@@ -57,3 +57,7 @@ this projection grants no execution, model or infrastructure capability.
 ## Proposed document answers
 
 - [Household document evidence answers](document-evidence-answers.md)
+
+## Managed routine qualification
+
+- [Cricket source-change trigger](managed-cricket-trigger.md)

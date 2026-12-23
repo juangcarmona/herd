@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Herd.Contracts;
 
 namespace Herd.Core;
@@ -12,6 +13,8 @@ public sealed class PackException(string code) : InvalidOperationException(code)
 // Only the trusted gateway owns this state. Every change is durable before workers can see it.
 public sealed partial class PackConversations
 {
+    private const int ManagedTriggerSchema = 2;
+
     private sealed class Data
     {
         public Data() { }
@@ -20,6 +23,10 @@ public sealed partial class PackConversations
         public List<PackTurn> Turns { get; set; } = [];
         public Dictionary<string, string> Requests { get; set; } = [];
         public List<PackRoutine> Routines { get; set; } = [];
+        [JsonPropertyName("triggerDecisions"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<PackTriggerDecision>? StoredTriggerDecisions { get; set; }
+        [JsonIgnore]
+        public List<PackTriggerDecision> TriggerDecisions => StoredTriggerDecisions ?? [];
         public List<PackMaintenanceProposal> Maintenance { get; set; } = [];
     }
     private readonly StateStore store;
@@ -40,7 +47,7 @@ public sealed partial class PackConversations
         this.telemetry = telemetry;
         Progress = new PackProgress(store);
         data = store.Read("pack-conversations.json", new Data());
-        if (data.Version != 1) throw new PackException("unsupported-pack-schema");
+        if (data.Version is not (1 or ManagedTriggerSchema)) throw new PackException("unsupported-pack-schema");
         Change(d =>
         {
             foreach (var t in d.Turns.Where(t => t.Status == "running").ToArray())
@@ -87,7 +94,10 @@ public sealed partial class PackConversations
                 .OrderBy(e => e.Timestamp).TakeLast(100).Select(e => new TaskActivity(e.Principal, e.Capability,
                     e.Code + " · " + e.Decision, e.Timestamp)).ToArray();
             var samples = agents.SelectMany(agent => telemetry?.Read(agent) ?? []).Where(s => executions.Contains(s.ExecutionId)).ToArray();
-            return new { thread = Thread(data, id), turns, routines = data.Routines.Where(r => r.ThreadId == id).ToArray(),
+            var routines = data.Routines.Where(r => r.ThreadId == id).ToArray();
+            var managedTriggers = routines.Where(r => r.OnSourceChange).Select(r => TriggerStatus(data, r, DateTimeOffset.UtcNow)).ToArray();
+            return new { thread = Thread(data, id), turns, routines, managedTriggers,
+                triggerDecisions = data.TriggerDecisions.Where(r => r.ThreadId == id).TakeLast(64).ToArray(),
                 cycles = Progress.Read(id), maintenance = data.Maintenance.Where(m => m.ThreadId == id).Select(m =>
                     m.Status == "pending" && m.ExpiresAt <= DateTimeOffset.UtcNow ? m with { Status = "expired" } : m).ToArray(), activity,
                 usage = new { modelRequests = samples.Length,
@@ -189,10 +199,12 @@ public sealed partial class PackConversations
             (t.ParentId is not null || !d.Turns.TakeWhile(other => other.Id != t.Id).Any(other => other.ThreadId == t.ThreadId &&
                 other.ParentId is null && Active(other))));
         if (turn is null) return null;
+        if (RejectRevokedManagedWork(d, turn)) return null;
         var ticket = ledger.Begin(caller, agent, "pack-" + turn.Id + "-" + turn.Attempt, turn.Deadline);
         turn = turn with { Status = "running", ClaimId = Id(), Ticket = ticket, Deadline = ticket.Deadline, Attempt = turn.Attempt + 1,
             Executions = [..turn.Executions ?? [], ticket] };
-        Replace(d, turn); Message(d, turn.ThreadId, "activity", caller.Name, "Working on the conversation.", turn.Id);
+        Replace(d, turn); RecordManagedClaim(d, turn);
+        Message(d, turn.ThreadId, "activity", caller.Name, "Working on the conversation.", turn.Id);
         foreach (var skill in RuntimeSkillCatalog.Resolve(config, agent.Skills).Where(skill => skill.Required))
             Message(d, turn.ThreadId, "guidance", caller.Name, "Required guidance bound for native model requests: " + skill.Name + " " + skill.Version + " · " + skill.Sha256, turn.Id);
         var thread = Thread(d, turn.ThreadId);
@@ -233,8 +245,10 @@ public sealed partial class PackConversations
         if ((t.Steering?.Length ?? 0) > 0) throw new PackException("steering-pending");
         t = t with { Status = command.Status, Answer = command.Answer, Code = command.Code,
             Outcome = t.IsRoutine && (!t.HasRead || t.ReadUnavailable || t.Outcome is null) ? "unavailable" : t.Outcome };
+        if (t.Outcome == "unavailable" && d.TriggerDecisions.Any(decision => decision.TurnId == t.Id))
+            t = t with { Answer = "The verified conference evidence was unavailable for this check.", Summary = null };
         Replace(d, t); Message(d, t.ThreadId, "answer", t.Agent,
-            string.IsNullOrWhiteSpace(command.Answer) ? "Work ended without a retained answer." : command.Answer, t.Id);
+            string.IsNullOrWhiteSpace(t.Answer) ? "Work ended without a retained answer." : t.Answer, t.Id);
         if (command.Status is "uncertain" or "failed" && t.Ticket is { } ticket)
             store.Audit(p.Name, ticket.ExecutionId, "pack.complete", Decision.ExecutionFailed,
                 Configuration.IsId(command.Code) ? command.Code! : "worker-failed", t.Id, errorType: command.FailureType);
@@ -332,8 +346,10 @@ public sealed partial class PackConversations
         foreach (var current in d.Turns.Where(x => x.Id == t.Id || x.ParentId == t.Id).ToArray())
             if (Active(current))
             {
-                Replace(d, current with { Status = current.MaintenanceId is not null && current.Ticket is not null
-                    ? "uncertain" : "cancelled", Code = "operator-cancelled" });
+                var cancelled = current with { Status = current.MaintenanceId is not null && current.Ticket is not null
+                    ? "uncertain" : "cancelled", Code = "operator-cancelled" };
+                Replace(d, cancelled);
+                RecordManagedOutcome(d, cancelled, "pack-status");
                 if (current.Ticket is { } ticket) ledger.Close(ticket.ExecutionId, current.Agent);
             }
         Message(d, t.ThreadId, "status", t.Agent, "Work cancelled. An upstream computation may still be stopping.", t.Id);

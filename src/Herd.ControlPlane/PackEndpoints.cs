@@ -97,6 +97,8 @@ internal static class PackEndpoints
         { await Empty(c); return Invoke(p => { p.Cancel(id, turn); return new { cancelled = true }; }); });
         app.MapPost("/operator/pack/threads/{id}/routines", async (string id, HttpContext c) =>
         { var command = await Read<CreatePackRoutine>(c); return Invoke(p => p.CreateRoutine(id, command)); });
+        app.MapPost("/operator/pack/threads/{id}/routines/preview", async (string id, HttpContext c) =>
+        { var command = await Read<CreatePackRoutine>(c); return Invoke(p => p.PreviewRoutine(id, command)); });
         app.MapPost("/operator/pack/threads/{id}/routines/{routine}/pause", async (string id, string routine, HttpContext c) =>
         { await Empty(c); return Invoke(p => p.SetRoutinePaused(id, routine, true)); });
         app.MapPost("/operator/pack/threads/{id}/routines/{routine}/resume", async (string id, string routine, HttpContext c) =>
@@ -104,7 +106,7 @@ internal static class PackEndpoints
         app.MapPost("/operator/pack/threads/{id}/routines/{routine}/delete", async (string id, string routine, HttpContext c) =>
         { await Empty(c); return Invoke(p => { p.DeleteRoutine(id, routine); return new { deleted = true }; }); });
         app.MapPost("/operator/pack/threads/{id}/routines/{routine}/run", async (string id, string routine, HttpContext c) =>
-        { var command = await Read<RoutineRunInput>(c); return Invoke(p => p.RunRoutineNow(id, routine, command.RequestKey)); });
+        { var command = await Read<RoutineRunInput>(c); return Invoke(p => p.RunOperatorRoutineNow(id, routine, command.RequestKey)); });
         app.MapGet("/pack/status", (HttpContext c) => principal(c).Kind == "agent"
             ? Results.Json(pack?.Status() ?? new { enabled = false }, Wire.Json) : Results.StatusCode(403));
         app.MapPost("/pack/claim", async (HttpContext c) =>
