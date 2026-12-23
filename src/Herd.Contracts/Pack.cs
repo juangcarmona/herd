@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Herd.Contracts;
 
 public sealed record PackGrant(string Sender, string Recipient);
@@ -27,8 +29,11 @@ public sealed record AskPackQuestion(string TurnId, string ClaimId, string Quest
 public sealed record AnswerPackQuestion(string QuestionId, string Answer, string RequestKey);
 public sealed record PackRoutine(string Id, string ThreadId, string Name, string Prompt, string Agent,
     string TimeZone, string LocalTime, int[] Days, bool Paused, DateTimeOffset Created, string? LastSlot = null,
-    string? LastTurnId = null, int Failures = 0, bool OnSourceChange = false, string? LastVerifiedSource = null,
-    string? ScheduleApproval = null, DateTimeOffset? ScheduleApprovedAt = null);
+    string? LastTurnId = null, int Failures = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool OnSourceChange = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? LastVerifiedSource = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ScheduleApproval = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? ScheduleApprovedAt = null);
 public sealed record CreatePackRoutine(string Name, string Prompt, string Agent, string TimeZone,
     string LocalTime, int[] Days, bool Confirmed, bool OnSourceChange = false);
 public sealed record PackTriggerDecision(string Id, string RoutineId, string ThreadId, string Origin, string? Slot,

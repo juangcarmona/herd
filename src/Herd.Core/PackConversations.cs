@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Herd.Contracts;
 
 namespace Herd.Core;
@@ -12,6 +13,8 @@ public sealed class PackException(string code) : InvalidOperationException(code)
 // Only the trusted gateway owns this state. Every change is durable before workers can see it.
 public sealed partial class PackConversations
 {
+    private const int ManagedTriggerSchema = 2;
+
     private sealed class Data
     {
         public Data() { }
@@ -20,7 +23,10 @@ public sealed partial class PackConversations
         public List<PackTurn> Turns { get; set; } = [];
         public Dictionary<string, string> Requests { get; set; } = [];
         public List<PackRoutine> Routines { get; set; } = [];
-        public List<PackTriggerDecision> TriggerDecisions { get; set; } = [];
+        [JsonPropertyName("triggerDecisions"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<PackTriggerDecision>? StoredTriggerDecisions { get; set; }
+        [JsonIgnore]
+        public List<PackTriggerDecision> TriggerDecisions => StoredTriggerDecisions ?? [];
         public List<PackMaintenanceProposal> Maintenance { get; set; } = [];
     }
     private readonly StateStore store;
@@ -41,7 +47,7 @@ public sealed partial class PackConversations
         this.telemetry = telemetry;
         Progress = new PackProgress(store);
         data = store.Read("pack-conversations.json", new Data());
-        if (data.Version != 1) throw new PackException("unsupported-pack-schema");
+        if (data.Version is not (1 or ManagedTriggerSchema)) throw new PackException("unsupported-pack-schema");
         Change(d =>
         {
             foreach (var t in d.Turns.Where(t => t.Status == "running").ToArray())
@@ -239,8 +245,10 @@ public sealed partial class PackConversations
         if ((t.Steering?.Length ?? 0) > 0) throw new PackException("steering-pending");
         t = t with { Status = command.Status, Answer = command.Answer, Code = command.Code,
             Outcome = t.IsRoutine && (!t.HasRead || t.ReadUnavailable || t.Outcome is null) ? "unavailable" : t.Outcome };
+        if (t.Outcome == "unavailable" && d.TriggerDecisions.Any(decision => decision.TurnId == t.Id))
+            t = t with { Answer = "The verified conference evidence was unavailable for this check.", Summary = null };
         Replace(d, t); Message(d, t.ThreadId, "answer", t.Agent,
-            string.IsNullOrWhiteSpace(command.Answer) ? "Work ended without a retained answer." : command.Answer, t.Id);
+            string.IsNullOrWhiteSpace(t.Answer) ? "Work ended without a retained answer." : t.Answer, t.Id);
         if (command.Status is "uncertain" or "failed" && t.Ticket is { } ticket)
             store.Audit(p.Name, ticket.ExecutionId, "pack.complete", Decision.ExecutionFailed,
                 Configuration.IsId(command.Code) ? command.Code! : "worker-failed", t.Id, errorType: command.FailureType);

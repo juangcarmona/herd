@@ -53,10 +53,11 @@ class ManagedTriggerJourney(unittest.TestCase):
         self.fixture.process.kill()
         self.fixture.process.wait(timeout=8)
 
-    def start(self):
+    def start(self, legacy=None):
         fixture = self.fixture
+        binary = legacy or str(ROOT / 'src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll')
         fixture.process = subprocess.Popen(
-            [DOTNET, str(ROOT / 'src/Herd.ControlPlane/bin/Debug/net10.0/Herd.ControlPlane.dll')],
+            [DOTNET, binary],
             env=fixture.env, stdout=fixture.log, stderr=subprocess.STDOUT)
         self.wait(lambda: uds(fixture.socket, '/health/live')[0] == 200)
 
@@ -81,6 +82,20 @@ class ManagedTriggerJourney(unittest.TestCase):
         command = dict(name='Check conferences', prompt='Summarize verified CFPs.',
                        agent='cricket', timeZone='UTC', localTime='00:00',
                        days=list(range(7)), confirmed=False, onSourceChange=True)
+        legacy = os.getenv('HERD_TRIGGER_ROLLBACK_DLL')
+        persisted = self.fixture.dir / 'control/pack-conversations.json'
+        if legacy:
+            ordinary = self.request(path + '/routines', dict(command, onSourceChange=False, confirmed=True))
+            ordinary_route = f"{path}/routines/{ordinary['id']}"
+            self.request(ordinary_route + '/pause', {})
+            self.stop()
+            previous_state = json.loads(persisted.read_text())
+            self.assertEqual(1, previous_state['version'])
+            self.start(legacy)
+            self.assertEqual(ordinary['id'], self.request(path)['routines'][0]['id'])
+            self.stop()
+            self.start()
+            self.request(ordinary_route + '/delete', {})
         preview = self.request(path + '/routines/preview', command)
         self.assertTrue(preview['startsPaused'])
         self.assertEqual('trusted-pack-operator', preview['owner'])
@@ -97,8 +112,8 @@ class ManagedTriggerJourney(unittest.TestCase):
         # Seed an eligible slot in the owned state while the fixture gateway is stopped.
         # The real startup scheduler then observes that slot without changing the host clock.
         self.stop()
-        persisted = self.fixture.dir / 'control/pack-conversations.json'
         data = json.loads(persisted.read_text())
+        self.assertEqual(2, data['version'])
         data['routines'][0]['lastSlot'] = (dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=1)).isoformat()
         persisted.write_text(json.dumps(data))
         self.start()
@@ -138,6 +153,11 @@ class ManagedTriggerJourney(unittest.TestCase):
         self.assertEqual('unavailable', failed['workOutcome'])
         self.write_snapshot(offset=-dt.timedelta(hours=25))
         self.assertEqual('unavailable', self.request(route + '/run', dict(requestKey='stale'))['workOutcome'])
+        self.write_snapshot()
+        original = self.snapshot.read_text()
+        self.snapshot.write_text(original.replace('"opportunities": []',
+            '"opportunities": [{"id":"first","id":"second","deadline":"2099-01-01T00:00:00Z"}]'))
+        self.assertEqual('unavailable', self.request(route + '/run', dict(requestKey='duplicate-field'))['workOutcome'])
 
         saved = self.request(route + '/pause', {})
         self.assertTrue(saved['paused'])
@@ -164,6 +184,17 @@ class ManagedTriggerJourney(unittest.TestCase):
         self.assertEqual(204, uds(self.fixture.socket, '/pack/claim', {})[0])
         self.assertEqual(calls, Model.calls)
         self.assertEqual([result['turnId']], [turn['id'] for turn in self.request(path)['turns']])
+        if legacy:
+            self.stop()
+            before_refusal = persisted.read_bytes()
+            older = subprocess.run([DOTNET, legacy], env=self.fixture.env, stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True, timeout=8)
+            self.assertNotEqual(0, older.returncode)
+            self.assertRegex(older.stdout, r'unsupported-pack-schema|The JSON property .onSourceChange. could not be mapped')
+            self.assertEqual(before_refusal, persisted.read_bytes())
+            self.start()
+            self.assertEqual([result['turnId']], [turn['id'] for turn in self.request(path)['turns']])
         if os.getenv('HERD_TRIGGER_PROOF') == '1':
             print(json.dumps(dict(scheduled=receipt, afterRestart=receipt['id'], workTurnsBeforeRestart=0,
-                                  modelCalls=Model.calls-calls, messagesForEmpty=0, interruptedManual=replay)))
+                                  modelCalls=Model.calls-calls, messagesForEmpty=0, interruptedManual=replay,
+                                  legacyRefusedManagedState=bool(legacy))))

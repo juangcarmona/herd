@@ -42,7 +42,7 @@ internal static class ConferenceSnapshot
         var rows = new List<(string Id, string Fingerprint)>();
         foreach (var row in opportunities.EnumerateArray())
         {
-            if (row.ValueKind != JsonValueKind.Object || !row.TryGetProperty("id", out var key) ||
+            if (row.ValueKind != JsonValueKind.Object || !UniqueFields(row) || !row.TryGetProperty("id", out var key) ||
                 key.ValueKind != JsonValueKind.String || !Configuration.IsId(key.GetString()) || !ids.Add(key.GetString()!) ||
                 !row.TryGetProperty("deadline", out var deadline) || deadline.ValueKind != JsonValueKind.String ||
                 !deadline.TryGetDateTimeOffset(out var closing))
@@ -56,15 +56,21 @@ internal static class ConferenceSnapshot
             .Select(row => row.Fingerprint), Wire.Json));
     }
 
+    private static bool UniqueFields(JsonElement source)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        return source.EnumerateObject().All(field => names.Add(field.Name));
+    }
+
     private static string? Status(JsonElement source) =>
-        source.ValueKind == JsonValueKind.Object && source.TryGetProperty("status", out var status) &&
+        source.ValueKind == JsonValueKind.Object && UniqueFields(source) && source.TryGetProperty("status", out var status) &&
         status.ValueKind == JsonValueKind.String ? status.GetString() : null;
 
     private static JsonElement Validated(JsonElement snapshot, DateTimeOffset now)
     {
         if (Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(snapshot, Wire.Json)) > 36_000)
             throw new InvalidDataException("Conference evidence wire size limit.");
-        if (snapshot.ValueKind != JsonValueKind.Object || !snapshot.TryGetProperty("observedAt", out var observed) ||
+        if (snapshot.ValueKind != JsonValueKind.Object || !UniqueFields(snapshot) || !snapshot.TryGetProperty("observedAt", out var observed) ||
             observed.ValueKind != JsonValueKind.String || !observed.TryGetDateTimeOffset(out var timestamp) ||
             timestamp > now.AddMinutes(5) || timestamp < now.AddHours(-24))
             throw new InvalidDataException("Conference snapshot is stale or future-dated.");

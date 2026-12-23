@@ -71,6 +71,21 @@ internal static class ManagedTriggerChecks
         pack.Cancel(thread.Id, queued.Id);
         check(pack.TickRoutines(overlap) == 0 && Decisions().Length == 3, "Overlap slot was reclaimed");
 
+        var changed = JsonSerializer.SerializeToElement(new { observedAt = DateTimeOffset.UtcNow,
+            sources = new[] { new { status = "read" } }, opportunities = new[] { new { id = "conference-new",
+                deadline = closing, excerpt = "New owned source." } } });
+        File.WriteAllText(path, changed.GetRawText());
+        var pending = (PackTriggerDecision)pack.RunOperatorRoutineNow(thread.Id, routine.Id, "changed-source");
+        var changedWork = pack.Claim(principal, cricket)!.Turn;
+        var inspected = pack.ToolCompleted(principal, request with { ExecutionId = changedWork.Ticket!.ExecutionId },
+            new(Decision.Executed, "fixture-read", first));
+        check(inspected is { Status: Decision.VerificationFailed, Data: null }, "Worker received a different source revision");
+        pack.ReportRoutine(principal, new(changedWork.Id, changedWork.ClaimId!, "news", "Unverified result."));
+        var failed = pack.Complete(principal, new(changedWork.Id, changedWork.ClaimId!, "Unverified result."));
+        check(failed is { Outcome: "unavailable", Summary: null } && failed.Answer != "Unverified result." &&
+            Decisions().Single(decision => decision.Id == pending.Id).WorkOutcome == "unavailable", "Pack retained unverified news");
+        ledger.Close(changedWork.Ticket.ExecutionId, principal.Name);
+
         var revoked = principal with { Grants = [new("conferences.opportunities.read", "bastion", "conferences", ApprovalRequired: true)] };
         pack = new PackConversations(store, new ExecutionLedger(store), config with { Principals = [revoked] }, Definition);
         File.Delete(path);

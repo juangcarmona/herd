@@ -20,6 +20,11 @@ public sealed partial class PackConversations
             command.TimeZone, command.LocalTime, command.Days, command.OnSourceChange, DateTimeOffset.UtcNow,
             OnSourceChange: command.OnSourceChange);
         routine = routine with { LastSlot = ElapsedSlot(routine, routine.Created) };
+        if (routine.OnSourceChange)
+        {
+            d.Version = ManagedTriggerSchema;
+            d.StoredTriggerDecisions ??= [];
+        }
         d.Routines.Add(routine);
         Message(d, threadId, "status", command.Agent, (command.OnSourceChange ? "Managed trigger saved paused: " : "Confirmed read-only routine: ") +
             command.Name + " at " + command.LocalTime + " (" + command.TimeZone + ").", null);
@@ -134,19 +139,20 @@ public sealed partial class PackConversations
         }
     }
 
-    public void ToolCompleted(Principal p, CapabilityRequest request, CapabilityResult result)
+    public CapabilityResult ToolCompleted(Principal p, CapabilityRequest request, CapabilityResult result)
     {
-        lock (gate) if (!data.Turns.Any(t => t.Ticket?.ExecutionId == request.ExecutionId && t.Agent == p.Name && t.IsRoutine)) return;
-        Change(d =>
+        lock (gate) if (!data.Turns.Any(t => t.Ticket?.ExecutionId == request.ExecutionId && t.Agent == p.Name && t.IsRoutine)) return result;
+        return Change(d =>
     {
         var t = d.Turns.SingleOrDefault(t => t.Ticket?.ExecutionId == request.ExecutionId && t.Agent == p.Name);
-        if (t is null || !t.IsRoutine) return false;
+        if (t is null || !t.IsRoutine) return result;
         bool unavailable = result.Status != Decision.Executed;
         if (result.Data is { ValueKind: System.Text.Json.JsonValueKind.Object } source && source.TryGetProperty("status", out var status))
             unavailable |= status.ValueKind != System.Text.Json.JsonValueKind.String || status.GetString() is "unavailable" or "unknown" or "partial" or "ambiguous" or "not-found" or "cached";
-        unavailable |= ManagedSourceChanged(d, t, result);
-        Replace(d, t with { HasRead = true, ReadUnavailable = t.ReadUnavailable || unavailable });
-        return true;
+        bool sourceMismatch = ManagedSourceChanged(d, t, result);
+        Replace(d, t with { HasRead = true, ReadUnavailable = t.ReadUnavailable || unavailable || sourceMismatch });
+        return sourceMismatch && result.Status == Decision.Executed
+            ? new CapabilityResult(Decision.VerificationFailed, "conference-source-revision-unavailable") : result;
         });
     }
 
