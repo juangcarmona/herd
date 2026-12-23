@@ -187,7 +187,11 @@ class DocumentAnswersIntegration(unittest.TestCase):
                           {"expiresAtUtc": "2026-01-01T00:00:00Z"}):
             self.assertEqual((400, {"code": "invalid-request"}), self.send({**request, **overrides}, INTENT_ROUTE))
         for certificate in (None, "other"):
-            with closing(self.tls(certificate)) as connection, self.assertRaises((ssl.SSLError, http.client.RemoteDisconnected)):
+            # The server may finish rejecting TLS while the client is still doing I/O.
+            with (
+                closing(self.tls(certificate)) as connection,
+                self.assertRaises((ssl.SSLError, http.client.RemoteDisconnected, BrokenPipeError)),
+            ):
                 connection.request("POST", INTENT_ROUTE, json.dumps(request), {"Content-Type": "application/json"})
                 connection.getresponse()
         self.assertEqual((413, {"code": "request-too-large"}), self.send(b"x" * 8193, INTENT_ROUTE))
