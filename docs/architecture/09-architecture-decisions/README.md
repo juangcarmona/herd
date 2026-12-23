@@ -33,3 +33,7 @@ There is no competing `docs/adr` tree.
 - [ADR 016: Answer from admitted household document evidence](016-document-evidence-answers.md) — proposed, 2026-12-22.
 - [ADR 017: Coordinate typed family chat intents](017-family-intent-coordination.md) — proposed.
 - [ADR 019: Gate one managed routine on source changes](019-managed-cricket-trigger.md) — proposed.
+
+## Proposed Telegram entry
+
+[ADR 014](./014-telegram-entry.md) compares a Herd entry point with the existing DomusMind receiver. Review through [#83](https://github.com/juangcarmona/herd/issues/83) before any handover.

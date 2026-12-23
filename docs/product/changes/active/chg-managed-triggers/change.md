@@ -3,11 +3,11 @@ id: CHG-MANAGED-TRIGGERS
 type: product-change
 title: Manage triggers for bounded Herd work
 status: draft
-base-revision: acf5e4e008709831a8dcfe1f4cd288fd267fdf82
+base-revision: 2d2868d383b692dfa4b99de2aa45ffb48a0047a8
 operations:
   add:
-    - UC-MANAGE-WORK-TRIGGER
-    - FR-MANAGED-WORK-TRIGGERS
+  - UC-MANAGE-WORK-TRIGGER
+  - FR-MANAGED-WORK-TRIGGERS
   modify: []
   remove: []
 ---
@@ -56,3 +56,8 @@ The first local candidate uses the existing Cricket snapshot in Pack. It leaves 
 General cron or shell execution, arbitrary webhooks, auto-enabled jobs,
 automatic approval of external publication and implicit migration of systemd
 ownership.
+
+
+## Tracking
+
+<https://github.com/juangcarmona/herd/issues/67>

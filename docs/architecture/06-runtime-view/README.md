@@ -61,3 +61,7 @@ this projection grants no execution, model or infrastructure capability.
 ## Managed routine qualification
 
 - [Cricket source-change trigger](managed-cricket-trigger.md)
+
+## Proposed channel and integration evolution
+
+[Telegram and integrations](./telegram-and-integrations.md) preserves the three context/container/sequence diagrams from the owner's design branch. Channel placement remains proposed; current family admission and receiver ownership are unchanged.

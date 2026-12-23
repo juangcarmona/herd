@@ -50,3 +50,8 @@ Receiver migration, OCR delivery, changes to web Agenda layout, deletion of exis
 ## Proposed Owl topic slice
 
 The owner directed Owl to coordinate Agenda and Shopping with Rooster and Squirrel. Remember confirmed named Shopping topics per actor so a member can alternate Navidad and Compra semanal, including after an Agenda read. Announce a topic switch only after checking the remembered list. Preserve native confirmation and current disclosure. Accept an explicit destination over context and ask when multiple current authorized topics fit. A canceled or failed command cannot establish a topic, and a delayed acknowledgement cannot displace a later confirmed focus. The draft does not grant tool permissions or activate a runtime.
+
+
+## Tracking
+
+<https://github.com/juangcarmona/herd/issues/79>

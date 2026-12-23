@@ -49,3 +49,8 @@ OCR for indexed source evidence, external-source crawling, search across househo
 ## Owner-directed synopsis increment — 22 December 2026
 
 The owner authorized background, editable, revision- and permission-bound document synopses in the family platform. The draft document evidence requirement now includes the separate machine synopsis operation. It processes only the pages that DomusMind admits to the approved local workload and returns generated metadata. It grants no human audience, original-file custody, indexed-evidence authority or deployment permission.
+
+
+## Tracking
+
+<https://github.com/juangcarmona/herd/issues/80>
